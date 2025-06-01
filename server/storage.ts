@@ -43,8 +43,7 @@ export class MemStorage implements IStorage {
     this.currentPetId = 1;
     this.currentAppointmentId = 1;
 
-    // Add some initial data
-    this.seedData();
+    // Start with empty data for fresh customer experience
   }
 
   private seedData() {
