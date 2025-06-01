@@ -393,7 +393,7 @@ export default function UserManagement() {
                         Add Role
                       </Button>
                     </DialogTrigger>
-                    <DialogContent>
+                    <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                       <DialogHeader>
                         <DialogTitle>Create New Role</DialogTitle>
                         <DialogDescription>
@@ -430,9 +430,9 @@ export default function UserManagement() {
                                   <div className="flex items-center space-x-2">
                                     <span className="text-sm text-gray-500">Select All</span>
                                     <Switch
-                                      checked={Object.values(perms).every(Boolean)}
+                                      checked={Object.values(perms as any).every(Boolean)}
                                       onCheckedChange={(checked) => {
-                                        const updatedPerms = Object.keys(perms).reduce((acc, action) => {
+                                        const updatedPerms = Object.keys(perms as any).reduce((acc, action) => {
                                           acc[action] = checked;
                                           return acc;
                                         }, {} as any);
@@ -448,17 +448,17 @@ export default function UserManagement() {
                                   </div>
                                 </div>
                                 <div className="grid grid-cols-2 gap-3">
-                                  {Object.entries(perms).map(([action, value]) => (
+                                  {Object.entries(perms as any).map(([action, value]) => (
                                     <div key={action} className="flex items-center space-x-2">
                                       <Switch
-                                        checked={value}
+                                        checked={value as boolean}
                                         onCheckedChange={(checked) => {
                                           setNewRoleData(prev => ({
                                             ...prev,
                                             permissions: {
                                               ...prev.permissions,
                                               [area]: {
-                                                ...prev.permissions[area],
+                                                ...(prev.permissions as any)[area],
                                                 [action]: checked
                                               }
                                             }
