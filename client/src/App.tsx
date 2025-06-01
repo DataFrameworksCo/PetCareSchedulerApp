@@ -35,6 +35,9 @@ function Router() {
     return <Login />;
   }
 
+  // Debug: Log current location
+  console.log("Current location:", location);
+
   return (
     <div className="min-h-screen flex bg-slate-50 dark:bg-gray-900">
       <Sidebar />
