@@ -87,6 +87,8 @@ export function useAuth() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      // Force refetch to immediately update auth state
+      queryClient.refetchQueries({ queryKey: ["/api/auth/me"] });
     },
   });
 
