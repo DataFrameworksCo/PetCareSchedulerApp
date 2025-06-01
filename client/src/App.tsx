@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
 import Sidebar from "@/components/layout/sidebar";
+import Header from "@/components/layout/header";
 import Dashboard from "@/pages/dashboard";
 import Calendar from "@/pages/calendar";
 import Clients from "@/pages/clients";
@@ -35,21 +36,24 @@ function Router() {
   }
 
   return (
-    <div className="min-h-screen flex bg-slate-50">
+    <div className="min-h-screen flex bg-slate-50 dark:bg-gray-900">
       <Sidebar />
-      <main className="flex-1 main-content">
-        <Switch>
-          <Route path="/" component={Dashboard} />
-          <Route path="/dashboard" component={Dashboard} />
-          <Route path="/calendar" component={Calendar} />
-          <Route path="/clients" component={Clients} />
-          <Route path="/appointments" component={Appointments} />
-          <Route path="/reports" component={Reports} />
-          <Route path="/user-management" component={UserManagement} />
-          <Route path="/settings" component={Settings} />
-          <Route component={NotFound} />
-        </Switch>
-      </main>
+      <div className="flex-1 flex flex-col">
+        <Header />
+        <main className="flex-1 main-content overflow-auto">
+          <Switch>
+            <Route path="/" component={Dashboard} />
+            <Route path="/dashboard" component={Dashboard} />
+            <Route path="/calendar" component={Calendar} />
+            <Route path="/clients" component={Clients} />
+            <Route path="/appointments" component={Appointments} />
+            <Route path="/reports" component={Reports} />
+            <Route path="/user-management" component={UserManagement} />
+            <Route path="/settings" component={Settings} />
+            <Route component={NotFound} />
+          </Switch>
+        </main>
+      </div>
     </div>
   );
 }
