@@ -159,28 +159,7 @@ export default function UserManagement() {
     },
   });
 
-  const updateRoleMutation = useMutation({
-    mutationFn: async ({ roleId, roleData }: { roleId: number; roleData: any }) => {
-      const response = await apiRequest("PUT", `/api/roles/${roleId}`, roleData);
-      return await response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/roles"] });
-      setShowEditRoleDialog(false);
-      setEditingRole(null);
-      toast({
-        title: "Success",
-        description: "Role updated successfully",
-      });
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: "Failed to update role",
-        variant: "destructive",
-      });
-    },
-  });
+
 
   const toggleUserStatusMutation = useMutation({
     mutationFn: async ({ userId, isActive }: { userId: number; isActive: boolean }) => {
