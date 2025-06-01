@@ -46,6 +46,7 @@ export default function Dashboard() {
     updateWidgetOrder,
     toggleWidget,
     removeWidget,
+    resizeWidget,
     resetLayout,
     getEnabledWidgets,
   } = useDashboardLayout();
