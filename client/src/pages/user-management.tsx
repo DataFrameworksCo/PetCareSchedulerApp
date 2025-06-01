@@ -47,6 +47,7 @@ export default function UserManagement() {
   const [showEditRoleDialog, setShowEditRoleDialog] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [editingRole, setEditingRole] = useState<Role | null>(null);
+  const [selectedRoleForUser, setSelectedRoleForUser] = useState<string>("none");
   const [newUserData, setNewUserData] = useState({
     username: "",
     email: "",
@@ -208,6 +209,33 @@ export default function UserManagement() {
     },
   });
 
+
+
+  const addRoleToUserMutation = useMutation({
+    mutationFn: ({ userId, roleId }: { userId: number; roleId: number }) =>
+      apiRequest("POST", `/api/users/${userId}/roles/${roleId}`, {}),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      setSelectedRoleForUser("none");
+      toast({
+        title: "Success",
+        description: "Role assigned successfully",
+      });
+    },
+  });
+
+  const removeRoleFromUserMutation = useMutation({
+    mutationFn: ({ userId, roleId }: { userId: number; roleId: number }) =>
+      apiRequest("DELETE", `/api/users/${userId}/roles/${roleId}`, {}),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({
+        title: "Success",
+        description: "Role removed successfully",
+      });
+    },
+  });
+
   const handleCreateUser = () => {
     createUserMutation.mutate(newUserData);
   };
@@ -247,6 +275,14 @@ export default function UserManagement() {
     if (confirm("Are you sure you want to delete this user?")) {
       deleteUserMutation.mutate(userId);
     }
+  };
+
+  const handleAddRoleToUser = (userId: number, roleId: number) => {
+    addRoleToUserMutation.mutate({ userId, roleId });
+  };
+
+  const handleRemoveRoleFromUser = (userId: number, roleId: number) => {
+    removeRoleFromUserMutation.mutate({ userId, roleId });
   };
 
   if (!permissions?.users?.view) {
@@ -522,14 +558,45 @@ export default function UserManagement() {
                   <div className="flex flex-wrap gap-2 mt-2 mb-2">
                     {editingUser.roles && editingUser.roles.length > 0 ? (
                       editingUser.roles.map((role) => (
-                        <Badge key={role.id} variant="outline">
+                        <Badge key={role.id} variant="outline" className="flex items-center gap-1">
                           {role.name}
+                          <button
+                            onClick={() => handleRemoveRoleFromUser(editingUser.id, role.id)}
+                            className="ml-1 text-red-500 hover:text-red-700"
+                          >
+                            ×
+                          </button>
                         </Badge>
                       ))
                     ) : (
                       <span className="text-sm text-gray-500">No roles assigned</span>
                     )}
                   </div>
+                </div>
+                <div>
+                  <Label htmlFor="addRole">Add Role</Label>
+                  <Select value={selectedRoleForUser} onValueChange={setSelectedRoleForUser}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a role to add" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Select a role</SelectItem>
+                      {roles?.filter(role => !editingUser.roles?.some(userRole => userRole.id === role.id)).map((role) => (
+                        <SelectItem key={role.id} value={role.id.toString()}>
+                          {role.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {selectedRoleForUser && selectedRoleForUser !== "none" && (
+                    <Button
+                      onClick={() => handleAddRoleToUser(editingUser.id, parseInt(selectedRoleForUser))}
+                      className="mt-2"
+                      size="sm"
+                    >
+                      Add Role
+                    </Button>
+                  )}
                 </div>
                 <Button 
                   onClick={handleUpdateUser} 

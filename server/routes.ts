@@ -208,6 +208,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put("/api/roles/:id", requireAuth, checkPermission("users", "edit"), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const roleData = insertRoleSchema.partial().parse(req.body);
+      const role = await storage.updateRole(id, roleData);
+      if (!role) {
+        return res.status(404).json({ message: "Role not found" });
+      }
+      res.json(role);
+    } catch (error) {
+      console.error("Update role error:", error);
+      res.status(500).json({ message: "Failed to update role" });
+    }
+  });
+
   app.post("/api/users/:userId/roles/:roleId", requireAuth, checkPermission("users", "edit"), async (req, res) => {
     try {
       const userId = parseInt(req.params.userId);
