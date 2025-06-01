@@ -102,6 +102,8 @@ export default function Settings() {
 
   const handleCreateInitialTags = () => {
     const initialTags = [
+      { name: "Grooming", color: "#FFFF00", description: "Grooming services appointment" },
+      { name: "Boarding", color: "#00FF00", description: "Boarding services appointment" },
       { name: "VIP Client", color: "#FFD700", description: "Premium client requiring special attention" },
       { name: "Aggressive", color: "#FF4444", description: "Requires careful handling" },
       { name: "Anxious", color: "#FFA500", description: "Nervous pet, needs calming approach" },

@@ -149,7 +149,7 @@ export default function PetProfile({ pet, clientId }: PetProfileProps) {
                 >
                   {petTag.tag?.name}
                   <button
-                    onClick={() => removeTagMutation.mutate(petTag.tag?.id)}
+                    onClick={() => removeTagMutation.mutate(petTag.tagId)}
                     className="ml-1 hover:bg-black/10 rounded-full p-0.5"
                   >
                     <X className="h-3 w-3" />
