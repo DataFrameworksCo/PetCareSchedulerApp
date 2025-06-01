@@ -66,6 +66,14 @@ export function useDashboardLayout() {
     ));
   };
 
+  const resizeWidget = (id: string, size: "small" | "medium" | "large") => {
+    setWidgets(widgets.map(widget => 
+      widget.id === id 
+        ? { ...widget, size }
+        : widget
+    ));
+  };
+
   const resetLayout = () => {
     setWidgets(defaultWidgets);
   };
@@ -81,6 +89,7 @@ export function useDashboardLayout() {
     updateWidgetOrder,
     toggleWidget,
     removeWidget,
+    resizeWidget,
     resetLayout,
     getEnabledWidgets,
   };

@@ -3,7 +3,8 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { GripVertical, Settings, X } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { GripVertical, Settings, X, MoreVertical, Maximize, Minimize, Square } from "lucide-react";
 
 interface DashboardWidgetProps {
   id: string;
@@ -11,8 +12,10 @@ interface DashboardWidgetProps {
   children: ReactNode;
   className?: string;
   isCustomizing?: boolean;
+  size?: "small" | "medium" | "large";
   onRemove?: (id: string) => void;
   onSettings?: (id: string) => void;
+  onResize?: (id: string, size: "small" | "medium" | "large") => void;
 }
 
 export default function DashboardWidget({ 
@@ -21,8 +24,10 @@ export default function DashboardWidget({
   children, 
   className = "",
   isCustomizing = false,
+  size = "medium",
   onRemove,
-  onSettings 
+  onSettings,
+  onResize 
 }: DashboardWidgetProps) {
   const {
     attributes,
@@ -50,24 +55,44 @@ export default function DashboardWidget({
             <CardTitle className="text-lg">{title}</CardTitle>
             {isCustomizing && (
               <div className="flex items-center gap-2">
-                {onSettings && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onSettings(id)}
-                  >
-                    <Settings size={14} />
-                  </Button>
-                )}
-                {onRemove && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onRemove(id)}
-                  >
-                    <X size={14} />
-                  </Button>
-                )}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="sm">
+                      <MoreVertical size={14} />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {onResize && (
+                      <>
+                        <DropdownMenuItem onClick={() => onResize(id, "small")}>
+                          <Minimize size={14} className="mr-2" />
+                          Small Size
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => onResize(id, "medium")}>
+                          <Square size={14} className="mr-2" />
+                          Medium Size
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => onResize(id, "large")}>
+                          <Maximize size={14} className="mr-2" />
+                          Large Size
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                      </>
+                    )}
+                    {onSettings && (
+                      <DropdownMenuItem onClick={() => onSettings(id)}>
+                        <Settings size={14} className="mr-2" />
+                        Settings
+                      </DropdownMenuItem>
+                    )}
+                    {onRemove && (
+                      <DropdownMenuItem onClick={() => onRemove(id)} className="text-red-600">
+                        <X size={14} className="mr-2" />
+                        Remove Widget
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
                 <div
                   {...attributes}
                   {...listeners}
