@@ -1,4 +1,5 @@
 import { pgTable, text, serial, integer, timestamp, boolean } from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -33,6 +34,31 @@ export const appointments = pgTable("appointments", {
   notes: text("notes"),
   price: text("price"),
 });
+
+// Relations
+export const clientsRelations = relations(clients, ({ many }) => ({
+  pets: many(pets),
+  appointments: many(appointments),
+}));
+
+export const petsRelations = relations(pets, ({ one, many }) => ({
+  client: one(clients, {
+    fields: [pets.clientId],
+    references: [clients.id],
+  }),
+  appointments: many(appointments),
+}));
+
+export const appointmentsRelations = relations(appointments, ({ one }) => ({
+  client: one(clients, {
+    fields: [appointments.clientId],
+    references: [clients.id],
+  }),
+  pet: one(pets, {
+    fields: [appointments.petId],
+    references: [pets.id],
+  }),
+}));
 
 export const insertClientSchema = createInsertSchema(clients).omit({
   id: true,
