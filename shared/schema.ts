@@ -122,6 +122,27 @@ export const appointmentTags = pgTable("appointment_tags", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Business hours and closures
+export const businessHours = pgTable("business_hours", {
+  id: serial("id").primaryKey(),
+  dayOfWeek: integer("day_of_week").notNull(), // 0 = Sunday, 1 = Monday, etc.
+  openTime: text("open_time"), // null = closed
+  closeTime: text("close_time"), // null = closed
+  isOpen: boolean("is_open").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const closureDates = pgTable("closure_dates", {
+  id: serial("id").primaryKey(),
+  date: text("date").notNull().unique(), // ISO date string
+  reason: text("reason").notNull(),
+  type: text("type").notNull().default("vacation"), // 'vacation', 'holiday', 'maintenance', 'emergency'
+  isRecurring: boolean("is_recurring").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Relations
 export const clientsRelations = relations(clients, ({ many }) => ({
   pets: many(pets),
@@ -266,6 +287,18 @@ export const insertTagSchema = createInsertSchema(tags).omit({
   updatedAt: true,
 });
 
+export const insertBusinessHoursSchema = createInsertSchema(businessHours).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertClosureDateSchema = createInsertSchema(closureDates).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertRole = z.infer<typeof insertRoleSchema>;
@@ -278,6 +311,10 @@ export type Tag = typeof tags.$inferSelect;
 export type ClientTag = typeof clientTags.$inferSelect;
 export type PetTag = typeof petTags.$inferSelect;
 export type AppointmentTag = typeof appointmentTags.$inferSelect;
+export type InsertBusinessHours = z.infer<typeof insertBusinessHoursSchema>;
+export type BusinessHours = typeof businessHours.$inferSelect;
+export type InsertClosureDate = z.infer<typeof insertClosureDateSchema>;
+export type ClosureDate = typeof closureDates.$inferSelect;
 
 export type UserWithRoles = User & {
   userRoles: (UserRole & { role: Role })[];

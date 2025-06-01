@@ -1,4 +1,4 @@
-import { clients, pets, appointments, users, roles, userRoles, reports, tags, clientTags, petTags, appointmentTags, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag } from "@shared/schema";
+import { clients, pets, appointments, users, roles, userRoles, reports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, gte, lte, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -80,6 +80,14 @@ export interface IStorage {
   removeClientTag(clientId: number, tagId: number): Promise<boolean>;
   removePetTag(petId: number, tagId: number): Promise<boolean>;
   removeAppointmentTag(appointmentId: number, tagId: number): Promise<boolean>;
+
+  // Business hours and closures
+  getBusinessHours(): Promise<BusinessHours[]>;
+  updateBusinessHours(dayOfWeek: number, hours: Partial<InsertBusinessHours>): Promise<BusinessHours>;
+  getClosureDates(): Promise<ClosureDate[]>;
+  createClosureDate(closure: InsertClosureDate): Promise<ClosureDate>;
+  deleteClosureDate(id: number): Promise<boolean>;
+  isBusinessOpen(date: string, time?: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
