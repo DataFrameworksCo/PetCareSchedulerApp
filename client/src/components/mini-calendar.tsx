@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -12,6 +13,16 @@ interface MiniCalendarProps {
 
 export default function MiniCalendar({ selectedDate, onDateSelect, appointmentDates = [] }: MiniCalendarProps) {
   const [currentMonth, setCurrentMonth] = useState(new Date());
+
+  // Fetch closure dates to mark them on calendar
+  const { data: closureDates = [] } = useQuery({
+    queryKey: ["/api/closure-dates"],
+  });
+
+  // Fetch business hours to check if days are open
+  const { data: businessHours = [] } = useQuery({
+    queryKey: ["/api/business-hours"],
+  });
 
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
@@ -39,8 +50,23 @@ export default function MiniCalendar({ selectedDate, onDateSelect, appointmentDa
     return appointmentDates.includes(dateString);
   };
 
+  const isClosedDate = (date: Date) => {
+    const dateString = format(date, "yyyy-MM-dd");
+    return (closureDates as any[]).some((closure: any) => closure.date === dateString);
+  };
+
+  const isBusinessClosed = (date: Date) => {
+    const dayOfWeek = date.getDay();
+    const dayHours = (businessHours as any[]).find((h: any) => h.dayOfWeek === dayOfWeek);
+    return dayHours && !dayHours.isOpen;
+  };
+
+  const isDateUnavailable = (date: Date) => {
+    return isClosedDate(date) || isBusinessClosed(date);
+  };
+
   const handleDateClick = (date: Date) => {
-    if (onDateSelect) {
+    if (onDateSelect && !isDateUnavailable(date)) {
       onDateSelect(date);
     }
   };
@@ -88,22 +114,37 @@ export default function MiniCalendar({ selectedDate, onDateSelect, appointmentDa
             const isSelected = selectedDate && isSameDay(day, selectedDate);
             const isTodayDate = isToday(day);
             const hasAppt = hasAppointment(day);
+            const isClosed = isClosedDate(day);
+            const isBusinessClosedDay = isBusinessClosed(day);
+            const isUnavailable = isDateUnavailable(day);
             
             return (
               <button
                 key={index}
                 onClick={() => handleDateClick(day)}
+                disabled={isUnavailable}
                 className={`
                   p-2 text-sm rounded relative transition-colors
                   ${!isCurrentMonth ? "text-slate-400" : "text-slate-900"}
                   ${isTodayDate ? "bg-primary text-white font-semibold" : ""}
                   ${isSelected && !isTodayDate ? "bg-slate-200" : ""}
-                  ${!isTodayDate && !isSelected ? "hover:bg-slate-100" : ""}
+                  ${isClosed ? "bg-red-100 text-red-800 line-through" : ""}
+                  ${isBusinessClosedDay && !isClosed ? "bg-gray-100 text-gray-500" : ""}
+                  ${!isTodayDate && !isSelected && !isUnavailable ? "hover:bg-slate-100" : ""}
+                  ${isUnavailable ? "cursor-not-allowed opacity-60" : "cursor-pointer"}
                 `}
+                title={
+                  isClosed ? "Business closed" : 
+                  isBusinessClosedDay ? "Closed day" : 
+                  undefined
+                }
               >
                 {format(day, "d")}
                 {hasAppt && !isTodayDate && (
                   <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-green-600 rounded-full" />
+                )}
+                {isClosed && (
+                  <div className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full" />
                 )}
               </button>
             );

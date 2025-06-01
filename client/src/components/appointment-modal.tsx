@@ -31,6 +31,15 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
   const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
   const { toast } = useToast();
 
+  // Fetch closure dates and business hours for validation
+  const { data: closureDates = [] } = useQuery({
+    queryKey: ["/api/closure-dates"],
+  });
+
+  const { data: businessHours = [] } = useQuery({
+    queryKey: ["/api/business-hours"],
+  });
+
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -112,7 +121,32 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
     },
   });
 
+  // Check if a date is unavailable for appointments
+  const isDateUnavailable = (date: string) => {
+    const selectedDate = new Date(date);
+    const dayOfWeek = selectedDate.getDay();
+    
+    // Check if it's a closure date
+    const isClosed = (closureDates as any[]).some((closure: any) => closure.date === date);
+    
+    // Check if business is closed on this day of week
+    const dayHours = (businessHours as any[]).find((h: any) => h.dayOfWeek === dayOfWeek);
+    const isBusinessClosed = dayHours && !dayHours.isOpen;
+    
+    return isClosed || isBusinessClosed;
+  };
+
   const onSubmit = (data: FormData) => {
+    // Validate that the selected date is available
+    if (isDateUnavailable(data.date)) {
+      toast({
+        title: "Date Unavailable",
+        description: "Cannot schedule appointments on this date. Please choose a different date.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     if (appointment) {
       updateMutation.mutate(data);
     } else {
