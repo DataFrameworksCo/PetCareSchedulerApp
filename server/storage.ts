@@ -1,4 +1,4 @@
-import { clients, pets, appointments, users, roles, userRoles, reports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate } from "@shared/schema";
+import { clients, pets, appointments, users, roles, userRoles, reports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, gte, lte, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -80,6 +80,13 @@ export interface IStorage {
   removeClientTag(clientId: number, tagId: number): Promise<boolean>;
   removePetTag(petId: number, tagId: number): Promise<boolean>;
   removeAppointmentTag(appointmentId: number, tagId: number): Promise<boolean>;
+
+  // Locations
+  getLocations(): Promise<Location[]>;
+  getLocation(id: number): Promise<Location | undefined>;
+  createLocation(location: InsertLocation): Promise<Location>;
+  updateLocation(id: number, location: Partial<InsertLocation>): Promise<Location | undefined>;
+  deleteLocation(id: number): Promise<boolean>;
 
   // Business hours and closures
   getBusinessHours(): Promise<BusinessHours[]>;
@@ -171,15 +178,18 @@ export class DatabaseStorage implements IStorage {
         appointment: appointments,
         client: clients,
         pet: pets,
+        location: locations,
       })
       .from(appointments)
       .innerJoin(clients, eq(appointments.clientId, clients.id))
-      .innerJoin(pets, eq(appointments.petId, pets.id));
+      .innerJoin(pets, eq(appointments.petId, pets.id))
+      .innerJoin(locations, eq(appointments.locationId, locations.id));
     
     return result.map(row => ({
       ...row.appointment,
       client: row.client,
       pet: row.pet,
+      location: row.location,
     }));
   }
 
@@ -189,10 +199,12 @@ export class DatabaseStorage implements IStorage {
         appointment: appointments,
         client: clients,
         pet: pets,
+        location: locations,
       })
       .from(appointments)
       .innerJoin(clients, eq(appointments.clientId, clients.id))
       .innerJoin(pets, eq(appointments.petId, pets.id))
+      .innerJoin(locations, eq(appointments.locationId, locations.id))
       .where(eq(appointments.id, id));
     
     if (result.length === 0) return undefined;
@@ -202,6 +214,7 @@ export class DatabaseStorage implements IStorage {
       ...row.appointment,
       client: row.client,
       pet: row.pet,
+      location: row.location,
     };
   }
 
@@ -211,16 +224,19 @@ export class DatabaseStorage implements IStorage {
         appointment: appointments,
         client: clients,
         pet: pets,
+        location: locations,
       })
       .from(appointments)
       .innerJoin(clients, eq(appointments.clientId, clients.id))
       .innerJoin(pets, eq(appointments.petId, pets.id))
+      .innerJoin(locations, eq(appointments.locationId, locations.id))
       .where(eq(appointments.date, date));
     
     return result.map(row => ({
       ...row.appointment,
       client: row.client,
       pet: row.pet,
+      location: row.location,
     }));
   }
 
@@ -230,16 +246,19 @@ export class DatabaseStorage implements IStorage {
         appointment: appointments,
         client: clients,
         pet: pets,
+        location: locations,
       })
       .from(appointments)
       .innerJoin(clients, eq(appointments.clientId, clients.id))
       .innerJoin(pets, eq(appointments.petId, pets.id))
+      .innerJoin(locations, eq(appointments.locationId, locations.id))
       .where(eq(appointments.clientId, clientId));
     
     return result.map(row => ({
       ...row.appointment,
       client: row.client,
       pet: row.pet,
+      location: row.location,
     }));
   }
 
@@ -795,6 +814,38 @@ export class DatabaseStorage implements IStorage {
     const result = await db.delete(appointmentTags)
       .where(and(eq(appointmentTags.appointmentId, appointmentId), eq(appointmentTags.tagId, tagId)));
     return result.rowCount > 0;
+  }
+
+  // Locations
+  async getLocations(): Promise<Location[]> {
+    return await db.select().from(locations);
+  }
+
+  async getLocation(id: number): Promise<Location | undefined> {
+    const [location] = await db.select().from(locations).where(eq(locations.id, id));
+    return location || undefined;
+  }
+
+  async createLocation(insertLocation: InsertLocation): Promise<Location> {
+    const [location] = await db
+      .insert(locations)
+      .values(insertLocation)
+      .returning();
+    return location;
+  }
+
+  async updateLocation(id: number, updateData: Partial<InsertLocation>): Promise<Location | undefined> {
+    const [location] = await db
+      .update(locations)
+      .set(updateData)
+      .where(eq(locations.id, id))
+      .returning();
+    return location || undefined;
+  }
+
+  async deleteLocation(id: number): Promise<boolean> {
+    const result = await db.delete(locations).where(eq(locations.id, id));
+    return (result.rowCount || 0) > 0;
   }
 
   // Business hours and closures
