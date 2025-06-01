@@ -45,6 +45,7 @@ function Router() {
           <Route path="/clients" component={Clients} />
           <Route path="/appointments" component={Appointments} />
           <Route path="/reports" component={Reports} />
+          <Route path="/user-management" component={UserManagement} />
           <Route path="/settings" component={Settings} />
           <Route component={NotFound} />
         </Switch>
