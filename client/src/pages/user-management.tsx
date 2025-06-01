@@ -426,7 +426,7 @@ export default function UserManagement() {
                         <TableHead>Role</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead>Created</TableHead>
-                        <TableHead>Actions</TableHead>
+                        <TableHead>Enable/Disable User</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
