@@ -43,6 +43,10 @@ export default function UserManagement() {
   const queryClient = useQueryClient();
   const [showCreateUserDialog, setShowCreateUserDialog] = useState(false);
   const [showCreateRoleDialog, setShowCreateRoleDialog] = useState(false);
+  const [showEditUserDialog, setShowEditUserDialog] = useState(false);
+  const [showEditRoleDialog, setShowEditRoleDialog] = useState(false);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [editingRole, setEditingRole] = useState<Role | null>(null);
   const [newUserData, setNewUserData] = useState({
     username: "",
     email: "",
@@ -131,6 +135,52 @@ export default function UserManagement() {
     },
   });
 
+  const updateUserMutation = useMutation({
+    mutationFn: async ({ userId, userData }: { userId: number; userData: any }) => {
+      const response = await apiRequest("PUT", `/api/users/${userId}`, userData);
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      setShowEditUserDialog(false);
+      setEditingUser(null);
+      toast({
+        title: "Success",
+        description: "User updated successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to update user",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateRoleMutation = useMutation({
+    mutationFn: async ({ roleId, roleData }: { roleId: number; roleData: any }) => {
+      const response = await apiRequest("PUT", `/api/roles/${roleId}`, roleData);
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/roles"] });
+      setShowEditRoleDialog(false);
+      setEditingRole(null);
+      toast({
+        title: "Success",
+        description: "Role updated successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to update role",
+        variant: "destructive",
+      });
+    },
+  });
+
   const toggleUserStatusMutation = useMutation({
     mutationFn: async ({ userId, isActive }: { userId: number; isActive: boolean }) => {
       const response = await apiRequest("PUT", `/api/users/${userId}`, { isActive });
@@ -164,6 +214,29 @@ export default function UserManagement() {
 
   const handleCreateRole = () => {
     createRoleMutation.mutate(newRoleData);
+  };
+
+  const handleEditUser = (user: User) => {
+    setEditingUser(user);
+    setShowEditUserDialog(true);
+  };
+
+  const handleEditRole = (role: Role) => {
+    setEditingRole(role);
+    setShowEditRoleDialog(true);
+  };
+
+  const handleUpdateUser = () => {
+    if (editingUser) {
+      const { roles, ...userData } = editingUser;
+      updateUserMutation.mutate({ userId: editingUser.id, userData });
+    }
+  };
+
+  const handleUpdateRole = () => {
+    if (editingRole) {
+      updateRoleMutation.mutate({ roleId: editingRole.id, roleData: editingRole });
+    }
   };
 
   const handleToggleUserStatus = (userId: number, isActive: boolean) => {
@@ -365,6 +438,15 @@ export default function UserManagement() {
                                 onCheckedChange={(checked) => handleToggleUserStatus(user.id, checked)}
                                 disabled={toggleUserStatusMutation.isPending}
                               />
+                              {permissions?.users?.edit && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleEditUser(user)}
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                              )}
                               {permissions?.users?.delete && (
                                 <Button
                                   variant="outline"
@@ -386,6 +468,80 @@ export default function UserManagement() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {/* Edit User Dialog */}
+        <Dialog open={showEditUserDialog} onOpenChange={setShowEditUserDialog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Edit User</DialogTitle>
+              <DialogDescription>
+                Update user information and role assignment
+              </DialogDescription>
+            </DialogHeader>
+            {editingUser && (
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="editUsername">Username</Label>
+                  <Input
+                    id="editUsername"
+                    value={editingUser.username}
+                    onChange={(e) => setEditingUser(prev => prev ? { ...prev, username: e.target.value } : null)}
+                    placeholder="Enter username"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="editEmail">Email</Label>
+                  <Input
+                    id="editEmail"
+                    type="email"
+                    value={editingUser.email || ""}
+                    onChange={(e) => setEditingUser(prev => prev ? { ...prev, email: e.target.value } : null)}
+                    placeholder="Enter email"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="editFirstName">First Name</Label>
+                  <Input
+                    id="editFirstName"
+                    value={editingUser.firstName || ""}
+                    onChange={(e) => setEditingUser(prev => prev ? { ...prev, firstName: e.target.value } : null)}
+                    placeholder="Enter first name"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="editLastName">Last Name</Label>
+                  <Input
+                    id="editLastName"
+                    value={editingUser.lastName || ""}
+                    onChange={(e) => setEditingUser(prev => prev ? { ...prev, lastName: e.target.value } : null)}
+                    placeholder="Enter last name"
+                  />
+                </div>
+                <div>
+                  <Label>Current Roles</Label>
+                  <div className="flex flex-wrap gap-2 mt-2 mb-2">
+                    {editingUser.roles && editingUser.roles.length > 0 ? (
+                      editingUser.roles.map((role) => (
+                        <Badge key={role.id} variant="outline">
+                          {role.name}
+                        </Badge>
+                      ))
+                    ) : (
+                      <span className="text-sm text-gray-500">No roles assigned</span>
+                    )}
+                  </div>
+                </div>
+                <Button 
+                  onClick={handleUpdateUser} 
+                  disabled={!editingUser.username || updateUserMutation.isPending}
+                  className="w-full"
+                >
+                  {updateUserMutation.isPending ? "Updating..." : "Update User"}
+                </Button>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
 
         <TabsContent value="roles" className="space-y-6">
           <Card>
