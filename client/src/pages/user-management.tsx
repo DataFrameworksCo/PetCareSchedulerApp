@@ -675,7 +675,18 @@ export default function UserManagement() {
                             <CardTitle className="text-lg">{role.name}</CardTitle>
                             <CardDescription>{role.description}</CardDescription>
                           </div>
-                          <Badge variant="outline">{formatDate(role.createdAt)}</Badge>
+                          <div className="flex items-center space-x-2">
+                            <Badge variant="outline">{formatDate(role.createdAt)}</Badge>
+                            {permissions?.users?.edit && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleEditRole(role)}
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </div>
                         </div>
                       </CardHeader>
                     </Card>
@@ -685,6 +696,113 @@ export default function UserManagement() {
             </CardContent>
           </Card>
         </TabsContent>
+        
+        {/* Edit Role Dialog */}
+        <Dialog open={showEditRoleDialog} onOpenChange={setShowEditRoleDialog}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Edit Role</DialogTitle>
+              <DialogDescription>
+                Update role permissions and settings
+              </DialogDescription>
+            </DialogHeader>
+            {editingRole && (
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="editRoleName">Role Name</Label>
+                  <Input
+                    id="editRoleName"
+                    value={editingRole.name}
+                    onChange={(e) => setEditingRole(prev => prev ? { ...prev, name: e.target.value } : null)}
+                    placeholder="Enter role name"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="editRoleDescription">Description</Label>
+                  <Input
+                    id="editRoleDescription"
+                    value={editingRole.description || ""}
+                    onChange={(e) => setEditingRole(prev => prev ? { ...prev, description: e.target.value } : null)}
+                    placeholder="Enter role description"
+                  />
+                </div>
+                
+                <div className="space-y-4">
+                  <Label className="text-base font-semibold">Permissions</Label>
+                  
+                  {/* Permission sections similar to create role dialog */}
+                  {Object.entries(editingRole.permissions || {}).map(([section, perms]) => (
+                    <Card key={section}>
+                      <CardHeader className="pb-3">
+                        <div className="flex items-center justify-between">
+                          <CardTitle className="text-sm font-medium capitalize">
+                            {section} Management
+                          </CardTitle>
+                          <div className="flex items-center space-x-2">
+                            <Label htmlFor={`edit-select-all-${section}`} className="text-xs">
+                              Select All
+                            </Label>
+                            <Switch
+                              id={`edit-select-all-${section}`}
+                              checked={Object.values(perms || {}).every(Boolean)}
+                              onCheckedChange={(checked) => {
+                                setEditingRole(prev => {
+                                  if (!prev) return null;
+                                  const updatedPermissions = { ...prev.permissions };
+                                  Object.keys(updatedPermissions[section] || {}).forEach(action => {
+                                    updatedPermissions[section][action] = checked;
+                                  });
+                                  return { ...prev, permissions: updatedPermissions };
+                                });
+                              }}
+                            />
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="pt-0">
+                        <div className="grid grid-cols-2 gap-3">
+                          {Object.entries(perms || {}).map(([action, allowed]) => (
+                            <div key={action} className="flex items-center space-x-2">
+                              <Switch
+                                id={`edit-${section}-${action}`}
+                                checked={allowed}
+                                onCheckedChange={(checked) => {
+                                  setEditingRole(prev => {
+                                    if (!prev) return null;
+                                    const updatedPermissions = { ...prev.permissions };
+                                    if (!updatedPermissions[section]) {
+                                      updatedPermissions[section] = {};
+                                    }
+                                    updatedPermissions[section][action] = checked;
+                                    return { ...prev, permissions: updatedPermissions };
+                                  });
+                                }}
+                              />
+                              <Label 
+                                htmlFor={`edit-${section}-${action}`} 
+                                className="text-sm font-normal capitalize"
+                              >
+                                {action}
+                              </Label>
+                            </div>
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+                
+                <Button 
+                  onClick={handleUpdateRole} 
+                  disabled={!editingRole.name || updateRoleMutation.isPending}
+                  className="w-full"
+                >
+                  {updateRoleMutation.isPending ? "Updating..." : "Update Role"}
+                </Button>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </Tabs>
     </div>
   );
