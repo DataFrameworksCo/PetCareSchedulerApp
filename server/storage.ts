@@ -796,6 +796,74 @@ export class DatabaseStorage implements IStorage {
       .where(and(eq(appointmentTags.appointmentId, appointmentId), eq(appointmentTags.tagId, tagId)));
     return result.rowCount > 0;
   }
+
+  // Business hours and closures
+  async getBusinessHours(): Promise<BusinessHours[]> {
+    return await db.select().from(businessHours).orderBy(asc(businessHours.dayOfWeek));
+  }
+
+  async updateBusinessHours(dayOfWeek: number, hours: Partial<InsertBusinessHours>): Promise<BusinessHours> {
+    const [existing] = await db.select().from(businessHours).where(eq(businessHours.dayOfWeek, dayOfWeek));
+    
+    if (existing) {
+      const [updated] = await db.update(businessHours)
+        .set({ ...hours, updatedAt: new Date() })
+        .where(eq(businessHours.dayOfWeek, dayOfWeek))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db.insert(businessHours)
+        .values({ dayOfWeek, ...hours })
+        .returning();
+      return created;
+    }
+  }
+
+  async getClosureDates(): Promise<ClosureDate[]> {
+    return await db.select().from(closureDates).orderBy(asc(closureDates.date));
+  }
+
+  async createClosureDate(closure: InsertClosureDate): Promise<ClosureDate> {
+    const [created] = await db.insert(closureDates)
+      .values(closure)
+      .returning();
+    return created;
+  }
+
+  async deleteClosureDate(id: number): Promise<boolean> {
+    try {
+      const result = await db.delete(closureDates).where(eq(closureDates.id, id));
+      return (result.rowCount ?? 0) > 0;
+    } catch (error) {
+      console.error("Error deleting closure date:", error);
+      return false;
+    }
+  }
+
+  async isBusinessOpen(date: string, time?: string): Promise<boolean> {
+    // Check if date is in closure dates
+    const [closure] = await db.select().from(closureDates).where(eq(closureDates.date, date));
+    if (closure) {
+      return false;
+    }
+
+    // Check business hours for the day of week
+    const dateObj = new Date(date);
+    const dayOfWeek = dateObj.getDay(); // 0 = Sunday, 1 = Monday, etc.
+    
+    const [hours] = await db.select().from(businessHours).where(eq(businessHours.dayOfWeek, dayOfWeek));
+    
+    if (!hours || !hours.isOpen || !hours.openTime || !hours.closeTime) {
+      return false;
+    }
+
+    // If specific time is provided, check if it's within business hours
+    if (time) {
+      return time >= hours.openTime && time <= hours.closeTime;
+    }
+
+    return true;
+  }
 }
 
 export const storage = new DatabaseStorage();

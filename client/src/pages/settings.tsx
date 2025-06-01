@@ -13,6 +13,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Bell, Clock, DollarSign, User, Building, Users, LogOut, Moon, Sun, Tag, Plus, Edit, Trash2 } from "lucide-react";
+import BusinessHoursSettings from "@/components/business-hours-settings";
 import type { Tag as TagType } from "@shared/schema";
 
 export default function Settings() {
@@ -300,6 +301,7 @@ export default function Settings() {
         </TabsContent>
 
         <TabsContent value="business" className="space-y-6">
+          <BusinessHoursSettings />
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center">

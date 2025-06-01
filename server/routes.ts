@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertClientSchema, insertPetSchema, insertAppointmentSchema, insertUserSchema, insertRoleSchema, insertReportSchema } from "@shared/schema";
+import { insertClientSchema, insertPetSchema, insertAppointmentSchema, insertUserSchema, insertRoleSchema, insertReportSchema, insertBusinessHoursSchema, insertClosureDateSchema } from "@shared/schema";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import { pool } from "./db";
@@ -534,6 +534,78 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error removing pet tag:", error);
       res.status(500).json({ message: "Failed to remove pet tag" });
+    }
+  });
+
+  // Business hours routes
+  app.get("/api/business-hours", requireAuth, async (req, res) => {
+    try {
+      const businessHours = await storage.getBusinessHours();
+      res.json(businessHours);
+    } catch (error) {
+      console.error("Error fetching business hours:", error);
+      res.status(500).json({ message: "Failed to fetch business hours" });
+    }
+  });
+
+  app.put("/api/business-hours/:dayOfWeek", requireAuth, checkPermission("settings", "edit"), async (req, res) => {
+    try {
+      const dayOfWeek = parseInt(req.params.dayOfWeek);
+      const validatedData = insertBusinessHoursSchema.parse(req.body);
+      const businessHours = await storage.updateBusinessHours(dayOfWeek, validatedData);
+      res.json(businessHours);
+    } catch (error) {
+      console.error("Error updating business hours:", error);
+      res.status(500).json({ message: "Failed to update business hours" });
+    }
+  });
+
+  // Closure dates routes
+  app.get("/api/closure-dates", requireAuth, async (req, res) => {
+    try {
+      const closureDates = await storage.getClosureDates();
+      res.json(closureDates);
+    } catch (error) {
+      console.error("Error fetching closure dates:", error);
+      res.status(500).json({ message: "Failed to fetch closure dates" });
+    }
+  });
+
+  app.post("/api/closure-dates", requireAuth, checkPermission("settings", "edit"), async (req, res) => {
+    try {
+      const validatedData = insertClosureDateSchema.parse(req.body);
+      const closureDate = await storage.createClosureDate(validatedData);
+      res.status(201).json(closureDate);
+    } catch (error) {
+      console.error("Error creating closure date:", error);
+      res.status(500).json({ message: "Failed to create closure date" });
+    }
+  });
+
+  app.delete("/api/closure-dates/:id", requireAuth, checkPermission("settings", "edit"), async (req, res) => {
+    try {
+      const success = await storage.deleteClosureDate(parseInt(req.params.id));
+      if (success) {
+        res.status(204).send();
+      } else {
+        res.status(404).json({ message: "Closure date not found" });
+      }
+    } catch (error) {
+      console.error("Error deleting closure date:", error);
+      res.status(500).json({ message: "Failed to delete closure date" });
+    }
+  });
+
+  // Check if business is open
+  app.get("/api/business-open/:date", requireAuth, async (req, res) => {
+    try {
+      const { date } = req.params;
+      const { time } = req.query;
+      const isOpen = await storage.isBusinessOpen(date, time as string);
+      res.json({ isOpen });
+    } catch (error) {
+      console.error("Error checking business hours:", error);
+      res.status(500).json({ message: "Failed to check business hours" });
     }
   });
 
