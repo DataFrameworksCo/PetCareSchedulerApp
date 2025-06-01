@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import SquareSetupWizard from "@/components/square-setup-wizard";
 import { 
   DollarSign, 
   TrendingUp, 
@@ -27,6 +28,7 @@ export default function Accounting() {
     to: format(endOfMonth(new Date()), "yyyy-MM-dd")
   });
   const [searchTerm, setSearchTerm] = useState("");
+  const [showSetupWizard, setShowSetupWizard] = useState(false);
 
   // Fetch financial data
   const { data: payments = [] } = useQuery({
@@ -89,7 +91,11 @@ export default function Accounting() {
             To access real-time Square financial data, configure your Square credentials in settings.
             This will enable live transaction sync, payment processing, and comprehensive reporting.
           </p>
-          <Button variant="outline" className="border-amber-300 text-amber-700 hover:bg-amber-100">
+          <Button 
+            variant="outline" 
+            className="border-amber-300 text-amber-700 hover:bg-amber-100"
+            onClick={() => setShowSetupWizard(true)}
+          >
             Configure Square Integration
           </Button>
         </CardContent>
@@ -310,6 +316,12 @@ export default function Accounting() {
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Square Setup Wizard */}
+      <SquareSetupWizard 
+        open={showSetupWizard} 
+        onOpenChange={setShowSetupWizard} 
+      />
     </div>
   );
 }
