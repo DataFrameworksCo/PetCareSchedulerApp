@@ -711,15 +711,27 @@ export class DatabaseStorage implements IStorage {
     });
 
     // Assign admin role to admin user
-    await this.assignRoleToUser(adminUser.id, adminRole.id);
+    const roleId = adminRole[0]?.id;
+    if (roleId) {
+      await this.assignRoleToUser(adminUser.id, roleId);
+    }
 
-    // Create initial tags
-    await this.createTag({ name: "VIP Client", color: "#FFD700", description: "Premium client requiring special attention" });
-    await this.createTag({ name: "Aggressive", color: "#FF4444", description: "Requires careful handling" });
-    await this.createTag({ name: "Anxious", color: "#FFA500", description: "Nervous pet, needs calming approach" });
-    await this.createTag({ name: "Senior Pet", color: "#8B4513", description: "Older pet requiring gentle care" });
-    await this.createTag({ name: "Medical Condition", color: "#FF69B4", description: "Has ongoing medical issues" });
-    await this.createTag({ name: "Regular Client", color: "#32CD32", description: "Loyal returning customer" });
+    // Create initial tags (only if they don't exist)
+    const initialTags = [
+      { name: "VIP Client", color: "#FFD700", description: "Premium client requiring special attention" },
+      { name: "Aggressive", color: "#FF4444", description: "Requires careful handling" },
+      { name: "Anxious", color: "#FFA500", description: "Nervous pet, needs calming approach" },
+      { name: "Senior Pet", color: "#8B4513", description: "Older pet requiring gentle care" },
+      { name: "Medical Condition", color: "#FF69B4", description: "Has ongoing medical issues" },
+      { name: "Regular Client", color: "#32CD32", description: "Loyal returning customer" }
+    ];
+
+    for (const tagData of initialTags) {
+      const existingTag = await db.select().from(tags).where(eq(tags.name, tagData.name)).limit(1);
+      if (existingTag.length === 0) {
+        await this.createTag(tagData);
+      }
+    }
   }
 
   // Tags
