@@ -251,7 +251,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   // Client routes
-  app.get("/api/clients", async (req, res) => {
+  app.get("/api/clients", requireAuth, checkPermission("clients", "view"), async (req, res) => {
     try {
       const clients = await storage.getClients();
       res.json(clients);
