@@ -1,6 +1,7 @@
-import { clients, pets, appointments, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails } from "@shared/schema";
+import { clients, pets, appointments, users, roles, userRoles, reports, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions } from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, and, desc, asc, like, gte, lte, sql } from "drizzle-orm";
+import bcrypt from "bcryptjs";
 
 export interface IStorage {
   // Clients
@@ -27,6 +28,40 @@ export interface IStorage {
   createAppointment(appointment: InsertAppointment): Promise<AppointmentWithDetails>;
   updateAppointment(id: number, appointment: Partial<InsertAppointment>): Promise<AppointmentWithDetails | undefined>;
   deleteAppointment(id: number): Promise<boolean>;
+
+  // Users & Authentication
+  getUserByUsername(username: string): Promise<User | undefined>;
+  getUserById(id: number): Promise<User | undefined>;
+  getUserWithRoles(id: number): Promise<UserWithRoles | undefined>;
+  getUsers(): Promise<User[]>;
+  createUser(user: InsertUser): Promise<User>;
+  updateUser(id: number, user: Partial<InsertUser>): Promise<User | undefined>;
+  deleteUser(id: number): Promise<boolean>;
+  verifyPassword(plainPassword: string, hashedPassword: string): Promise<boolean>;
+  hashPassword(password: string): Promise<string>;
+
+  // Roles & Permissions
+  getRoles(): Promise<Role[]>;
+  getRole(id: number): Promise<Role | undefined>;
+  createRole(role: InsertRole): Promise<Role>;
+  updateRole(id: number, role: Partial<InsertRole>): Promise<Role | undefined>;
+  deleteRole(id: number): Promise<boolean>;
+  assignRoleToUser(userId: number, roleId: number): Promise<UserRole>;
+  removeRoleFromUser(userId: number, roleId: number): Promise<boolean>;
+  getUserPermissions(userId: number): Promise<Permissions>;
+
+  // Reports
+  getReports(): Promise<ReportWithCreator[]>;
+  getReport(id: number): Promise<ReportWithCreator | undefined>;
+  getReportsByUser(userId: number): Promise<ReportWithCreator[]>;
+  createReport(report: InsertReport): Promise<Report>;
+  updateReport(id: number, report: Partial<InsertReport>): Promise<Report | undefined>;
+  deleteReport(id: number): Promise<boolean>;
+  executeReport(reportId: number): Promise<any[]>;
+  generateReportData(filters: any, columns: string[], reportType: string): Promise<any[]>;
+
+  // Admin setup
+  initializeAdmin(): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -210,6 +245,423 @@ export class DatabaseStorage implements IStorage {
   async deleteAppointment(id: number): Promise<boolean> {
     const result = await db.delete(appointments).where(eq(appointments.id, id));
     return (result.rowCount || 0) > 0;
+  }
+
+  // Users & Authentication
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
+  }
+
+  async getUserById(id: number): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
+  }
+
+  async getUserWithRoles(id: number): Promise<UserWithRoles | undefined> {
+    const result = await db
+      .select({
+        user: users,
+        userRole: userRoles,
+        role: roles,
+      })
+      .from(users)
+      .leftJoin(userRoles, eq(users.id, userRoles.userId))
+      .leftJoin(roles, eq(userRoles.roleId, roles.id))
+      .where(eq(users.id, id));
+
+    if (result.length === 0) return undefined;
+
+    const user = result[0].user;
+    const userRolesData = result
+      .filter(r => r.userRole && r.role)
+      .map(r => ({ ...r.userRole!, role: r.role! }));
+
+    return { ...user, userRoles: userRolesData };
+  }
+
+  async getUsers(): Promise<User[]> {
+    return await db.select().from(users);
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const hashedPassword = await this.hashPassword(insertUser.password);
+    const [user] = await db
+      .insert(users)
+      .values({ ...insertUser, password: hashedPassword })
+      .returning();
+    return user;
+  }
+
+  async updateUser(id: number, updateData: Partial<InsertUser>): Promise<User | undefined> {
+    if (updateData.password) {
+      updateData.password = await this.hashPassword(updateData.password);
+    }
+    const [user] = await db
+      .update(users)
+      .set(updateData)
+      .where(eq(users.id, id))
+      .returning();
+    return user || undefined;
+  }
+
+  async deleteUser(id: number): Promise<boolean> {
+    const result = await db.delete(users).where(eq(users.id, id));
+    return (result.rowCount || 0) > 0;
+  }
+
+  async verifyPassword(plainPassword: string, hashedPassword: string): Promise<boolean> {
+    return await bcrypt.compare(plainPassword, hashedPassword);
+  }
+
+  async hashPassword(password: string): Promise<string> {
+    const salt = await bcrypt.genSalt(10);
+    return await bcrypt.hash(password, salt);
+  }
+
+  // Roles & Permissions
+  async getRoles(): Promise<Role[]> {
+    return await db.select().from(roles);
+  }
+
+  async getRole(id: number): Promise<Role | undefined> {
+    const [role] = await db.select().from(roles).where(eq(roles.id, id));
+    return role || undefined;
+  }
+
+  async createRole(insertRole: InsertRole): Promise<Role> {
+    const [role] = await db
+      .insert(roles)
+      .values(insertRole)
+      .returning();
+    return role;
+  }
+
+  async updateRole(id: number, updateData: Partial<InsertRole>): Promise<Role | undefined> {
+    const [role] = await db
+      .update(roles)
+      .set(updateData)
+      .where(eq(roles.id, id))
+      .returning();
+    return role || undefined;
+  }
+
+  async deleteRole(id: number): Promise<boolean> {
+    const result = await db.delete(roles).where(eq(roles.id, id));
+    return (result.rowCount || 0) > 0;
+  }
+
+  async assignRoleToUser(userId: number, roleId: number): Promise<UserRole> {
+    const [userRole] = await db
+      .insert(userRoles)
+      .values({ userId, roleId })
+      .returning();
+    return userRole;
+  }
+
+  async removeRoleFromUser(userId: number, roleId: number): Promise<boolean> {
+    const result = await db
+      .delete(userRoles)
+      .where(and(eq(userRoles.userId, userId), eq(userRoles.roleId, roleId)));
+    return (result.rowCount || 0) > 0;
+  }
+
+  async getUserPermissions(userId: number): Promise<Permissions> {
+    const userWithRoles = await this.getUserWithRoles(userId);
+    
+    const defaultPermissions: Permissions = {
+      clients: { view: false, create: false, edit: false, delete: false },
+      pets: { view: false, create: false, edit: false, delete: false },
+      appointments: { view: false, create: false, edit: false, delete: false },
+      reports: { view: false, create: false, edit: false, delete: false },
+      users: { view: false, create: false, edit: false, delete: false },
+      settings: { view: false, edit: false }
+    };
+
+    if (!userWithRoles || !userWithRoles.userRoles.length) {
+      return defaultPermissions;
+    }
+
+    // Merge permissions from all roles
+    const mergedPermissions = { ...defaultPermissions };
+    for (const userRole of userWithRoles.userRoles) {
+      const rolePermissions = userRole.role.permissions as Permissions;
+      Object.keys(mergedPermissions).forEach(key => {
+        const section = key as keyof Permissions;
+        Object.keys(mergedPermissions[section]).forEach(permission => {
+          if (rolePermissions[section]?.[permission as keyof typeof rolePermissions[typeof section]]) {
+            (mergedPermissions[section] as any)[permission] = true;
+          }
+        });
+      });
+    }
+
+    return mergedPermissions;
+  }
+
+  // Reports
+  async getReports(): Promise<ReportWithCreator[]> {
+    const result = await db
+      .select({
+        report: reports,
+        createdBy: users,
+      })
+      .from(reports)
+      .innerJoin(users, eq(reports.createdBy, users.id));
+
+    return result.map(row => ({
+      ...row.report,
+      createdBy: row.createdBy,
+    }));
+  }
+
+  async getReport(id: number): Promise<ReportWithCreator | undefined> {
+    const result = await db
+      .select({
+        report: reports,
+        createdBy: users,
+      })
+      .from(reports)
+      .innerJoin(users, eq(reports.createdBy, users.id))
+      .where(eq(reports.id, id));
+
+    if (result.length === 0) return undefined;
+
+    const row = result[0];
+    return {
+      ...row.report,
+      createdBy: row.createdBy,
+    };
+  }
+
+  async getReportsByUser(userId: number): Promise<ReportWithCreator[]> {
+    const result = await db
+      .select({
+        report: reports,
+        createdBy: users,
+      })
+      .from(reports)
+      .innerJoin(users, eq(reports.createdBy, users.id))
+      .where(eq(reports.createdBy, userId));
+
+    return result.map(row => ({
+      ...row.report,
+      createdBy: row.createdBy,
+    }));
+  }
+
+  async createReport(insertReport: InsertReport): Promise<Report> {
+    const [report] = await db
+      .insert(reports)
+      .values(insertReport)
+      .returning();
+    return report;
+  }
+
+  async updateReport(id: number, updateData: Partial<InsertReport>): Promise<Report | undefined> {
+    const [report] = await db
+      .update(reports)
+      .set(updateData)
+      .where(eq(reports.id, id))
+      .returning();
+    return report || undefined;
+  }
+
+  async deleteReport(id: number): Promise<boolean> {
+    const result = await db.delete(reports).where(eq(reports.id, id));
+    return (result.rowCount || 0) > 0;
+  }
+
+  async executeReport(reportId: number): Promise<any[]> {
+    const report = await this.getReport(reportId);
+    if (!report) throw new Error("Report not found");
+
+    return await this.generateReportData(
+      report.filters,
+      report.columns as string[],
+      report.reportType
+    );
+  }
+
+  async generateReportData(filters: any, columns: string[], reportType: string): Promise<any[]> {
+    switch (reportType) {
+      case 'appointments':
+        return await this.generateAppointmentReport(filters, columns);
+      case 'clients':
+        return await this.generateClientReport(filters, columns);
+      case 'revenue':
+        return await this.generateRevenueReport(filters, columns);
+      default:
+        throw new Error(`Unsupported report type: ${reportType}`);
+    }
+  }
+
+  private async generateAppointmentReport(filters: any, columns: string[]): Promise<any[]> {
+    let query = db
+      .select({
+        id: appointments.id,
+        date: appointments.date,
+        time: appointments.time,
+        type: appointments.type,
+        status: appointments.status,
+        price: appointments.price,
+        duration: appointments.duration,
+        notes: appointments.notes,
+        clientName: clients.name,
+        clientEmail: clients.email,
+        clientPhone: clients.phone,
+        petName: pets.name,
+        petBreed: pets.breed,
+        petAge: pets.age,
+        createdAt: appointments.createdAt,
+        updatedAt: appointments.updatedAt,
+      })
+      .from(appointments)
+      .innerJoin(clients, eq(appointments.clientId, clients.id))
+      .innerJoin(pets, eq(appointments.petId, pets.id));
+
+    // Apply filters
+    if (filters?.dateFrom) {
+      query = query.where(gte(appointments.date, filters.dateFrom));
+    }
+    if (filters?.dateTo) {
+      query = query.where(lte(appointments.date, filters.dateTo));
+    }
+    if (filters?.status) {
+      query = query.where(eq(appointments.status, filters.status));
+    }
+    if (filters?.type) {
+      query = query.where(eq(appointments.type, filters.type));
+    }
+
+    const results = await query;
+    
+    // Filter columns if specified
+    if (columns && columns.length > 0) {
+      return results.map(row => {
+        const filteredRow: any = {};
+        columns.forEach(col => {
+          if (row.hasOwnProperty(col)) {
+            filteredRow[col] = (row as any)[col];
+          }
+        });
+        return filteredRow;
+      });
+    }
+
+    return results;
+  }
+
+  private async generateClientReport(filters: any, columns: string[]): Promise<any[]> {
+    let query = db
+      .select({
+        id: clients.id,
+        name: clients.name,
+        email: clients.email,
+        phone: clients.phone,
+        address: clients.address,
+        notes: clients.notes,
+        petCount: sql<number>`COUNT(${pets.id})`,
+        appointmentCount: sql<number>`COUNT(${appointments.id})`,
+      })
+      .from(clients)
+      .leftJoin(pets, eq(clients.id, pets.clientId))
+      .leftJoin(appointments, eq(clients.id, appointments.clientId))
+      .groupBy(clients.id);
+
+    if (filters?.search) {
+      query = query.where(like(clients.name, `%${filters.search}%`));
+    }
+
+    const results = await query;
+    
+    if (columns && columns.length > 0) {
+      return results.map(row => {
+        const filteredRow: any = {};
+        columns.forEach(col => {
+          if (row.hasOwnProperty(col)) {
+            filteredRow[col] = (row as any)[col];
+          }
+        });
+        return filteredRow;
+      });
+    }
+
+    return results;
+  }
+
+  private async generateRevenueReport(filters: any, columns: string[]): Promise<any[]> {
+    let query = db
+      .select({
+        date: appointments.date,
+        type: appointments.type,
+        revenue: sql<number>`SUM(CAST(${appointments.price} AS DECIMAL))`,
+        appointmentCount: sql<number>`COUNT(${appointments.id})`,
+        avgPrice: sql<number>`AVG(CAST(${appointments.price} AS DECIMAL))`,
+      })
+      .from(appointments)
+      .where(eq(appointments.status, 'completed'))
+      .groupBy(appointments.date, appointments.type)
+      .orderBy(desc(appointments.date));
+
+    if (filters?.dateFrom) {
+      query = query.where(gte(appointments.date, filters.dateFrom));
+    }
+    if (filters?.dateTo) {
+      query = query.where(lte(appointments.date, filters.dateTo));
+    }
+
+    const results = await query;
+    
+    if (columns && columns.length > 0) {
+      return results.map(row => {
+        const filteredRow: any = {};
+        columns.forEach(col => {
+          if (row.hasOwnProperty(col)) {
+            filteredRow[col] = (row as any)[col];
+          }
+        });
+        return filteredRow;
+      });
+    }
+
+    return results;
+  }
+
+  // Admin setup
+  async initializeAdmin(): Promise<void> {
+    // Check if admin user already exists
+    const existingAdmin = await this.getUserByUsername('Admin');
+    if (existingAdmin) return;
+
+    // Create admin role with full permissions
+    const adminPermissions: Permissions = {
+      clients: { view: true, create: true, edit: true, delete: true },
+      pets: { view: true, create: true, edit: true, delete: true },
+      appointments: { view: true, create: true, edit: true, delete: true },
+      reports: { view: true, create: true, edit: true, delete: true },
+      users: { view: true, create: true, edit: true, delete: true },
+      settings: { view: true, edit: true }
+    };
+
+    const adminRole = await this.createRole({
+      name: 'Administrator',
+      description: 'Full system access',
+      permissions: adminPermissions
+    });
+
+    // Create admin user
+    const adminUser = await this.createUser({
+      username: 'Admin',
+      password: 'Letmein@123',
+      email: 'admin@petgrooming.com',
+      firstName: 'System',
+      lastName: 'Administrator',
+      isActive: true
+    });
+
+    // Assign admin role to admin user
+    await this.assignRoleToUser(adminUser.id, adminRole.id);
   }
 }
 
