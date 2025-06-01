@@ -223,6 +223,7 @@ function Router() {
             <Route path="/calendar" component={Calendar} />
             <Route path="/clients" component={Clients} />
             <Route path="/appointments" component={Appointments} />
+            <Route path="/accounting" component={Accounting} />
             <Route path="/reports" component={Reports} />
             <Route path="/user-management" component={UserManagement} />
             <Route path="/settings" component={Settings} />
