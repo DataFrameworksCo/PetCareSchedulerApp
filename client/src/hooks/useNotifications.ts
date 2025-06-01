@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { format, isToday, isTomorrow, addDays, parseISO } from "date-fns";
+import { useState, useEffect } from "react";
 
 export interface Notification {
   id: string;
@@ -16,6 +17,34 @@ export function useNotifications() {
     queryKey: ["/api/appointments"],
     refetchInterval: 30000, // Refresh every 30 seconds for real-time updates
   });
+
+  // State for dismissed notifications
+  const [dismissedNotifications, setDismissedNotifications] = useState<Set<string>>(new Set());
+
+  // Load dismissed notifications from localStorage on mount
+  useEffect(() => {
+    const stored = localStorage.getItem('dismissedNotifications');
+    if (stored) {
+      try {
+        setDismissedNotifications(new Set(JSON.parse(stored)));
+      } catch (error) {
+        console.error('Failed to load dismissed notifications:', error);
+      }
+    }
+  }, []);
+
+  // Save dismissed notifications to localStorage whenever it changes
+  useEffect(() => {
+    localStorage.setItem('dismissedNotifications', JSON.stringify(Array.from(dismissedNotifications)));
+  }, [dismissedNotifications]);
+
+  const dismissNotification = (notificationId: string) => {
+    setDismissedNotifications(prev => new Set([...Array.from(prev), notificationId]));
+  };
+
+  const clearAllNotifications = () => {
+    setDismissedNotifications(new Set());
+  };
 
   const notifications: Notification[] = [];
 
@@ -72,8 +101,9 @@ export function useNotifications() {
     }
   });
 
-  // Sort by priority and time
-  const sortedNotifications = notifications.sort((a, b) => {
+  // Filter out dismissed notifications and sort by priority and time
+  const activeNotifications = notifications.filter(n => !dismissedNotifications.has(n.id));
+  const sortedNotifications = activeNotifications.sort((a, b) => {
     const priorityOrder = { high: 3, medium: 2, low: 1 };
     return priorityOrder[b.priority] - priorityOrder[a.priority];
   });
@@ -81,6 +111,8 @@ export function useNotifications() {
   return {
     notifications: sortedNotifications,
     unreadCount: sortedNotifications.length,
-    hasHighPriority: sortedNotifications.some(n => n.priority === 'high')
+    hasHighPriority: sortedNotifications.some(n => n.priority === 'high'),
+    dismissNotification,
+    clearAllNotifications
   };
 }

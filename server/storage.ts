@@ -689,11 +689,16 @@ export class DatabaseStorage implements IStorage {
       settings: { view: true, edit: true }
     };
 
-    const adminRole = await this.createRole({
-      name: 'Administrator',
-      description: 'Full system access',
-      permissions: adminPermissions
-    });
+    // Check if admin role already exists
+    let adminRole = await db.select().from(roles).where(eq(roles.name, 'Administrator')).limit(1);
+    if (adminRole.length === 0) {
+      const [createdRole] = await db.insert(roles).values({
+        name: 'Administrator',
+        description: 'Full system access',
+        permissions: adminPermissions
+      }).returning();
+      adminRole = [createdRole];
+    }
 
     // Create admin user
     const adminUser = await this.createUser({
