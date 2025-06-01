@@ -507,7 +507,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Pet tag routes
   app.get("/api/pets/:id/tags", requireAuth, async (req, res) => {
     try {
+      console.log(`Fetching tags for pet ID: ${req.params.id}`);
       const petTags = await storage.getPetTags(parseInt(req.params.id));
+      console.log(`Found ${petTags.length} tags for pet:`, petTags);
       res.json(petTags);
     } catch (error) {
       console.error("Error fetching pet tags:", error);

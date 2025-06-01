@@ -19,9 +19,12 @@ export default function PetProfile({ pet, clientId }: PetProfileProps) {
   const { toast } = useToast();
 
   // Fetch pet tags
-  const { data: petTags = [] } = useQuery({
+  const { data: petTags = [], isLoading: petTagsLoading } = useQuery({
     queryKey: [`/api/pets/${pet.id}/tags`],
   });
+
+  console.log("Pet tags loading:", petTagsLoading);
+  console.log("Pet tags data:", petTags);
 
   // Fetch all available tags
   const { data: allTags = [] } = useQuery({
