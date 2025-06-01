@@ -140,7 +140,9 @@ export default function PetProfile({ pet, clientId }: PetProfileProps) {
               <p className="text-sm font-medium text-muted-foreground">Tags</p>
             </div>
             <div className="flex flex-wrap gap-2 mb-2">
-              {petTags.map((petTag: any) => (
+              {petTags.map((petTag: any) => {
+                console.log("Pet tag data:", petTag); // Debug log
+                return (
                 <Badge
                   key={petTag.id}
                   variant="secondary"
@@ -149,13 +151,16 @@ export default function PetProfile({ pet, clientId }: PetProfileProps) {
                 >
                   {petTag.tag?.name}
                   <button
-                    onClick={() => removeTagMutation.mutate(petTag.tagId)}
+                    onClick={() => {
+                      console.log("Removing tag with ID:", petTag.tag?.id);
+                      removeTagMutation.mutate(petTag.tag?.id);
+                    }}
                     className="ml-1 hover:bg-black/10 rounded-full p-0.5"
                   >
                     <X className="h-3 w-3" />
                   </button>
                 </Badge>
-              ))}
+              )})}
             </div>
             {availableTags.length > 0 && (
               <div className="flex flex-wrap gap-1">
