@@ -48,10 +48,19 @@ export default function UserManagement() {
     firstName: "",
     lastName: "",
     password: "",
+    roleId: "",
   });
   const [newRoleData, setNewRoleData] = useState({
     name: "",
     description: "",
+    permissions: {
+      clients: { view: false, create: false, edit: false, delete: false },
+      pets: { view: false, create: false, edit: false, delete: false },
+      appointments: { view: false, create: false, edit: false, delete: false },
+      reports: { view: false, create: false, edit: false, delete: false },
+      users: { view: false, create: false, edit: false, delete: false },
+      settings: { view: false, edit: false }
+    }
   });
 
   const { data: users, isLoading: usersLoading } = useQuery<User[]>({
@@ -72,7 +81,7 @@ export default function UserManagement() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/users"] });
       setShowCreateUserDialog(false);
-      setNewUserData({ username: "", email: "", firstName: "", lastName: "", password: "" });
+      setNewUserData({ username: "", email: "", firstName: "", lastName: "", password: "", roleId: "" });
       toast({
         title: "Success",
         description: "User created successfully",
@@ -95,7 +104,18 @@ export default function UserManagement() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/roles"] });
       setShowCreateRoleDialog(false);
-      setNewRoleData({ name: "", description: "" });
+      setNewRoleData({
+        name: "",
+        description: "",
+        permissions: {
+          clients: { view: false, create: false, edit: false, delete: false },
+          pets: { view: false, create: false, edit: false, delete: false },
+          appointments: { view: false, create: false, edit: false, delete: false },
+          reports: { view: false, create: false, edit: false, delete: false },
+          users: { view: false, create: false, edit: false, delete: false },
+          settings: { view: false, edit: false }
+        }
+      });
       toast({
         title: "Success",
         description: "Role created successfully",
@@ -256,6 +276,22 @@ export default function UserManagement() {
                             placeholder="Enter password"
                           />
                         </div>
+                        <div>
+                          <Label htmlFor="role">Assign Role</Label>
+                          <Select value={newUserData.roleId} onValueChange={(value) => setNewUserData(prev => ({ ...prev, roleId: value }))}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select a role" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">No Role</SelectItem>
+                              {roles?.map((role) => (
+                                <SelectItem key={role.id} value={role.id.toString()}>
+                                  {role.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
                         <Button 
                           onClick={handleCreateUser} 
                           disabled={!newUserData.username || !newUserData.password || createUserMutation.isPending}
@@ -382,6 +418,60 @@ export default function UserManagement() {
                             onChange={(e) => setNewRoleData(prev => ({ ...prev, description: e.target.value }))}
                             placeholder="Enter role description"
                           />
+                        </div>
+                        
+                        <div className="space-y-4">
+                          <Label className="text-base font-semibold">Permissions</Label>
+                          <div className="space-y-4">
+                            {Object.entries(newRoleData.permissions).map(([area, perms]) => (
+                              <div key={area} className="border rounded-lg p-4">
+                                <div className="flex items-center justify-between mb-3">
+                                  <h4 className="font-medium capitalize">{area}</h4>
+                                  <div className="flex items-center space-x-2">
+                                    <span className="text-sm text-gray-500">Select All</span>
+                                    <Switch
+                                      checked={Object.values(perms).every(Boolean)}
+                                      onCheckedChange={(checked) => {
+                                        const updatedPerms = Object.keys(perms).reduce((acc, action) => {
+                                          acc[action] = checked;
+                                          return acc;
+                                        }, {} as any);
+                                        setNewRoleData(prev => ({
+                                          ...prev,
+                                          permissions: {
+                                            ...prev.permissions,
+                                            [area]: updatedPerms
+                                          }
+                                        }));
+                                      }}
+                                    />
+                                  </div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-3">
+                                  {Object.entries(perms).map(([action, value]) => (
+                                    <div key={action} className="flex items-center space-x-2">
+                                      <Switch
+                                        checked={value}
+                                        onCheckedChange={(checked) => {
+                                          setNewRoleData(prev => ({
+                                            ...prev,
+                                            permissions: {
+                                              ...prev.permissions,
+                                              [area]: {
+                                                ...prev.permissions[area],
+                                                [action]: checked
+                                              }
+                                            }
+                                          }));
+                                        }}
+                                      />
+                                      <Label className="text-sm capitalize">{action}</Label>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
                         </div>
                         <Button 
                           onClick={handleCreateRole} 
