@@ -1,0 +1,430 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { Users, UserPlus, Shield, Trash2, Edit, Key } from "lucide-react";
+import { formatDate } from "@/lib/utils";
+
+interface User {
+  id: number;
+  username: string;
+  email: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface Role {
+  id: number;
+  name: string;
+  description: string | null;
+  permissions: any;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export default function UserManagement() {
+  const { permissions } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [showCreateUserDialog, setShowCreateUserDialog] = useState(false);
+  const [showCreateRoleDialog, setShowCreateRoleDialog] = useState(false);
+  const [newUserData, setNewUserData] = useState({
+    username: "",
+    email: "",
+    firstName: "",
+    lastName: "",
+    password: "",
+  });
+  const [newRoleData, setNewRoleData] = useState({
+    name: "",
+    description: "",
+  });
+
+  const { data: users, isLoading: usersLoading } = useQuery<User[]>({
+    queryKey: ["/api/users"],
+    enabled: permissions?.users?.view,
+  });
+
+  const { data: roles, isLoading: rolesLoading } = useQuery<Role[]>({
+    queryKey: ["/api/roles"],
+    enabled: permissions?.users?.view,
+  });
+
+  const createUserMutation = useMutation({
+    mutationFn: async (userData: any) => {
+      const response = await apiRequest("POST", "/api/users", userData);
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      setShowCreateUserDialog(false);
+      setNewUserData({ username: "", email: "", firstName: "", lastName: "", password: "" });
+      toast({
+        title: "Success",
+        description: "User created successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to create user",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const createRoleMutation = useMutation({
+    mutationFn: async (roleData: any) => {
+      const response = await apiRequest("POST", "/api/roles", roleData);
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/roles"] });
+      setShowCreateRoleDialog(false);
+      setNewRoleData({ name: "", description: "" });
+      toast({
+        title: "Success",
+        description: "Role created successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to create role",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const toggleUserStatusMutation = useMutation({
+    mutationFn: async ({ userId, isActive }: { userId: number; isActive: boolean }) => {
+      const response = await apiRequest("PUT", `/api/users/${userId}`, { isActive });
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({
+        title: "Success",
+        description: "User status updated",
+      });
+    },
+  });
+
+  const deleteUserMutation = useMutation({
+    mutationFn: async (userId: number) => {
+      await apiRequest("DELETE", `/api/users/${userId}`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({
+        title: "Success",
+        description: "User deleted successfully",
+      });
+    },
+  });
+
+  const handleCreateUser = () => {
+    createUserMutation.mutate(newUserData);
+  };
+
+  const handleCreateRole = () => {
+    createRoleMutation.mutate(newRoleData);
+  };
+
+  const handleToggleUserStatus = (userId: number, isActive: boolean) => {
+    toggleUserStatusMutation.mutate({ userId, isActive });
+  };
+
+  const handleDeleteUser = (userId: number) => {
+    if (confirm("Are you sure you want to delete this user?")) {
+      deleteUserMutation.mutate(userId);
+    }
+  };
+
+  if (!permissions?.users?.view) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <p className="text-gray-500">You don't have permission to manage users.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">User Management</h1>
+          <p className="text-muted-foreground">
+            Manage users, roles, and permissions
+          </p>
+        </div>
+      </div>
+
+      <Tabs defaultValue="users" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="users">Users</TabsTrigger>
+          <TabsTrigger value="roles">Roles & Permissions</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="users" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center">
+                    <Users className="h-5 w-5 mr-2" />
+                    System Users
+                  </CardTitle>
+                  <CardDescription>
+                    Manage user accounts and their access
+                  </CardDescription>
+                </div>
+                {permissions?.users?.create && (
+                  <Dialog open={showCreateUserDialog} onOpenChange={setShowCreateUserDialog}>
+                    <DialogTrigger asChild>
+                      <Button>
+                        <UserPlus className="h-4 w-4 mr-2" />
+                        Add User
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Create New User</DialogTitle>
+                        <DialogDescription>
+                          Add a new user to the system
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="space-y-4">
+                        <div>
+                          <Label htmlFor="username">Username</Label>
+                          <Input
+                            id="username"
+                            value={newUserData.username}
+                            onChange={(e) => setNewUserData(prev => ({ ...prev, username: e.target.value }))}
+                            placeholder="Enter username"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="email">Email</Label>
+                          <Input
+                            id="email"
+                            type="email"
+                            value={newUserData.email}
+                            onChange={(e) => setNewUserData(prev => ({ ...prev, email: e.target.value }))}
+                            placeholder="Enter email"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="firstName">First Name</Label>
+                          <Input
+                            id="firstName"
+                            value={newUserData.firstName}
+                            onChange={(e) => setNewUserData(prev => ({ ...prev, firstName: e.target.value }))}
+                            placeholder="Enter first name"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="lastName">Last Name</Label>
+                          <Input
+                            id="lastName"
+                            value={newUserData.lastName}
+                            onChange={(e) => setNewUserData(prev => ({ ...prev, lastName: e.target.value }))}
+                            placeholder="Enter last name"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="password">Password</Label>
+                          <Input
+                            id="password"
+                            type="password"
+                            value={newUserData.password}
+                            onChange={(e) => setNewUserData(prev => ({ ...prev, password: e.target.value }))}
+                            placeholder="Enter password"
+                          />
+                        </div>
+                        <Button 
+                          onClick={handleCreateUser} 
+                          disabled={!newUserData.username || !newUserData.password || createUserMutation.isPending}
+                          className="w-full"
+                        >
+                          {createUserMutation.isPending ? "Creating..." : "Create User"}
+                        </Button>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent>
+              {usersLoading ? (
+                <div className="text-center py-8">Loading users...</div>
+              ) : users?.length === 0 ? (
+                <div className="text-center py-8">
+                  <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <p className="text-gray-500">No users found</p>
+                </div>
+              ) : (
+                <div className="rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>User</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Created</TableHead>
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {users?.map((user) => (
+                        <TableRow key={user.id}>
+                          <TableCell>
+                            <div>
+                              <p className="font-medium">{user.username}</p>
+                              <p className="text-sm text-gray-500">
+                                {user.firstName} {user.lastName}
+                              </p>
+                            </div>
+                          </TableCell>
+                          <TableCell>{user.email || "No email"}</TableCell>
+                          <TableCell>
+                            <Badge variant={user.isActive ? "default" : "secondary"}>
+                              {user.isActive ? "Active" : "Inactive"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>{formatDate(user.createdAt)}</TableCell>
+                          <TableCell>
+                            <div className="flex items-center space-x-2">
+                              <Switch
+                                checked={user.isActive}
+                                onCheckedChange={(checked) => handleToggleUserStatus(user.id, checked)}
+                                disabled={toggleUserStatusMutation.isPending}
+                              />
+                              {permissions?.users?.delete && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleDeleteUser(user.id)}
+                                  disabled={deleteUserMutation.isPending}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="roles" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center">
+                    <Shield className="h-5 w-5 mr-2" />
+                    Roles & Permissions
+                  </CardTitle>
+                  <CardDescription>
+                    Configure user roles and access permissions
+                  </CardDescription>
+                </div>
+                {permissions?.users?.create && (
+                  <Dialog open={showCreateRoleDialog} onOpenChange={setShowCreateRoleDialog}>
+                    <DialogTrigger asChild>
+                      <Button>
+                        <Key className="h-4 w-4 mr-2" />
+                        Add Role
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Create New Role</DialogTitle>
+                        <DialogDescription>
+                          Define a new role with specific permissions
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="space-y-4">
+                        <div>
+                          <Label htmlFor="roleName">Role Name</Label>
+                          <Input
+                            id="roleName"
+                            value={newRoleData.name}
+                            onChange={(e) => setNewRoleData(prev => ({ ...prev, name: e.target.value }))}
+                            placeholder="Enter role name"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="roleDescription">Description</Label>
+                          <Input
+                            id="roleDescription"
+                            value={newRoleData.description}
+                            onChange={(e) => setNewRoleData(prev => ({ ...prev, description: e.target.value }))}
+                            placeholder="Enter role description"
+                          />
+                        </div>
+                        <Button 
+                          onClick={handleCreateRole} 
+                          disabled={!newRoleData.name || createRoleMutation.isPending}
+                          className="w-full"
+                        >
+                          {createRoleMutation.isPending ? "Creating..." : "Create Role"}
+                        </Button>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent>
+              {rolesLoading ? (
+                <div className="text-center py-8">Loading roles...</div>
+              ) : roles?.length === 0 ? (
+                <div className="text-center py-8">
+                  <Shield className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <p className="text-gray-500">No roles found</p>
+                </div>
+              ) : (
+                <div className="grid gap-4">
+                  {roles?.map((role) => (
+                    <Card key={role.id}>
+                      <CardHeader>
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <CardTitle className="text-lg">{role.name}</CardTitle>
+                            <CardDescription>{role.description}</CardDescription>
+                          </div>
+                          <Badge variant="outline">{formatDate(role.createdAt)}</Badge>
+                        </div>
+                      </CardHeader>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

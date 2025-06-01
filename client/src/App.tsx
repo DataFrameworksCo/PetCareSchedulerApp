@@ -12,6 +12,7 @@ import Appointments from "@/pages/appointments";
 import Settings from "@/pages/settings";
 import Reports from "@/pages/reports";
 import Login from "@/pages/login";
+import UserManagement from "@/pages/user-management";
 import NotFound from "@/pages/not-found";
 
 function Router() {
