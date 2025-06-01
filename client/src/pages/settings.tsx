@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,14 +8,50 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { Bell, Clock, DollarSign, User, Building, Users, LogOut, Moon, Sun } from "lucide-react";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Bell, Clock, DollarSign, User, Building, Users, LogOut, Moon, Sun, Tag, Plus, Edit, Trash2 } from "lucide-react";
+import type { Tag as TagType } from "@shared/schema";
 
 export default function Settings() {
   const { user, permissions, logout } = useAuth();
   const { toast } = useToast();
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const [newTagName, setNewTagName] = useState("");
+  const [newTagColor, setNewTagColor] = useState("#6B7280");
+  const [newTagDescription, setNewTagDescription] = useState("");
+
+  const { data: tags = [], isLoading: tagsLoading } = useQuery<TagType[]>({
+    queryKey: ["/api/tags"],
+  });
+
+  const createTagMutation = useMutation({
+    mutationFn: (tagData: { name: string; color: string; description?: string }) => 
+      apiRequest("POST", "/api/tags", tagData),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tags"] });
+      setNewTagName("");
+      setNewTagColor("#6B7280");
+      setNewTagDescription("");
+      toast({ title: "Success", description: "Tag created successfully" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to create tag", variant: "destructive" });
+    },
+  });
+
+  const deleteTagMutation = useMutation({
+    mutationFn: (tagId: number) => apiRequest("DELETE", `/api/tags/${tagId}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tags"] });
+      toast({ title: "Success", description: "Tag deleted successfully" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete tag", variant: "destructive" });
+    },
+  });
 
   useEffect(() => {
     const isDark = document.documentElement.classList.contains('dark');
@@ -45,6 +82,39 @@ export default function Settings() {
     }
   };
 
+  const handleCreateTag = () => {
+    if (!newTagName.trim()) {
+      toast({ title: "Error", description: "Tag name is required", variant: "destructive" });
+      return;
+    }
+    createTagMutation.mutate({
+      name: newTagName.trim(),
+      color: newTagColor,
+      description: newTagDescription.trim() || undefined,
+    });
+  };
+
+  const handleDeleteTag = (tagId: number) => {
+    if (confirm("Are you sure you want to delete this tag?")) {
+      deleteTagMutation.mutate(tagId);
+    }
+  };
+
+  const handleCreateInitialTags = () => {
+    const initialTags = [
+      { name: "VIP Client", color: "#FFD700", description: "Premium client requiring special attention" },
+      { name: "Aggressive", color: "#FF4444", description: "Requires careful handling" },
+      { name: "Anxious", color: "#FFA500", description: "Nervous pet, needs calming approach" },
+      { name: "Senior Pet", color: "#8B4513", description: "Older pet requiring gentle care" },
+      { name: "Medical Condition", color: "#FF69B4", description: "Has ongoing medical issues" },
+      { name: "Regular Client", color: "#32CD32", description: "Loyal returning customer" },
+    ];
+
+    initialTags.forEach(tag => {
+      createTagMutation.mutate(tag);
+    });
+  };
+
   return (
     <div className="container mx-auto px-4 py-6 max-w-4xl">
       <div className="mb-8">
@@ -55,9 +125,10 @@ export default function Settings() {
       </div>
 
       <Tabs defaultValue="general" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="general">General</TabsTrigger>
           <TabsTrigger value="business">Business</TabsTrigger>
+          <TabsTrigger value="tags">Tags</TabsTrigger>
           <TabsTrigger value="notifications">Notifications</TabsTrigger>
           {permissions?.users?.view && (
             <TabsTrigger value="users">Users</TabsTrigger>
@@ -93,6 +164,134 @@ export default function Settings() {
               <div className="space-y-2">
                 <Label htmlFor="timezone">Timezone</Label>
                 <Input id="timezone" defaultValue="Eastern Time (UTC-5)" />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="tags" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Tag className="h-5 w-5 mr-2" />
+                Tag Management
+              </CardTitle>
+              <CardDescription>
+                Create and manage tags for clients, pets, and appointments
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* Create New Tag */}
+              <div className="space-y-4 border rounded-lg p-4">
+                <h4 className="font-medium">Create New Tag</h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="tag-name">Tag Name</Label>
+                    <Input
+                      id="tag-name"
+                      placeholder="e.g., VIP Client"
+                      value={newTagName}
+                      onChange={(e) => setNewTagName(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="tag-color">Color</Label>
+                    <div className="flex items-center space-x-2">
+                      <Input
+                        id="tag-color"
+                        type="color"
+                        value={newTagColor}
+                        onChange={(e) => setNewTagColor(e.target.value)}
+                        className="w-16 h-10"
+                      />
+                      <Input
+                        value={newTagColor}
+                        onChange={(e) => setNewTagColor(e.target.value)}
+                        placeholder="#6B7280"
+                        className="flex-1"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="tag-description">Description (Optional)</Label>
+                    <Input
+                      id="tag-description"
+                      placeholder="Brief description"
+                      value={newTagDescription}
+                      onChange={(e) => setNewTagDescription(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <Button 
+                  onClick={handleCreateTag}
+                  disabled={!newTagName.trim() || createTagMutation.isPending}
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Create Tag
+                </Button>
+              </div>
+
+              {/* Existing Tags */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-medium">Existing Tags ({tags.length})</h4>
+                  {tags.length === 0 && (
+                    <Button onClick={handleCreateInitialTags} variant="outline">
+                      Create Sample Tags
+                    </Button>
+                  )}
+                </div>
+                
+                {tagsLoading ? (
+                  <div className="text-center py-4">
+                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600 mx-auto"></div>
+                    <p className="text-sm text-muted-foreground mt-2">Loading tags...</p>
+                  </div>
+                ) : tags.length === 0 ? (
+                  <div className="text-center py-8 border rounded-lg">
+                    <Tag className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+                    <p className="text-sm text-muted-foreground mb-4">No tags created yet</p>
+                    <Button onClick={handleCreateInitialTags} variant="outline">
+                      Create Sample Tags
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {tags.map((tag) => (
+                      <Card key={tag.id} className="p-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <Badge
+                            style={{ 
+                              backgroundColor: tag.color,
+                              color: 'white',
+                              borderColor: tag.color
+                            }}
+                          >
+                            {tag.name}
+                          </Badge>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDeleteTag(tag.id)}
+                            className="h-6 w-6 p-0 text-red-600 hover:text-red-700"
+                          >
+                            <Trash2 size={12} />
+                          </Button>
+                        </div>
+                        {tag.description && (
+                          <p className="text-xs text-muted-foreground">{tag.description}</p>
+                        )}
+                        <div className="mt-2 flex items-center space-x-2">
+                          <div 
+                            className="w-4 h-4 rounded-full border" 
+                            style={{ backgroundColor: tag.color }}
+                          />
+                          <span className="text-xs font-mono">{tag.color}</span>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>

@@ -14,13 +14,19 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/useAuth";
 import { useTheme, themes } from "@/components/theme-provider";
+import { useLocation } from "wouter";
 
 export default function UserProfileDropdown() {
   const { user } = useAuth();
   const { theme, setTheme } = useTheme();
+  const [, setLocation] = useLocation();
 
   const handleLogout = () => {
     window.location.href = "/api/logout";
+  };
+
+  const handleNavigateToSettings = () => {
+    setLocation("/settings");
   };
 
   return (
