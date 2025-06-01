@@ -26,6 +26,7 @@ export const appointments = pgTable("appointments", {
   id: serial("id").primaryKey(),
   clientId: integer("client_id").notNull(),
   petId: integer("pet_id").notNull(),
+  locationId: integer("location_id").notNull().references(() => locations.id),
   type: text("type").notNull(), // 'grooming' or 'boarding'
   date: text("date").notNull(), // ISO date string
   time: text("time").notNull(),
@@ -143,6 +144,17 @@ export const closureDates = pgTable("closure_dates", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const locations = pgTable("locations", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  address: text("address").notNull(),
+  phone: text("phone"),
+  email: text("email"),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Relations
 export const clientsRelations = relations(clients, ({ many }) => ({
   pets: many(pets),
@@ -196,6 +208,10 @@ export const appointmentsRelations = relations(appointments, ({ one, many }) => 
   pet: one(pets, {
     fields: [appointments.petId],
     references: [pets.id],
+  }),
+  location: one(locations, {
+    fields: [appointments.locationId],
+    references: [locations.id],
   }),
   payments: many(payments),
   invoices: many(invoices),
@@ -282,6 +298,10 @@ export const appointmentTagsRelations = relations(appointmentTags, ({ one }) => 
   }),
 }));
 
+export const locationsRelations = relations(locations, ({ many }) => ({
+  appointments: many(appointments),
+}));
+
 export const insertClientSchema = createInsertSchema(clients).omit({
   id: true,
 });
@@ -294,6 +314,12 @@ export const insertAppointmentSchema = createInsertSchema(appointments).omit({
   id: true,
 });
 
+export const insertLocationSchema = createInsertSchema(locations).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export type InsertClient = z.infer<typeof insertClientSchema>;
 export type Client = typeof clients.$inferSelect;
 
@@ -303,11 +329,15 @@ export type Pet = typeof pets.$inferSelect;
 export type InsertAppointment = z.infer<typeof insertAppointmentSchema>;
 export type Appointment = typeof appointments.$inferSelect;
 
+export type InsertLocation = z.infer<typeof insertLocationSchema>;
+export type Location = typeof locations.$inferSelect;
+
 // Extended types for API responses
 export type ClientWithPets = Client & { pets: Pet[] };
 export type AppointmentWithDetails = Appointment & {
   client: Client;
   pet: Pet;
+  location: Location;
 };
 
 // User management schema and types
