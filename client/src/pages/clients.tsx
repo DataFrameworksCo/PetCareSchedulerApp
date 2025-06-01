@@ -4,16 +4,20 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { MoreVertical, Plus, Search, Mail, Phone, MapPin, Edit, Trash2 } from "lucide-react";
+import { MoreVertical, Plus, Search, Mail, Phone, MapPin, Edit, Trash2, PawPrint } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import ClientModal from "@/components/client-modal";
+import PetModal from "@/components/pet-modal";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Client, Pet, AppointmentWithDetails } from "@shared/schema";
 
 export default function Clients() {
   const [clientModalOpen, setClientModalOpen] = useState(false);
+  const [petModalOpen, setPetModalOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | undefined>();
+  const [selectedPet, setSelectedPet] = useState<Pet | undefined>();
+  const [selectedClientId, setSelectedClientId] = useState<number>(0);
   const [searchTerm, setSearchTerm] = useState("");
   const { toast } = useToast();
 
@@ -40,6 +44,18 @@ export default function Clients() {
     },
   });
 
+  const deletePetMutation = useMutation({
+    mutationFn: (id: number) => apiRequest("DELETE", `/api/pets/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/pets"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      toast({ title: "Success", description: "Pet deleted successfully" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete pet", variant: "destructive" });
+    },
+  });
+
   const handleEditClient = (client: Client) => {
     setSelectedClient(client);
     setClientModalOpen(true);
@@ -56,10 +72,36 @@ export default function Clients() {
     setClientModalOpen(true);
   };
 
+  const handleAddPet = (clientId: number) => {
+    setSelectedPet(undefined);
+    setSelectedClientId(clientId);
+    setPetModalOpen(true);
+  };
+
+  const handleEditPet = (pet: Pet) => {
+    setSelectedPet(pet);
+    setSelectedClientId(pet.clientId);
+    setPetModalOpen(true);
+  };
+
+  const handleDeletePet = async (pet: Pet) => {
+    if (confirm(`Are you sure you want to delete ${pet.name}?`)) {
+      deletePetMutation.mutate(pet.id);
+    }
+  };
+
   const handleCloseModal = (open: boolean) => {
     setClientModalOpen(open);
     if (!open) {
       setSelectedClient(undefined);
+    }
+  };
+
+  const handleClosePetModal = (open: boolean) => {
+    setPetModalOpen(open);
+    if (!open) {
+      setSelectedPet(undefined);
+      setSelectedClientId(0);
     }
   };
 
@@ -218,19 +260,62 @@ export default function Clients() {
 
                   {/* Pets */}
                   <div>
-                    <h4 className="font-medium text-slate-900 mb-2">
-                      Pets ({clientPets.length})
-                    </h4>
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="font-medium text-slate-900">
+                        Pets ({clientPets.length})
+                      </h4>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleAddPet(client.id)}
+                        className="h-6 w-6 p-0"
+                      >
+                        <Plus size={12} />
+                      </Button>
+                    </div>
                     {clientPets.length > 0 ? (
-                      <div className="flex flex-wrap gap-1">
+                      <div className="space-y-1">
                         {clientPets.map((pet) => (
-                          <Badge key={pet.id} variant="secondary" className="text-xs">
-                            {pet.name}
-                          </Badge>
+                          <div key={pet.id} className="flex items-center justify-between text-xs">
+                            <Badge variant="secondary" className="text-xs">
+                              {pet.name} ({pet.breed})
+                            </Badge>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                                  <MoreVertical size={12} />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => handleEditPet(pet)}>
+                                  <Edit size={12} className="mr-2" />
+                                  Edit
+                                </DropdownMenuItem>
+                                <DropdownMenuItem 
+                                  onClick={() => handleDeletePet(pet)}
+                                  className="text-red-600"
+                                >
+                                  <Trash2 size={12} className="mr-2" />
+                                  Delete
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
                         ))}
                       </div>
                     ) : (
-                      <p className="text-xs text-slate-500">No pets registered</p>
+                      <div className="text-center py-2">
+                        <p className="text-xs text-slate-500 mb-2">No pets registered</p>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleAddPet(client.id)}
+                          className="text-xs h-7"
+                        >
+                          <PawPrint size={12} className="mr-1" />
+                          Add Pet
+                        </Button>
+                      </div>
                     )}
                   </div>
 
@@ -263,6 +348,13 @@ export default function Clients() {
         open={clientModalOpen}
         onOpenChange={handleCloseModal}
         client={selectedClient}
+      />
+
+      <PetModal
+        open={petModalOpen}
+        onOpenChange={handleClosePetModal}
+        pet={selectedPet}
+        clientId={selectedClientId}
       />
     </div>
   );
