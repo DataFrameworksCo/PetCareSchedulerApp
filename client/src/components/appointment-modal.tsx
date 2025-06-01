@@ -23,6 +23,7 @@ interface AppointmentModalProps {
 const formSchema = insertAppointmentSchema.extend({
   clientId: z.coerce.number(),
   petId: z.coerce.number(),
+  locationId: z.coerce.number(),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -45,6 +46,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
     defaultValues: {
       clientId: appointment?.clientId || 0,
       petId: appointment?.petId || 0,
+      locationId: appointment?.locationId || 1, // Default to first location
       type: appointment?.type || "grooming",
       date: appointment?.date || selectedDate || new Date().toISOString().split('T')[0],
       time: appointment?.time || "09:00",
@@ -61,6 +63,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       form.reset({
         clientId: appointment.clientId,
         petId: appointment.petId,
+        locationId: appointment.locationId,
         type: appointment.type,
         date: appointment.date,
         time: appointment.time,
@@ -74,6 +77,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       form.reset({
         clientId: 0,
         petId: 0,
+        locationId: 1, // Default to first location
         type: "grooming",
         date: selectedDate,
         time: "09:00",
@@ -93,6 +97,11 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
 
   const { data: allPets = [] } = useQuery<Pet[]>({
     queryKey: ["/api/pets"],
+    enabled: open,
+  });
+
+  const { data: locations = [] } = useQuery({
+    queryKey: ["/api/locations"],
     enabled: open,
   });
 
