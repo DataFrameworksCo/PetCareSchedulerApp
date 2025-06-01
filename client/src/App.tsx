@@ -16,10 +16,23 @@ import Reports from "@/pages/reports";
 import Login from "@/pages/login";
 import UserManagement from "@/pages/user-management";
 import NotFound from "@/pages/not-found";
+import { createContext, useContext, useState } from "react";
+
+// Context for sidebar state
+const SidebarContext = createContext<{
+  isCollapsed: boolean;
+  setIsCollapsed: (collapsed: boolean) => void;
+}>({
+  isCollapsed: false,
+  setIsCollapsed: () => {},
+});
+
+export const useSidebar = () => useContext(SidebarContext);
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
   const [location] = useLocation();
+  const [isCollapsed, setIsCollapsed] = useState(false);
 
   if (isLoading) {
     return (
@@ -40,25 +53,29 @@ function Router() {
   console.log("Current location:", location);
 
   return (
-    <div className="min-h-screen flex bg-background">
-      <Sidebar />
-      <div className="flex-1 flex flex-col">
-        <Header />
-        <main className="flex-1 main-content overflow-auto bg-background">
-          <Switch>
-            <Route path="/" component={Dashboard} />
-            <Route path="/dashboard" component={Dashboard} />
-            <Route path="/calendar" component={Calendar} />
-            <Route path="/clients" component={Clients} />
-            <Route path="/appointments" component={Appointments} />
-            <Route path="/reports" component={Reports} />
-            <Route path="/user-management" component={UserManagement} />
-            <Route path="/settings" component={Settings} />
-            <Route component={NotFound} />
-          </Switch>
-        </main>
+    <SidebarContext.Provider value={{ isCollapsed, setIsCollapsed }}>
+      <div className="min-h-screen flex bg-background">
+        <Sidebar />
+        <div className="flex-1 flex flex-col">
+          <Header />
+          <main className={`flex-1 overflow-auto bg-background transition-all duration-300 ${
+            isCollapsed ? 'ml-16' : 'ml-64'
+          }`}>
+            <Switch>
+              <Route path="/" component={Dashboard} />
+              <Route path="/dashboard" component={Dashboard} />
+              <Route path="/calendar" component={Calendar} />
+              <Route path="/clients" component={Clients} />
+              <Route path="/appointments" component={Appointments} />
+              <Route path="/reports" component={Reports} />
+              <Route path="/user-management" component={UserManagement} />
+              <Route path="/settings" component={Settings} />
+              <Route component={NotFound} />
+            </Switch>
+          </main>
+        </div>
       </div>
-    </div>
+    </SidebarContext.Provider>
   );
 }
 
