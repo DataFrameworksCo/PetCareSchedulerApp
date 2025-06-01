@@ -4,13 +4,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { MoreVertical, Plus, Search, Mail, Phone, MapPin, Edit, Trash2, PawPrint } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { MoreVertical, Plus, Search, Mail, Phone, MapPin, Edit, Trash2, PawPrint, ChevronDown, ChevronRight, Tag, X } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ClientModal from "@/components/client-modal";
 import PetModal from "@/components/pet-modal";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Client, Pet, AppointmentWithDetails } from "@shared/schema";
+import { Client, Pet, AppointmentWithDetails, Tag as TagType } from "@shared/schema";
 
 export default function Clients() {
   const [clientModalOpen, setClientModalOpen] = useState(false);
@@ -19,6 +21,7 @@ export default function Clients() {
   const [selectedPet, setSelectedPet] = useState<Pet | undefined>();
   const [selectedClientId, setSelectedClientId] = useState<number>(0);
   const [searchTerm, setSearchTerm] = useState("");
+  const [expandedClients, setExpandedClients] = useState<Set<number>>(new Set());
   const { toast } = useToast();
 
   const { data: clients = [], isLoading } = useQuery<Client[]>({
@@ -31,6 +34,10 @@ export default function Clients() {
 
   const { data: appointments = [] } = useQuery<AppointmentWithDetails[]>({
     queryKey: ["/api/appointments"],
+  });
+
+  const { data: tags = [] } = useQuery<TagType[]>({
+    queryKey: ["/api/tags"],
   });
 
   const deleteMutation = useMutation({
@@ -53,6 +60,30 @@ export default function Clients() {
     },
     onError: () => {
       toast({ title: "Error", description: "Failed to delete pet", variant: "destructive" });
+    },
+  });
+
+  const addPetTagMutation = useMutation({
+    mutationFn: ({ petId, tagId }: { petId: number; tagId: number }) => 
+      apiRequest("POST", `/api/pets/${petId}/tags`, { tagId }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/pets"] });
+      toast({ title: "Success", description: "Tag added to pet" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to add tag", variant: "destructive" });
+    },
+  });
+
+  const removePetTagMutation = useMutation({
+    mutationFn: ({ petId, tagId }: { petId: number; tagId: number }) => 
+      apiRequest("DELETE", `/api/pets/${petId}/tags/${tagId}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/pets"] });
+      toast({ title: "Success", description: "Tag removed from pet" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to remove tag", variant: "destructive" });
     },
   });
 
@@ -119,6 +150,34 @@ export default function Clients() {
 
   const getClientAppointments = (clientId: number) => {
     return appointments.filter(apt => apt.clientId === clientId);
+  };
+
+  // Helper functions for tags
+  const getPetTags = (petId: number) => {
+    return useQuery({
+      queryKey: ["/api/pets", petId, "tags"],
+      enabled: !!petId,
+    });
+  };
+
+  const toggleClientExpanded = (clientId: number) => {
+    setExpandedClients(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(clientId)) {
+        newSet.delete(clientId);
+      } else {
+        newSet.add(clientId);
+      }
+      return newSet;
+    });
+  };
+
+  const handleAddPetTag = (petId: number, tagId: number) => {
+    addPetTagMutation.mutate({ petId, tagId });
+  };
+
+  const handleRemovePetTag = (petId: number, tagId: number) => {
+    removePetTagMutation.mutate({ petId, tagId });
   };
 
   if (isLoading) {
