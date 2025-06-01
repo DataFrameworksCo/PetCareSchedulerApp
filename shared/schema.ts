@@ -26,7 +26,7 @@ export const appointments = pgTable("appointments", {
   id: serial("id").primaryKey(),
   clientId: integer("client_id").notNull(),
   petId: integer("pet_id").notNull(),
-  locationId: integer("location_id").references(() => locations.id),
+  locationId: integer("location_id").notNull().references(() => locations.id),
   type: text("type").notNull(), // 'grooming' or 'boarding'
   date: text("date").notNull(), // ISO date string
   time: text("time").notNull(),
@@ -337,7 +337,7 @@ export type ClientWithPets = Client & { pets: Pet[] };
 export type AppointmentWithDetails = Appointment & {
   client: Client;
   pet: Pet;
-  location: Location | null;
+  location: Location;
 };
 
 // User management schema and types

@@ -183,7 +183,7 @@ export class DatabaseStorage implements IStorage {
       .from(appointments)
       .innerJoin(clients, eq(appointments.clientId, clients.id))
       .innerJoin(pets, eq(appointments.petId, pets.id))
-      .leftJoin(locations, eq(appointments.locationId, locations.id));
+      .innerJoin(locations, eq(appointments.locationId, locations.id));
     
     return result.map(row => ({
       ...row.appointment,
@@ -204,7 +204,7 @@ export class DatabaseStorage implements IStorage {
       .from(appointments)
       .innerJoin(clients, eq(appointments.clientId, clients.id))
       .innerJoin(pets, eq(appointments.petId, pets.id))
-      .innerJoin(locations, eq(appointments.locationId, locations.id))
+      .leftJoin(locations, eq(appointments.locationId, locations.id))
       .where(eq(appointments.id, id));
     
     if (result.length === 0) return undefined;
@@ -229,7 +229,7 @@ export class DatabaseStorage implements IStorage {
       .from(appointments)
       .innerJoin(clients, eq(appointments.clientId, clients.id))
       .innerJoin(pets, eq(appointments.petId, pets.id))
-      .innerJoin(locations, eq(appointments.locationId, locations.id))
+      .leftJoin(locations, eq(appointments.locationId, locations.id))
       .where(eq(appointments.date, date));
     
     return result.map(row => ({
@@ -251,7 +251,7 @@ export class DatabaseStorage implements IStorage {
       .from(appointments)
       .innerJoin(clients, eq(appointments.clientId, clients.id))
       .innerJoin(pets, eq(appointments.petId, pets.id))
-      .innerJoin(locations, eq(appointments.locationId, locations.id))
+      .leftJoin(locations, eq(appointments.locationId, locations.id))
       .where(eq(appointments.clientId, clientId));
     
     return result.map(row => ({
