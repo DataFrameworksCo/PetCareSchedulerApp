@@ -70,31 +70,64 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="p-8">
-      {/* Header */}
-      <header className="flex justify-between items-center mb-8">
-        <div>
-          <h2 className="text-3xl font-bold text-slate-900">Dashboard</h2>
-          <p className="text-slate-600 mt-1">{formatDate(new Date())}</p>
-        </div>
-        <div className="flex items-center space-x-4">
-          <Button onClick={handleNewAppointment} className="flex items-center space-x-2">
-            <Plus size={16} />
-            <span>New Appointment</span>
-          </Button>
-          <div className="relative">
-            <Button variant="outline" size="icon" className="relative">
-              <Bell size={16} />
-              <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
-                3
-              </span>
+    <div className="p-4 sm:p-6 lg:p-8">
+      {/* Mobile Header */}
+      <header className="mb-6 sm:mb-8">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Dashboard</h2>
+            <p className="text-slate-600 mt-1 text-sm sm:text-base">{formatDate(new Date())}</p>
+          </div>
+          
+          {/* Mobile Action Buttons */}
+          <div className="flex items-center gap-2 sm:gap-4">
+            <Button 
+              onClick={handleNewAppointment} 
+              className="flex-1 sm:flex-none touch-manipulation h-12 sm:h-10 text-sm sm:text-base"
+            >
+              <Plus size={18} className="mr-2" />
+              <span className="hidden xs:inline">New Appointment</span>
+              <span className="xs:hidden">Book</span>
+            </Button>
+            
+            <Button 
+              onClick={() => setClientModalOpen(true)}
+              variant="outline" 
+              className="flex-1 sm:flex-none touch-manipulation h-12 sm:h-10 text-sm sm:text-base"
+            >
+              <UserPlus size={18} className="mr-2" />
+              <span className="hidden xs:inline">Add Client</span>
+              <span className="xs:hidden">Client</span>
             </Button>
           </div>
         </div>
       </header>
 
+      {/* Quick Actions - Mobile Only */}
+      <div className="lg:hidden mb-6">
+        <div className="grid grid-cols-2 gap-3">
+          <Button 
+            variant="outline" 
+            className="h-16 touch-manipulation flex flex-col items-center justify-center gap-1"
+            onClick={() => window.location.href = "/calendar"}
+          >
+            <CalendarDays size={20} />
+            <span className="text-xs">Calendar</span>
+          </Button>
+          
+          <Button 
+            variant="outline" 
+            className="h-16 touch-manipulation flex flex-col items-center justify-center gap-1"
+            onClick={() => window.location.href = "/clients"}
+          >
+            <Users size={20} />
+            <span className="text-xs">Clients</span>
+          </Button>
+        </div>
+      </div>
+
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-6 sm:mb-8">
         <StatsCard
           title="Today's Appointments"
           value={todayCount}
@@ -267,6 +300,17 @@ export default function Dashboard() {
             </CardContent>
           </Card>
         </div>
+      </div>
+
+      {/* Mobile Floating Action Button */}
+      <div className="lg:hidden fixed bottom-20 right-4 z-40">
+        <Button
+          onClick={handleNewAppointment}
+          size="lg"
+          className="h-14 w-14 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 touch-manipulation"
+        >
+          <Plus size={24} />
+        </Button>
       </div>
 
       {/* Modals */}

@@ -35,17 +35,17 @@ export default function AppointmentCard({ appointment, onEdit }: AppointmentCard
   };
 
   return (
-    <div className={`flex items-center space-x-4 p-4 rounded-lg border ${getStatusColor(appointment.status)} hover:border-primary transition-colors`}>
+    <div className={`flex items-center space-x-3 sm:space-x-4 p-3 sm:p-4 rounded-lg border ${getStatusColor(appointment.status)} hover:border-primary transition-colors touch-manipulation`}>
       <div className="flex-shrink-0">
-        <div className={`w-2 h-16 ${appointment.type === "grooming" ? "bg-yellow-500" : "bg-green-600"} rounded-full`} />
+        <div className={`w-1.5 sm:w-2 h-12 sm:h-16 ${appointment.type === "grooming" ? "bg-yellow-500" : "bg-green-600"} rounded-full`} />
       </div>
       <div className="flex-1 min-w-0">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <span className="text-sm font-medium text-slate-900">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+            <span className="text-sm sm:text-base font-medium text-slate-900">
               {formatTime(appointment.time)}
             </span>
-            <Badge className={getTypeColor(appointment.type)}>
+            <Badge className={`${getTypeColor(appointment.type)} w-fit text-xs sm:text-sm`}>
               {appointment.type === "grooming" ? "Grooming" : "Boarding"}
             </Badge>
           </div>
