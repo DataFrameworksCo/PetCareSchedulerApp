@@ -40,15 +40,32 @@ export default function Sidebar() {
     const itemContent = (
       <div
         className={cn(
-          "flex items-center px-3 py-2 rounded-lg transition-colors cursor-pointer",
+          "flex items-center px-3 py-3 rounded-xl transition-all duration-200 cursor-pointer group relative",
           isCollapsed ? "justify-center" : "space-x-3",
           isItemActive
-            ? "bg-primary text-white"
-            : "text-slate-600 hover:bg-slate-100"
+            ? "bg-gradient-to-r from-primary to-accent text-white shadow-lg scale-105"
+            : "text-muted-foreground hover:text-primary hover:bg-primary/5 hover:scale-105"
         )}
       >
-        <Icon size={18} />
-        {!isCollapsed && <span>{item.label}</span>}
+        <Icon 
+          size={20} 
+          className={cn(
+            "transition-transform duration-200",
+            isItemActive && "drop-shadow-sm",
+            !isCollapsed && "group-hover:scale-110"
+          )}
+        />
+        {!isCollapsed && (
+          <span className={cn(
+            "font-medium transition-all duration-200",
+            isItemActive && "font-semibold"
+          )}>
+            {item.label}
+          </span>
+        )}
+        {isItemActive && !isCollapsed && (
+          <div className="absolute right-2 w-2 h-2 bg-white/80 rounded-full animate-pulse" />
+        )}
       </div>
     );
 
@@ -80,15 +97,32 @@ export default function Sidebar() {
     const settingsContent = (
       <div
         className={cn(
-          "flex items-center px-3 py-2 rounded-lg transition-colors cursor-pointer",
+          "flex items-center px-3 py-3 rounded-xl transition-all duration-200 cursor-pointer group relative",
           isCollapsed ? "justify-center" : "space-x-3",
           isSettingsActive
-            ? "bg-primary text-white"
-            : "text-slate-600 hover:bg-slate-100"
+            ? "bg-gradient-to-r from-primary to-accent text-white shadow-lg scale-105"
+            : "text-muted-foreground hover:text-primary hover:bg-primary/5 hover:scale-105"
         )}
       >
-        <Settings size={18} />
-        {!isCollapsed && <span>Settings</span>}
+        <Settings 
+          size={20} 
+          className={cn(
+            "transition-transform duration-200",
+            isSettingsActive && "drop-shadow-sm",
+            !isCollapsed && "group-hover:scale-110"
+          )}
+        />
+        {!isCollapsed && (
+          <span className={cn(
+            "font-medium transition-all duration-200",
+            isSettingsActive && "font-semibold"
+          )}>
+            Settings
+          </span>
+        )}
+        {isSettingsActive && !isCollapsed && (
+          <div className="absolute right-2 w-2 h-2 bg-white/80 rounded-full animate-pulse" />
+        )}
       </div>
     );
 
@@ -116,33 +150,35 @@ export default function Sidebar() {
 
   return (
     <aside className={cn(
-      "bg-white shadow-sm border-r border-slate-200 fixed h-full z-10 transition-all duration-300",
+      "bg-white/80 backdrop-blur-xl border-r border-border/50 fixed h-full z-10 transition-all duration-300 shadow-xl",
       isCollapsed ? "w-16" : "sidebar-width"
     )}>
       {/* Logo/Brand */}
       <div className={cn(
-        "border-b border-slate-200 flex items-center",
+        "border-b border-border/50 flex items-center backdrop-blur-sm",
         isCollapsed ? "p-3 justify-center" : "p-6"
       )}>
         {isCollapsed ? (
           <Tooltip>
             <TooltipTrigger asChild>
-              <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-                <PawPrint className="text-white text-lg" size={20} />
+              <div className="w-10 h-10 bg-gradient-to-br from-primary to-accent rounded-xl flex items-center justify-center shadow-lg">
+                <PawPrint className="text-white" size={20} />
               </div>
             </TooltipTrigger>
-            <TooltipContent side="right">
+            <TooltipContent side="right" className="bg-foreground text-background">
               PetCare Pro
             </TooltipContent>
           </Tooltip>
         ) : (
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-              <PawPrint className="text-white text-lg" size={20} />
+            <div className="w-12 h-12 bg-gradient-to-br from-primary to-accent rounded-xl flex items-center justify-center shadow-lg">
+              <PawPrint className="text-white" size={24} />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-slate-900">PetCare Pro</h1>
-              <p className="text-sm text-slate-500">Scheduling System</p>
+              <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+                PetCare Pro
+              </h1>
+              <p className="text-sm text-muted-foreground font-medium">Scheduling System</p>
             </div>
           </div>
         )}
@@ -155,14 +191,14 @@ export default function Sidebar() {
       )}>
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors"
+          className="p-2 rounded-xl text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-200 backdrop-blur-sm"
         >
-          {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+          {isCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
         </button>
       </div>
       
       {/* Navigation */}
-      <nav className={cn("px-2", isCollapsed ? "px-2" : "px-4")}>
+      <nav className={cn("px-3", isCollapsed ? "px-2" : "px-4")}>
         <ul className="space-y-2">
           {navigationItems.map((item) => (
             <li key={item.path}>
@@ -173,8 +209,8 @@ export default function Sidebar() {
         
         {/* Settings at bottom */}
         <div className={cn(
-          "border-t border-slate-200 pt-4 mt-8",
-          isCollapsed && "border-slate-300"
+          "border-t border-border/30 pt-4 mt-8",
+          isCollapsed && "border-border/50"
         )}>
           <SettingsItem />
         </div>

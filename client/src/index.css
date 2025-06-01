@@ -3,30 +3,34 @@
 @tailwind utilities;
 
 :root {
-  --background: 210 11% 98%; /* #F8FAFC */
-  --foreground: 216 10% 6%; /* #0F172A */
-  --muted: 214 15% 91%; /* #E2E8F0 */
-  --muted-foreground: 217 10% 47%; /* #64748B */
+  --background: 240 10% 98%; /* #FAFBFC */
+  --foreground: 240 12% 8%; /* #1A1B23 */
+  --muted: 240 5% 95%; /* #F1F2F4 */
+  --muted-foreground: 240 4% 46%; /* #6B7285 */
   --popover: 0 0% 100%;
-  --popover-foreground: 216 10% 6%;
+  --popover-foreground: 240 12% 8%;
   --card: 0 0% 100%;
-  --card-foreground: 216 10% 6%;
-  --border: 214 15% 91%; /* #E2E8F0 */
-  --input: 214 15% 91%;
-  --primary: 217 91% 60%; /* #2563EB */
-  --primary-foreground: 210 100% 99%;
-  --secondary: 214 15% 91%;
-  --secondary-foreground: 216 10% 6%;
-  --accent: 142 76% 36%; /* #10B981 */
-  --accent-foreground: 210 100% 99%;
+  --card-foreground: 240 12% 8%;
+  --border: 240 6% 90%; /* #E1E5E9 */
+  --input: 240 6% 90%;
+  --primary: 258 90% 66%; /* #7C3AED */
+  --primary-foreground: 0 0% 100%;
+  --secondary: 240 5% 95%;
+  --secondary-foreground: 240 12% 8%;
+  --accent: 142 69% 58%; /* #22D3EE */
+  --accent-foreground: 240 12% 8%;
   --destructive: 0 84% 60%; /* #EF4444 */
   --destructive-foreground: 60 9% 98%;
-  --ring: 217 91% 60%;
-  --radius: 0.5rem;
+  --ring: 258 90% 66%;
+  --radius: 0.75rem;
   
   /* Custom colors for the pet care app */
   --warning: 43 96% 56%; /* #F59E0B */
   --warning-foreground: 39 100% 99%;
+  --success: 142 69% 58%; /* #10B981 */
+  --success-foreground: 0 0% 100%;
+  --info: 199 89% 48%; /* #0EA5E9 */
+  --info-foreground: 0 0% 100%;
 }
 
 /* Dark Blue Theme - Better visibility */

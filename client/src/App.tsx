@@ -54,24 +54,26 @@ function Router() {
 
   return (
     <SidebarContext.Provider value={{ isCollapsed, setIsCollapsed }}>
-      <div className="min-h-screen flex bg-background">
+      <div className="min-h-screen flex bg-gradient-to-br from-background via-background to-muted/30">
         <Sidebar />
         <div className="flex-1 flex flex-col">
           <Header />
-          <main className={`flex-1 overflow-auto bg-background transition-all duration-300 ${
+          <main className={`flex-1 overflow-auto transition-all duration-300 ${
             isCollapsed ? 'ml-16' : 'ml-64'
           }`}>
-            <Switch>
-              <Route path="/" component={Dashboard} />
-              <Route path="/dashboard" component={Dashboard} />
-              <Route path="/calendar" component={Calendar} />
-              <Route path="/clients" component={Clients} />
-              <Route path="/appointments" component={Appointments} />
-              <Route path="/reports" component={Reports} />
-              <Route path="/user-management" component={UserManagement} />
-              <Route path="/settings" component={Settings} />
-              <Route component={NotFound} />
-            </Switch>
+            <div className="min-h-full bg-gradient-to-br from-background/50 via-transparent to-muted/20 backdrop-blur-sm">
+              <Switch>
+                <Route path="/" component={Dashboard} />
+                <Route path="/dashboard" component={Dashboard} />
+                <Route path="/calendar" component={Calendar} />
+                <Route path="/clients" component={Clients} />
+                <Route path="/appointments" component={Appointments} />
+                <Route path="/reports" component={Reports} />
+                <Route path="/user-management" component={UserManagement} />
+                <Route path="/settings" component={Settings} />
+                <Route component={NotFound} />
+              </Switch>
+            </div>
           </main>
         </div>
       </div>
