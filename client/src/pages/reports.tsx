@@ -272,14 +272,14 @@ export default function Reports() {
                   <>
                     <div>
                       <Label>Status</Label>
-                      <Select value={filters.status || ""} onValueChange={(value) => 
-                        setFilters(prev => ({ ...prev, status: value || undefined }))
+                      <Select value={filters.status || "all"} onValueChange={(value) => 
+                        setFilters(prev => ({ ...prev, status: value === "all" ? undefined : value }))
                       }>
                         <SelectTrigger>
                           <SelectValue placeholder="All statuses" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">All statuses</SelectItem>
+                          <SelectItem value="all">All statuses</SelectItem>
                           <SelectItem value="scheduled">Scheduled</SelectItem>
                           <SelectItem value="completed">Completed</SelectItem>
                           <SelectItem value="cancelled">Cancelled</SelectItem>
@@ -289,14 +289,14 @@ export default function Reports() {
 
                     <div>
                       <Label>Type</Label>
-                      <Select value={filters.type || ""} onValueChange={(value) => 
-                        setFilters(prev => ({ ...prev, type: value || undefined }))
+                      <Select value={filters.type || "all"} onValueChange={(value) => 
+                        setFilters(prev => ({ ...prev, type: value === "all" ? undefined : value }))
                       }>
                         <SelectTrigger>
                           <SelectValue placeholder="All types" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">All types</SelectItem>
+                          <SelectItem value="all">All types</SelectItem>
                           <SelectItem value="grooming">Grooming</SelectItem>
                           <SelectItem value="boarding">Boarding</SelectItem>
                         </SelectContent>
