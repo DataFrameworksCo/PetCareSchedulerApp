@@ -89,6 +89,8 @@ export function useAuth() {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
       // Force refetch to immediately update auth state
       queryClient.refetchQueries({ queryKey: ["/api/auth/me"] });
+      // Ensure we navigate to the root path after login
+      window.location.href = "/";
     },
   });
 
@@ -98,7 +100,8 @@ export function useAuth() {
     },
     onSuccess: () => {
       queryClient.clear();
-      window.location.href = "/login";
+      // Don't redirect to /login since there's no such route
+      // The Router component will handle showing the Login component
     },
   });
 
