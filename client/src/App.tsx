@@ -11,6 +11,7 @@ import Clients from "@/pages/clients";
 import Appointments from "@/pages/appointments";
 import Settings from "@/pages/settings";
 import Reports from "@/pages/reports";
+import Accounting from "@/pages/accounting";
 import Login from "@/pages/login";
 import UserManagement from "@/pages/user-management";
 import NotFound from "@/pages/not-found";
@@ -27,7 +28,8 @@ import {
   PawPrint,
   Search,
   Menu,
-  X
+  X,
+  DollarSign
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -42,6 +44,7 @@ const mainNavigationItems = [
 
 // Additional items for desktop and mobile menu
 const additionalNavigationItems = [
+  { path: "/accounting", label: "Accounting", icon: DollarSign },
   { path: "/reports", label: "Reports", icon: ChartBar },
   { path: "/user-management", label: "Users", icon: Users },
   { path: "/settings", label: "Settings", icon: SettingsIcon },
