@@ -120,8 +120,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/users", requireAuth, checkPermission("users", "view"), async (req, res) => {
     try {
       const users = await storage.getUsers();
-      const usersWithoutPasswords = users.map(({ password: _, ...user }) => user);
-      res.json(usersWithoutPasswords);
+      const usersWithRoles = await Promise.all(
+        users.map(async (user) => {
+          const { password: _, ...userWithoutPassword } = user;
+          const userWithRoleData = await storage.getUserWithRoles(user.id);
+          return {
+            ...userWithoutPassword,
+            roles: userWithRoleData?.userRoles?.map(ur => ur.role) || []
+          };
+        })
+      );
+      res.json(usersWithRoles);
     } catch (error) {
       console.error("Get users error:", error);
       res.status(500).json({ message: "Failed to fetch users" });
@@ -130,8 +139,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/users", requireAuth, checkPermission("users", "create"), async (req, res) => {
     try {
-      const userData = insertUserSchema.parse(req.body);
-      const user = await storage.createUser(userData);
+      const { roleId, ...userData } = req.body;
+      const parsedUserData = insertUserSchema.parse(userData);
+      const user = await storage.createUser(parsedUserData);
+      
+      // Assign role if provided
+      if (roleId && roleId !== "none") {
+        await storage.assignRoleToUser(user.id, parseInt(roleId));
+      }
+      
       const { password: _, ...userWithoutPassword } = user;
       res.status(201).json(userWithoutPassword);
     } catch (error) {
@@ -201,6 +217,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Assign role error:", error);
       res.status(500).json({ message: "Failed to assign role" });
+    }
+  });
+
+  app.delete("/api/users/:userId/roles/:roleId", requireAuth, checkPermission("users", "edit"), async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      const roleId = parseInt(req.params.roleId);
+      const success = await storage.removeRoleFromUser(userId, roleId);
+      if (!success) {
+        return res.status(404).json({ message: "Role assignment not found" });
+      }
+      res.json({ message: "Role removed successfully" });
+    } catch (error) {
+      console.error("Remove role error:", error);
+      res.status(500).json({ message: "Failed to remove role" });
     }
   });
 

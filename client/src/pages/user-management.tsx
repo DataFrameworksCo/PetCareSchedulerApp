@@ -25,6 +25,7 @@ interface User {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  roles?: Role[];
 }
 
 interface Role {
@@ -320,6 +321,7 @@ export default function UserManagement() {
                       <TableRow>
                         <TableHead>User</TableHead>
                         <TableHead>Email</TableHead>
+                        <TableHead>Role</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead>Created</TableHead>
                         <TableHead>Actions</TableHead>
@@ -337,6 +339,19 @@ export default function UserManagement() {
                             </div>
                           </TableCell>
                           <TableCell>{user.email || "No email"}</TableCell>
+                          <TableCell>
+                            <div className="flex flex-wrap gap-1">
+                              {user.roles && user.roles.length > 0 ? (
+                                user.roles.map((role) => (
+                                  <Badge key={role.id} variant="outline" className="text-xs">
+                                    {role.name}
+                                  </Badge>
+                                ))
+                              ) : (
+                                <span className="text-sm text-gray-500">No role assigned</span>
+                              )}
+                            </div>
+                          </TableCell>
                           <TableCell>
                             <Badge variant={user.isActive ? "default" : "secondary"}>
                               {user.isActive ? "Active" : "Inactive"}
