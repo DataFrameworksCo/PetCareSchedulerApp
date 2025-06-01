@@ -17,9 +17,7 @@ export default function UserProfileDropdown() {
   const { user, logout } = useAuth();
 
   const handleLogout = async () => {
-    if (confirm("Are you sure you want to log out?")) {
-      logout();
-    }
+    await logout();
   };
 
   const getInitials = (firstName?: string | null, lastName?: string | null, username?: string) => {

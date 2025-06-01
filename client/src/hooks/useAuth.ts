@@ -99,9 +99,11 @@ export function useAuth() {
       return await apiRequest("POST", "/api/auth/logout", {});
     },
     onSuccess: () => {
+      // Clear all cache and invalidate auth query
       queryClient.clear();
-      // Don't redirect to /login since there's no such route
-      // The Router component will handle showing the Login component
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      // Force immediate re-render by setting auth data to null
+      queryClient.setQueryData(["/api/auth/me"], null);
     },
   });
 
