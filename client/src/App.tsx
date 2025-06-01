@@ -189,21 +189,21 @@ function Router() {
       </nav>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-slate-200 shadow-lg">
-        <div className="flex items-center justify-around px-2 py-2">
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg">
+        <div className="flex items-center justify-around px-1 py-1">
           {mainNavigationItems.map((item) => {
             const Icon = item.icon;
             const isItemActive = isActive(item.path);
             return (
               <Link key={item.path} href={item.path}>
                 <div className={cn(
-                  "flex flex-col items-center space-y-1 px-3 py-2 rounded-lg transition-all duration-200 cursor-pointer min-w-0",
+                  "flex flex-col items-center justify-center px-2 py-2 rounded-xl transition-all duration-200 cursor-pointer min-w-0 touch-manipulation min-h-[60px] flex-1",
                   isItemActive 
-                    ? "text-blue-600" 
-                    : "text-slate-500"
+                    ? "text-blue-600 bg-blue-50" 
+                    : "text-slate-500 hover:text-slate-700 active:bg-slate-50"
                 )}>
-                  <Icon size={20} />
-                  <span className="text-xs font-medium truncate">{item.label}</span>
+                  <Icon size={22} className="mb-1" />
+                  <span className="text-[10px] font-medium truncate leading-tight">{item.label}</span>
                 </div>
               </Link>
             );

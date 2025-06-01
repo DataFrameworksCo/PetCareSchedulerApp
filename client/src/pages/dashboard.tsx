@@ -8,6 +8,9 @@ import AppointmentCard from "@/components/appointment-card";
 import MiniCalendar from "@/components/mini-calendar";
 import AppointmentModal from "@/components/appointment-modal";
 import ClientModal from "@/components/client-modal";
+import MobileTouchInterface from "@/components/mobile-touch-interface";
+import { useSwipeNavigation } from "@/hooks/useSwipeNavigation";
+import { queryClient } from "@/lib/queryClient";
 import { getTodayDate, formatDate } from "@/lib/utils";
 import { AppointmentWithDetails, Client } from "@shared/schema";
 
