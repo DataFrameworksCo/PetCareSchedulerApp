@@ -183,7 +183,7 @@ export class DatabaseStorage implements IStorage {
       .from(appointments)
       .innerJoin(clients, eq(appointments.clientId, clients.id))
       .innerJoin(pets, eq(appointments.petId, pets.id))
-      .innerJoin(locations, eq(appointments.locationId, locations.id));
+      .leftJoin(locations, eq(appointments.locationId, locations.id));
     
     return result.map(row => ({
       ...row.appointment,
