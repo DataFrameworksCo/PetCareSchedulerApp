@@ -201,7 +201,7 @@ export type UserWithRoles = User & {
 };
 
 export type ReportWithCreator = Report & {
-  createdBy: User;
+  createdByUser: User;
 };
 
 // Permission types

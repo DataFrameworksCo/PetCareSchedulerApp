@@ -1,9 +1,255 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertClientSchema, insertPetSchema, insertAppointmentSchema } from "@shared/schema";
+import { insertClientSchema, insertPetSchema, insertAppointmentSchema, insertUserSchema, insertRoleSchema, insertReportSchema } from "@shared/schema";
+import session from "express-session";
+import connectPgSimple from "connect-pg-simple";
+import { pool } from "./db";
+
+// Authentication middleware
+const requireAuth = (req: any, res: any, next: any) => {
+  if (!req.session?.userId) {
+    return res.status(401).json({ message: "Authentication required" });
+  }
+  next();
+};
+
+const checkPermission = (resource: string, action: string) => {
+  return async (req: any, res: any, next: any) => {
+    if (!req.session?.userId) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+    
+    try {
+      const permissions = await storage.getUserPermissions(req.session.userId);
+      if (!(permissions as any)[resource]?.[action]) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+      next();
+    } catch (error) {
+      console.error("Permission check error:", error);
+      res.status(500).json({ message: "Permission check failed" });
+    }
+  };
+};
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Session configuration
+  const sessionTtl = 7 * 24 * 60 * 60 * 1000; // 1 week
+  const pgStore = connectPgSimple(session);
+  const sessionStore = new pgStore({
+    pool: pool,
+    createTableIfMissing: false,
+    ttl: sessionTtl,
+    tableName: "sessions",
+  });
+
+  app.use(session({
+    secret: process.env.SESSION_SECRET || "your-secret-key-change-in-production",
+    store: sessionStore,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      secure: false, // Set to true in production with HTTPS
+      maxAge: sessionTtl,
+    },
+  }));
+
+  // Initialize admin user on startup
+  await storage.initializeAdmin();
+
+  // Authentication routes
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const { username, password } = req.body;
+      
+      if (!username || !password) {
+        return res.status(400).json({ message: "Username and password required" });
+      }
+
+      const user = await storage.getUserByUsername(username);
+      if (!user || !user.isActive) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+
+      const isValid = await storage.verifyPassword(password, user.password);
+      if (!isValid) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+
+      // Set session
+      (req.session as any).userId = user.id;
+      
+      // Return user without password
+      const { password: _, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Login error:", error);
+      res.status(500).json({ message: "Login failed" });
+    }
+  });
+
+  app.post("/api/auth/logout", (req, res) => {
+    req.session?.destroy((err) => {
+      if (err) {
+        console.error("Logout error:", err);
+        return res.status(500).json({ message: "Logout failed" });
+      }
+      res.json({ message: "Logged out successfully" });
+    });
+  });
+
+  app.get("/api/auth/me", requireAuth, async (req, res) => {
+    try {
+      const user = await storage.getUserById((req.session as any).userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      const permissions = await storage.getUserPermissions(user.id);
+      const { password: _, ...userWithoutPassword } = user;
+      res.json({ user: userWithoutPassword, permissions });
+    } catch (error) {
+      console.error("Get user error:", error);
+      res.status(500).json({ message: "Failed to get user" });
+    }
+  });
+
+  // User management routes
+  app.get("/api/users", requireAuth, checkPermission("users", "view"), async (req, res) => {
+    try {
+      const users = await storage.getUsers();
+      const usersWithoutPasswords = users.map(({ password: _, ...user }) => user);
+      res.json(usersWithoutPasswords);
+    } catch (error) {
+      console.error("Get users error:", error);
+      res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+
+  app.post("/api/users", requireAuth, checkPermission("users", "create"), async (req, res) => {
+    try {
+      const userData = insertUserSchema.parse(req.body);
+      const user = await storage.createUser(userData);
+      const { password: _, ...userWithoutPassword } = user;
+      res.status(201).json(userWithoutPassword);
+    } catch (error) {
+      console.error("Create user error:", error);
+      res.status(500).json({ message: "Failed to create user" });
+    }
+  });
+
+  app.put("/api/users/:id", requireAuth, checkPermission("users", "edit"), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const userData = req.body;
+      const user = await storage.updateUser(id, userData);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      const { password: _, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Update user error:", error);
+      res.status(500).json({ message: "Failed to update user" });
+    }
+  });
+
+  app.delete("/api/users/:id", requireAuth, checkPermission("users", "delete"), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteUser(id);
+      if (!success) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      res.json({ message: "User deleted successfully" });
+    } catch (error) {
+      console.error("Delete user error:", error);
+      res.status(500).json({ message: "Failed to delete user" });
+    }
+  });
+
+  // Role management routes
+  app.get("/api/roles", requireAuth, checkPermission("users", "view"), async (req, res) => {
+    try {
+      const roles = await storage.getRoles();
+      res.json(roles);
+    } catch (error) {
+      console.error("Get roles error:", error);
+      res.status(500).json({ message: "Failed to fetch roles" });
+    }
+  });
+
+  app.post("/api/roles", requireAuth, checkPermission("users", "create"), async (req, res) => {
+    try {
+      const roleData = insertRoleSchema.parse(req.body);
+      const role = await storage.createRole(roleData);
+      res.status(201).json(role);
+    } catch (error) {
+      console.error("Create role error:", error);
+      res.status(500).json({ message: "Failed to create role" });
+    }
+  });
+
+  app.post("/api/users/:userId/roles/:roleId", requireAuth, checkPermission("users", "edit"), async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      const roleId = parseInt(req.params.roleId);
+      const userRole = await storage.assignRoleToUser(userId, roleId);
+      res.status(201).json(userRole);
+    } catch (error) {
+      console.error("Assign role error:", error);
+      res.status(500).json({ message: "Failed to assign role" });
+    }
+  });
+
+  // Reports routes
+  app.get("/api/reports", requireAuth, checkPermission("reports", "view"), async (req, res) => {
+    try {
+      const reports = await storage.getReports();
+      res.json(reports);
+    } catch (error) {
+      console.error("Get reports error:", error);
+      res.status(500).json({ message: "Failed to fetch reports" });
+    }
+  });
+
+  app.post("/api/reports", requireAuth, checkPermission("reports", "create"), async (req, res) => {
+    try {
+      const reportData = {
+        ...insertReportSchema.parse(req.body),
+        createdBy: (req.session as any).userId
+      };
+      const report = await storage.createReport(reportData);
+      res.status(201).json(report);
+    } catch (error) {
+      console.error("Create report error:", error);
+      res.status(500).json({ message: "Failed to create report" });
+    }
+  });
+
+  app.post("/api/reports/:id/execute", requireAuth, checkPermission("reports", "view"), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const data = await storage.executeReport(id);
+      res.json(data);
+    } catch (error) {
+      console.error("Execute report error:", error);
+      res.status(500).json({ message: "Failed to execute report" });
+    }
+  });
+
+  app.post("/api/reports/generate", requireAuth, checkPermission("reports", "view"), async (req, res) => {
+    try {
+      const { filters, columns, reportType } = req.body;
+      const data = await storage.generateReportData(filters, columns, reportType);
+      res.json(data);
+    } catch (error) {
+      console.error("Generate report error:", error);
+      res.status(500).json({ message: "Failed to generate report" });
+    }
+  });
   // Client routes
   app.get("/api/clients", async (req, res) => {
     try {

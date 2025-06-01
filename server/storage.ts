@@ -411,7 +411,7 @@ export class DatabaseStorage implements IStorage {
 
     return result.map(row => ({
       ...row.report,
-      createdBy: row.createdBy,
+      createdByUser: row.createdBy,
     }));
   }
 
