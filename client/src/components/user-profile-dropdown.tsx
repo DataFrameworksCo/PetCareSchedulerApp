@@ -82,7 +82,7 @@ export default function UserProfileDropdown() {
           </DropdownMenuSubContent>
         </DropdownMenuSub>
 
-        <DropdownMenuItem>
+        <DropdownMenuItem onClick={handleNavigateToSettings}>
           <Settings className="mr-2 h-4 w-4" />
           <span>Settings</span>
         </DropdownMenuItem>
