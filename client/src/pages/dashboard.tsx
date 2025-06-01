@@ -318,7 +318,9 @@ export default function Dashboard() {
         id={widget.id}
         title={widget.title}
         isCustomizing={isCustomizing}
+        size={widget.size}
         onRemove={removeWidget}
+        onResize={resizeWidget}
         className={widget.size === "large" ? "col-span-full" : widget.size === "medium" ? "md:col-span-1" : ""}
       >
         {content}
