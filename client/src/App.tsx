@@ -40,11 +40,11 @@ function Router() {
   console.log("Current location:", location);
 
   return (
-    <div className="min-h-screen flex bg-slate-50 dark:bg-gray-900">
+    <div className="min-h-screen flex bg-background">
       <Sidebar />
       <div className="flex-1 flex flex-col">
         <Header />
-        <main className="flex-1 main-content overflow-auto">
+        <main className="flex-1 main-content overflow-auto bg-background">
           <Switch>
             <Route path="/" component={Dashboard} />
             <Route path="/dashboard" component={Dashboard} />

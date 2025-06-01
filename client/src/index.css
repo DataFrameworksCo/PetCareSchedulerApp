@@ -194,6 +194,28 @@
     @apply bg-background text-foreground font-sans antialiased;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
   }
+
+  /* Ensure all themed elements use proper colors */
+  .theme-dark-blue *,
+  .theme-ocean *,
+  .theme-lavender *,
+  .theme-ice *,
+  .theme-mint * {
+    @apply border-border;
+  }
+
+  /* Background consistency across themes */
+  .theme-dark-blue,
+  .theme-ocean,
+  .theme-lavender,
+  .theme-ice,
+  .theme-mint {
+    color-scheme: light;
+  }
+
+  .theme-dark-blue {
+    color-scheme: dark;
+  }
 }
 
 /* Custom utility classes */
