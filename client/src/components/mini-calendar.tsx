@@ -73,16 +73,16 @@ export default function MiniCalendar({ selectedDate, onDateSelect, appointmentDa
 
   return (
     <Card className="border-slate-200">
-      <CardHeader className="p-4 pb-2">
+      <CardHeader className="p-3 sm:p-4 pb-2">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-slate-900">
+          <h3 className="text-base sm:text-lg font-semibold text-slate-900">
             {format(currentMonth, "MMMM yyyy")}
           </h3>
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center space-x-1">
             <Button
               variant="ghost"
               size="sm"
-              className="w-8 h-8 p-0"
+              className="w-8 h-8 p-0 touch-manipulation"
               onClick={previousMonth}
             >
               <ChevronLeft size={16} />
@@ -90,7 +90,7 @@ export default function MiniCalendar({ selectedDate, onDateSelect, appointmentDa
             <Button
               variant="ghost"
               size="sm"
-              className="w-8 h-8 p-0"
+              className="w-8 h-8 p-0 touch-manipulation"
               onClick={nextMonth}
             >
               <ChevronRight size={16} />
@@ -99,11 +99,11 @@ export default function MiniCalendar({ selectedDate, onDateSelect, appointmentDa
         </div>
       </CardHeader>
       
-      <CardContent className="p-4 pt-0">
-        <div className="grid grid-cols-7 gap-1 text-center text-sm">
+      <CardContent className="p-3 sm:p-4 pt-0">
+        <div className="grid grid-cols-7 gap-1 text-center text-xs sm:text-sm">
           {/* Day headers */}
           {["S", "M", "T", "W", "T", "F", "S"].map((day, index) => (
-            <div key={index} className="p-2 text-slate-500 font-medium">
+            <div key={index} className="p-1 sm:p-2 text-slate-500 font-medium">
               {day}
             </div>
           ))}
@@ -124,13 +124,13 @@ export default function MiniCalendar({ selectedDate, onDateSelect, appointmentDa
                 onClick={() => handleDateClick(day)}
                 disabled={isUnavailable}
                 className={`
-                  p-2 text-sm rounded relative transition-colors
+                  p-2 sm:p-3 text-xs sm:text-sm rounded relative transition-colors touch-manipulation min-h-[2rem] sm:min-h-[2.5rem]
                   ${!isCurrentMonth ? "text-slate-400" : "text-slate-900"}
                   ${isTodayDate ? "bg-primary text-white font-semibold" : ""}
                   ${isSelected && !isTodayDate ? "bg-slate-200" : ""}
                   ${isClosed ? "bg-red-100 text-red-800 line-through" : ""}
                   ${isBusinessClosedDay && !isClosed ? "bg-gray-100 text-gray-500" : ""}
-                  ${!isTodayDate && !isSelected && !isUnavailable ? "hover:bg-slate-100" : ""}
+                  ${!isTodayDate && !isSelected && !isUnavailable ? "hover:bg-slate-100 active:bg-slate-200" : ""}
                   ${isUnavailable ? "cursor-not-allowed opacity-60" : "cursor-pointer"}
                 `}
                 title={
@@ -141,10 +141,10 @@ export default function MiniCalendar({ selectedDate, onDateSelect, appointmentDa
               >
                 {format(day, "d")}
                 {hasAppt && !isTodayDate && (
-                  <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-green-600 rounded-full" />
+                  <div className="absolute bottom-0.5 sm:bottom-1 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-green-600 rounded-full" />
                 )}
                 {isClosed && (
-                  <div className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full" />
+                  <div className="absolute top-0.5 sm:top-1 right-0.5 sm:right-1 w-1.5 h-1.5 sm:w-2 sm:h-2 bg-red-500 rounded-full" />
                 )}
               </button>
             );

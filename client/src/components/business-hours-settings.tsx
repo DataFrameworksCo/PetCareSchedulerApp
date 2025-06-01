@@ -158,7 +158,7 @@ export default function BusinessHoursSettings() {
             Set your regular business hours for each day of the week
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-4 sm:p-6">
           <div className="space-y-4">
             {DAYS_OF_WEEK.map((day) => {
               const hours = businessHours.find((h: any) => h.dayOfWeek === day.value);
@@ -167,36 +167,38 @@ export default function BusinessHoursSettings() {
               const closeTime = hours?.closeTime ?? "17:00";
 
               return (
-                <div key={day.value} className="flex items-center justify-between py-2 border-b">
-                  <div className="flex items-center gap-4 min-w-[120px]">
-                    <Label className="font-medium">{day.label}</Label>
-                    <Switch
-                      checked={isOpen}
-                      onCheckedChange={(checked) => updateBusinessHours(day.value, "isOpen", checked)}
-                    />
-                  </div>
-                  
-                  {isOpen && (
-                    <div className="flex items-center gap-2">
-                      <Input
-                        type="time"
-                        value={openTime}
-                        onChange={(e) => updateBusinessHours(day.value, "openTime", e.target.value)}
-                        className="w-32"
-                      />
-                      <span className="text-muted-foreground">to</span>
-                      <Input
-                        type="time"
-                        value={closeTime}
-                        onChange={(e) => updateBusinessHours(day.value, "closeTime", e.target.value)}
-                        className="w-32"
+                <div key={day.value} className="border-b last:border-b-0 pb-4 last:pb-0">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Label className="font-medium text-sm sm:text-base">{day.label}</Label>
+                      <Switch
+                        checked={isOpen}
+                        onCheckedChange={(checked) => updateBusinessHours(day.value, "isOpen", checked)}
                       />
                     </div>
-                  )}
-                  
-                  {!isOpen && (
-                    <Badge variant="secondary">Closed</Badge>
-                  )}
+                    
+                    {isOpen && (
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Input
+                          type="time"
+                          value={openTime}
+                          onChange={(e) => updateBusinessHours(day.value, "openTime", e.target.value)}
+                          className="w-24 sm:w-32 text-sm"
+                        />
+                        <span className="text-muted-foreground text-sm">to</span>
+                        <Input
+                          type="time"
+                          value={closeTime}
+                          onChange={(e) => updateBusinessHours(day.value, "closeTime", e.target.value)}
+                          className="w-24 sm:w-32 text-sm"
+                        />
+                      </div>
+                    )}
+                    
+                    {!isOpen && (
+                      <Badge variant="secondary" className="w-fit">Closed</Badge>
+                    )}
+                  </div>
                 </div>
               );
             })}
