@@ -483,6 +483,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Tags routes
+  app.get("/api/tags", requireAuth, async (req, res) => {
+    try {
+      const tags = await storage.getTags();
+      res.json(tags);
+    } catch (error) {
+      console.error("Error fetching tags:", error);
+      res.status(500).json({ message: "Failed to fetch tags" });
+    }
+  });
+
+  app.post("/api/tags", requireAuth, async (req, res) => {
+    try {
+      const tag = await storage.createTag(req.body);
+      res.status(201).json(tag);
+    } catch (error) {
+      console.error("Error creating tag:", error);
+      res.status(500).json({ message: "Failed to create tag" });
+    }
+  });
+
+  // Pet tag routes
+  app.get("/api/pets/:id/tags", requireAuth, async (req, res) => {
+    try {
+      const petTags = await storage.getPetTags(parseInt(req.params.id));
+      res.json(petTags);
+    } catch (error) {
+      console.error("Error fetching pet tags:", error);
+      res.status(500).json({ message: "Failed to fetch pet tags" });
+    }
+  });
+
+  app.post("/api/pets/:id/tags", requireAuth, async (req, res) => {
+    try {
+      const petTag = await storage.addPetTag(parseInt(req.params.id), req.body.tagId);
+      res.status(201).json(petTag);
+    } catch (error) {
+      console.error("Error adding pet tag:", error);
+      res.status(500).json({ message: "Failed to add pet tag" });
+    }
+  });
+
+  app.delete("/api/pets/:petId/tags/:tagId", requireAuth, async (req, res) => {
+    try {
+      const success = await storage.removePetTag(parseInt(req.params.petId), parseInt(req.params.tagId));
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error removing pet tag:", error);
+      res.status(500).json({ message: "Failed to remove pet tag" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

@@ -1,4 +1,4 @@
-import { clients, pets, appointments, users, roles, userRoles, reports, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions } from "@shared/schema";
+import { clients, pets, appointments, users, roles, userRoles, reports, tags, clientTags, petTags, appointmentTags, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, gte, lte, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -62,6 +62,24 @@ export interface IStorage {
 
   // Admin setup
   initializeAdmin(): Promise<void>;
+
+  // Tags
+  getTags(): Promise<Tag[]>;
+  getTag(id: number): Promise<Tag | undefined>;
+  createTag(tag: InsertTag): Promise<Tag>;
+  updateTag(id: number, tag: Partial<InsertTag>): Promise<Tag | undefined>;
+  deleteTag(id: number): Promise<boolean>;
+
+  // Tag associations
+  getClientTags(clientId: number): Promise<(ClientTag & { tag: Tag })[]>;
+  getPetTags(petId: number): Promise<(PetTag & { tag: Tag })[]>;
+  getAppointmentTags(appointmentId: number): Promise<(AppointmentTag & { tag: Tag })[]>;
+  addClientTag(clientId: number, tagId: number): Promise<ClientTag>;
+  addPetTag(petId: number, tagId: number): Promise<PetTag>;
+  addAppointmentTag(appointmentId: number, tagId: number): Promise<AppointmentTag>;
+  removeClientTag(clientId: number, tagId: number): Promise<boolean>;
+  removePetTag(petId: number, tagId: number): Promise<boolean>;
+  removeAppointmentTag(appointmentId: number, tagId: number): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -662,6 +680,113 @@ export class DatabaseStorage implements IStorage {
 
     // Assign admin role to admin user
     await this.assignRoleToUser(adminUser.id, adminRole.id);
+
+    // Create initial tags
+    await this.createTag({ name: "VIP Client", color: "#FFD700", description: "Premium client requiring special attention" });
+    await this.createTag({ name: "Aggressive", color: "#FF4444", description: "Requires careful handling" });
+    await this.createTag({ name: "Anxious", color: "#FFA500", description: "Nervous pet, needs calming approach" });
+    await this.createTag({ name: "Senior Pet", color: "#8B4513", description: "Older pet requiring gentle care" });
+    await this.createTag({ name: "Medical Condition", color: "#FF69B4", description: "Has ongoing medical issues" });
+    await this.createTag({ name: "Regular Client", color: "#32CD32", description: "Loyal returning customer" });
+  }
+
+  // Tags
+  async getTags(): Promise<Tag[]> {
+    return await db.select().from(tags).orderBy(asc(tags.name));
+  }
+
+  async getTag(id: number): Promise<Tag | undefined> {
+    const [tag] = await db.select().from(tags).where(eq(tags.id, id));
+    return tag;
+  }
+
+  async createTag(insertTag: InsertTag): Promise<Tag> {
+    const [tag] = await db.insert(tags).values(insertTag).returning();
+    return tag;
+  }
+
+  async updateTag(id: number, updateData: Partial<InsertTag>): Promise<Tag | undefined> {
+    const [tag] = await db
+      .update(tags)
+      .set({ ...updateData, updatedAt: new Date() })
+      .where(eq(tags.id, id))
+      .returning();
+    return tag;
+  }
+
+  async deleteTag(id: number): Promise<boolean> {
+    const result = await db.delete(tags).where(eq(tags.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Tag associations
+  async getClientTags(clientId: number): Promise<(ClientTag & { tag: Tag })[]> {
+    return await db.select({
+      id: clientTags.id,
+      clientId: clientTags.clientId,
+      tagId: clientTags.tagId,
+      createdAt: clientTags.createdAt,
+      tag: tags,
+    }).from(clientTags)
+      .innerJoin(tags, eq(clientTags.tagId, tags.id))
+      .where(eq(clientTags.clientId, clientId));
+  }
+
+  async getPetTags(petId: number): Promise<(PetTag & { tag: Tag })[]> {
+    return await db.select({
+      id: petTags.id,
+      petId: petTags.petId,
+      tagId: petTags.tagId,
+      createdAt: petTags.createdAt,
+      tag: tags,
+    }).from(petTags)
+      .innerJoin(tags, eq(petTags.tagId, tags.id))
+      .where(eq(petTags.petId, petId));
+  }
+
+  async getAppointmentTags(appointmentId: number): Promise<(AppointmentTag & { tag: Tag })[]> {
+    return await db.select({
+      id: appointmentTags.id,
+      appointmentId: appointmentTags.appointmentId,
+      tagId: appointmentTags.tagId,
+      createdAt: appointmentTags.createdAt,
+      tag: tags,
+    }).from(appointmentTags)
+      .innerJoin(tags, eq(appointmentTags.tagId, tags.id))
+      .where(eq(appointmentTags.appointmentId, appointmentId));
+  }
+
+  async addClientTag(clientId: number, tagId: number): Promise<ClientTag> {
+    const [clientTag] = await db.insert(clientTags).values({ clientId, tagId }).returning();
+    return clientTag;
+  }
+
+  async addPetTag(petId: number, tagId: number): Promise<PetTag> {
+    const [petTag] = await db.insert(petTags).values({ petId, tagId }).returning();
+    return petTag;
+  }
+
+  async addAppointmentTag(appointmentId: number, tagId: number): Promise<AppointmentTag> {
+    const [appointmentTag] = await db.insert(appointmentTags).values({ appointmentId, tagId }).returning();
+    return appointmentTag;
+  }
+
+  async removeClientTag(clientId: number, tagId: number): Promise<boolean> {
+    const result = await db.delete(clientTags)
+      .where(and(eq(clientTags.clientId, clientId), eq(clientTags.tagId, tagId)));
+    return result.rowCount > 0;
+  }
+
+  async removePetTag(petId: number, tagId: number): Promise<boolean> {
+    const result = await db.delete(petTags)
+      .where(and(eq(petTags.petId, petId), eq(petTags.tagId, tagId)));
+    return result.rowCount > 0;
+  }
+
+  async removeAppointmentTag(appointmentId: number, tagId: number): Promise<boolean> {
+    const result = await db.delete(appointmentTags)
+      .where(and(eq(appointmentTags.appointmentId, appointmentId), eq(appointmentTags.tagId, tagId)));
+    return result.rowCount > 0;
   }
 }
 
