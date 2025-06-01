@@ -20,7 +20,7 @@ export default function PetProfile({ pet, clientId }: PetProfileProps) {
 
   // Fetch pet tags
   const { data: petTags = [], isLoading: petTagsLoading } = useQuery({
-    queryKey: ["/api/pets", pet.id, "tags"],
+    queryKey: [`/api/pets/${pet.id}/tags`],
   });
 
   console.log("Pet tags loading:", petTagsLoading);
@@ -40,7 +40,7 @@ export default function PetProfile({ pet, clientId }: PetProfileProps) {
     mutationFn: (tagId: number) =>
       apiRequest("POST", `/api/pets/${pet.id}/tags`, { tagId }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/pets", pet.id, "tags"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/pets/${pet.id}/tags`] });
       toast({
         title: "Success",
         description: "Tag added to pet",
@@ -52,7 +52,7 @@ export default function PetProfile({ pet, clientId }: PetProfileProps) {
     mutationFn: (tagId: number) =>
       apiRequest("DELETE", `/api/pets/${pet.id}/tags/${tagId}`, {}),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/pets", pet.id, "tags"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/pets/${pet.id}/tags`] });
       toast({
         title: "Success",
         description: "Tag removed from pet",
