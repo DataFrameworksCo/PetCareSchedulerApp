@@ -13,7 +13,7 @@ export default function AppointmentCard({ appointment, onEdit }: AppointmentCard
   const getTypeColor = (type: string) => {
     switch (type) {
       case "grooming":
-        return "bg-primary text-white";
+        return "bg-yellow-500 text-black";
       case "boarding":
         return "bg-green-600 text-white";
       default:
@@ -37,7 +37,7 @@ export default function AppointmentCard({ appointment, onEdit }: AppointmentCard
   return (
     <div className={`flex items-center space-x-4 p-4 rounded-lg border ${getStatusColor(appointment.status)} hover:border-primary transition-colors`}>
       <div className="flex-shrink-0">
-        <div className={`w-2 h-16 ${appointment.type === "grooming" ? "bg-primary" : "bg-green-600"} rounded-full`} />
+        <div className={`w-2 h-16 ${appointment.type === "grooming" ? "bg-yellow-500" : "bg-green-600"} rounded-full`} />
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between">

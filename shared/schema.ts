@@ -90,6 +90,38 @@ export const reports = pgTable("reports", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Tags system
+export const tags = pgTable("tags", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 100 }).notNull().unique(),
+  color: varchar("color", { length: 7 }).notNull(), // Hex color code
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Tag associations
+export const clientTags = pgTable("client_tags", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull().references(() => clients.id, { onDelete: "cascade" }),
+  tagId: integer("tag_id").notNull().references(() => tags.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const petTags = pgTable("pet_tags", {
+  id: serial("id").primaryKey(),
+  petId: integer("pet_id").notNull().references(() => pets.id, { onDelete: "cascade" }),
+  tagId: integer("tag_id").notNull().references(() => tags.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const appointmentTags = pgTable("appointment_tags", {
+  id: serial("id").primaryKey(),
+  appointmentId: integer("appointment_id").notNull().references(() => appointments.id, { onDelete: "cascade" }),
+  tagId: integer("tag_id").notNull().references(() => tags.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Relations
 export const clientsRelations = relations(clients, ({ many }) => ({
   pets: many(pets),
@@ -142,6 +174,46 @@ export const reportsRelations = relations(reports, ({ one }) => ({
   }),
 }));
 
+// Tags relations
+export const tagsRelations = relations(tags, ({ many }) => ({
+  clientTags: many(clientTags),
+  petTags: many(petTags),
+  appointmentTags: many(appointmentTags),
+}));
+
+export const clientTagsRelations = relations(clientTags, ({ one }) => ({
+  client: one(clients, {
+    fields: [clientTags.clientId],
+    references: [clients.id],
+  }),
+  tag: one(tags, {
+    fields: [clientTags.tagId],
+    references: [tags.id],
+  }),
+}));
+
+export const petTagsRelations = relations(petTags, ({ one }) => ({
+  pet: one(pets, {
+    fields: [petTags.petId],
+    references: [pets.id],
+  }),
+  tag: one(tags, {
+    fields: [petTags.tagId],
+    references: [tags.id],
+  }),
+}));
+
+export const appointmentTagsRelations = relations(appointmentTags, ({ one }) => ({
+  appointment: one(appointments, {
+    fields: [appointmentTags.appointmentId],
+    references: [appointments.id],
+  }),
+  tag: one(tags, {
+    fields: [appointmentTags.tagId],
+    references: [tags.id],
+  }),
+}));
+
 export const insertClientSchema = createInsertSchema(clients).omit({
   id: true,
 });
@@ -188,6 +260,12 @@ export const insertReportSchema = createInsertSchema(reports).omit({
   updatedAt: true,
 });
 
+export const insertTagSchema = createInsertSchema(tags).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertRole = z.infer<typeof insertRoleSchema>;
@@ -195,6 +273,11 @@ export type Role = typeof roles.$inferSelect;
 export type UserRole = typeof userRoles.$inferSelect;
 export type InsertReport = z.infer<typeof insertReportSchema>;
 export type Report = typeof reports.$inferSelect;
+export type InsertTag = z.infer<typeof insertTagSchema>;
+export type Tag = typeof tags.$inferSelect;
+export type ClientTag = typeof clientTags.$inferSelect;
+export type PetTag = typeof petTags.$inferSelect;
+export type AppointmentTag = typeof appointmentTags.$inferSelect;
 
 export type UserWithRoles = User & {
   userRoles: (UserRole & { role: Role })[];
