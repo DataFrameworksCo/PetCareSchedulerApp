@@ -51,9 +51,9 @@ export default function Sidebar() {
             return (
               <li key={item.path}>
                 <Link href={item.path}>
-                  <a
+                  <div
                     className={cn(
-                      "flex items-center space-x-3 px-3 py-2 rounded-lg transition-colors",
+                      "flex items-center space-x-3 px-3 py-2 rounded-lg transition-colors cursor-pointer",
                       isActive(item.path)
                         ? "bg-primary text-white"
                         : "text-slate-600 hover:bg-slate-100"
@@ -61,7 +61,7 @@ export default function Sidebar() {
                   >
                     <Icon size={18} />
                     <span>{item.label}</span>
-                  </a>
+                  </div>
                 </Link>
               </li>
             );
@@ -71,10 +71,10 @@ export default function Sidebar() {
         {/* Settings at bottom */}
         <div className="border-t border-slate-200 mt-8 pt-4">
           <Link href="/settings">
-            <a className="flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors">
+            <div className="flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer">
               <Settings size={18} />
               <span>Settings</span>
-            </a>
+            </div>
           </Link>
         </div>
       </nav>

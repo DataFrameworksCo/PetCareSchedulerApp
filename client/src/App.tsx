@@ -8,6 +8,7 @@ import Dashboard from "@/pages/dashboard";
 import Calendar from "@/pages/calendar";
 import Clients from "@/pages/clients";
 import Appointments from "@/pages/appointments";
+import Settings from "@/pages/settings";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -21,6 +22,7 @@ function Router() {
           <Route path="/calendar" component={Calendar} />
           <Route path="/clients" component={Clients} />
           <Route path="/appointments" component={Appointments} />
+          <Route path="/settings" component={Settings} />
           <Route component={NotFound} />
         </Switch>
       </main>
