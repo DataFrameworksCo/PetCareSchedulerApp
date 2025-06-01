@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "wouter";
+import { User, LogOut, Settings, Palette, Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,83 +7,83 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/useAuth";
-import { Settings, FileText, LogOut, User, ChevronDown } from "lucide-react";
+import { useTheme, themes } from "@/components/theme-provider";
 
 export default function UserProfileDropdown() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+  const { theme, setTheme } = useTheme();
 
-  const handleLogout = async () => {
-    await logout();
-  };
-
-  const getInitials = (firstName?: string | null, lastName?: string | null, username?: string) => {
-    if (firstName && lastName) {
-      return `${firstName[0]}${lastName[0]}`.toUpperCase();
-    }
-    if (firstName) {
-      return firstName[0].toUpperCase();
-    }
-    if (username) {
-      return username.substring(0, 2).toUpperCase();
-    }
-    return "U";
-  };
-
-  const getDisplayName = () => {
-    if (user?.firstName && user?.lastName) {
-      return `${user.firstName} ${user.lastName}`;
-    }
-    if (user?.firstName) {
-      return user.firstName;
-    }
-    return user?.username || "User";
+  const handleLogout = () => {
+    window.location.href = "/api/logout";
   };
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="flex items-center space-x-2 h-auto p-2">
+        <Button variant="ghost" className="relative h-8 w-8 rounded-full">
           <Avatar className="h-8 w-8">
-            <AvatarFallback className="text-sm">
-              {getInitials(user?.firstName, user?.lastName, user?.username)}
+            <AvatarImage src={""} alt={user?.username || ""} />
+            <AvatarFallback>
+              {user?.firstName?.[0] || user?.username?.[0] || "U"}
             </AvatarFallback>
           </Avatar>
-          <div className="flex flex-col items-start text-left">
-            <span className="text-sm font-medium">{getDisplayName()}</span>
-            <span className="text-xs text-muted-foreground">{user?.email || user?.username}</span>
-          </div>
-          <ChevronDown className="h-4 w-4 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel>
+      <DropdownMenuContent className="w-56" align="end" forceMount>
+        <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
-            <span className="font-medium">{getDisplayName()}</span>
-            <span className="text-xs text-muted-foreground">{user?.email || user?.username}</span>
+            <p className="text-sm font-medium leading-none">
+              {user?.firstName && user?.lastName
+                ? `${user.firstName} ${user.lastName}`
+                : user?.username}
+            </p>
+            <p className="text-xs leading-none text-muted-foreground">
+              {user?.email || "No email"}
+            </p>
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link href="/settings" className="flex items-center cursor-pointer">
-            <Settings className="mr-2 h-4 w-4" />
-            Settings
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem className="flex items-center cursor-pointer">
-          <FileText className="mr-2 h-4 w-4" />
-          Document Library
+        
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <Palette className="mr-2 h-4 w-4" />
+            <span>Theme</span>
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            {themes.map((themeOption) => (
+              <DropdownMenuItem
+                key={themeOption.value}
+                onClick={() => setTheme(themeOption.value as any)}
+                className="flex items-center justify-between"
+              >
+                <div className="flex flex-col">
+                  <span className="text-sm">{themeOption.label}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {themeOption.description}
+                  </span>
+                </div>
+                {theme === themeOption.value && (
+                  <Check className="h-4 w-4" />
+                )}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+
+        <DropdownMenuItem>
+          <Settings className="mr-2 h-4 w-4" />
+          <span>Settings</span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem 
-          onClick={handleLogout}
-          className="flex items-center cursor-pointer text-red-600 focus:text-red-600"
-        >
+        <DropdownMenuItem onClick={handleLogout}>
           <LogOut className="mr-2 h-4 w-4" />
-          Sign Out
+          <span>Log out</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -215,6 +215,20 @@ export default function UserManagement() {
     },
   });
 
+  const updateRoleMutation = useMutation({
+    mutationFn: ({ roleId, roleData }: { roleId: number; roleData: any }) =>
+      apiRequest("PUT", `/api/roles/${roleId}`, roleData),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/roles"] });
+      setShowEditRoleDialog(false);
+      setEditingRole(null);
+      toast({
+        title: "Success",
+        description: "Role updated successfully",
+      });
+    },
+  });
+
   const handleCreateUser = () => {
     createUserMutation.mutate(newUserData);
   };

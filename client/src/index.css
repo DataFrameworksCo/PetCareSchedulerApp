@@ -29,26 +29,157 @@
   --warning-foreground: 39 100% 99%;
 }
 
-.dark {
-  --background: 224 71% 4%;
-  --foreground: 213 31% 91%;
-  --muted: 223 47% 11%;
-  --muted-foreground: 215 14% 65%;
-  --popover: 224 71% 4%;
-  --popover-foreground: 213 31% 91%;
-  --card: 224 71% 4%;
-  --card-foreground: 213 31% 91%;
-  --border: 216 34% 17%;
-  --input: 216 34% 17%;
-  --primary: 217 91% 60%;
-  --primary-foreground: 222 84% 5%;
-  --secondary: 222 84% 5%;
-  --secondary-foreground: 213 31% 91%;
-  --accent: 142 76% 36%;
+/* Dark Blue Theme - Better visibility */
+.theme-dark-blue {
+  --background: 220 26% 14%; /* #1e293b */
+  --foreground: 213 31% 91%; /* #e2e8f0 */
+  --muted: 215 25% 27%; /* #334155 */
+  --muted-foreground: 215 16% 65%; /* #64748b */
+  --popover: 220 39% 11%; /* #0f172a */
+  --popover-foreground: 213 31% 91%; /* #e2e8f0 */
+  --card: 220 39% 11%; /* #0f172a */
+  --card-foreground: 213 31% 91%; /* #e2e8f0 */
+  --border: 215 25% 27%; /* #334155 */
+  --input: 215 25% 27%; /* #334155 */
+  --primary: 217 91% 60%; /* #3b82f6 */
+  --primary-foreground: 0 0% 100%; /* #ffffff */
+  --secondary: 215 25% 27%; /* #334155 */
+  --secondary-foreground: 213 31% 91%; /* #e2e8f0 */
+  --accent: 142 76% 36%; /* #10B981 */
   --accent-foreground: 210 40% 98%;
-  --destructive: 0 63% 31%;
-  --destructive-foreground: 213 31% 91%;
-  --ring: 217 91% 60%;
+  --destructive: 0 84% 60%; /* #ef4444 */
+  --destructive-foreground: 0 0% 100%; /* #ffffff */
+  --ring: 217 91% 60%; /* #3b82f6 */
+  
+  --warning: 43 96% 56%;
+  --warning-foreground: 39 100% 99%;
+}
+
+/* Ocean Theme */
+.theme-ocean {
+  --background: 200 50% 90%; /* #cce7f0 */
+  --foreground: 200 50% 10%; /* #0c2b35 */
+  --muted: 200 30% 80%; /* #b3d9e6 */
+  --muted-foreground: 200 30% 40%; /* #4d7a8a */
+  --popover: 200 50% 95%; /* #e6f3f7 */
+  --popover-foreground: 200 50% 10%; /* #0c2b35 */
+  --card: 200 50% 95%; /* #e6f3f7 */
+  --card-foreground: 200 50% 10%; /* #0c2b35 */
+  --border: 200 30% 70%; /* #99ccd9 */
+  --input: 200 30% 70%; /* #99ccd9 */
+  --primary: 195 100% 39%; /* #0077be */
+  --primary-foreground: 0 0% 100%; /* #ffffff */
+  --secondary: 200 30% 80%; /* #b3d9e6 */
+  --secondary-foreground: 200 50% 10%; /* #0c2b35 */
+  --accent: 180 100% 25%; /* #008080 */
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 84% 60%; /* #ef4444 */
+  --destructive-foreground: 0 0% 100%; /* #ffffff */
+  --ring: 195 100% 39%; /* #0077be */
+  
+  --warning: 43 96% 56%;
+  --warning-foreground: 39 100% 99%;
+}
+
+/* Lavender Theme */
+.theme-lavender {
+  --background: 270 20% 95%; /* #f0efff */
+  --foreground: 270 50% 15%; /* #2d1b69 */
+  --muted: 270 15% 85%; /* #d4d1f0 */
+  --muted-foreground: 270 25% 45%; /* #6b5b95 */
+  --popover: 270 20% 98%; /* #f8f7ff */
+  --popover-foreground: 270 50% 15%; /* #2d1b69 */
+  --card: 270 20% 98%; /* #f8f7ff */
+  --card-foreground: 270 50% 15%; /* #2d1b69 */
+  --border: 270 15% 75%; /* #c4bfdb */
+  --input: 270 15% 75%; /* #c4bfdb */
+  --primary: 270 60% 55%; /* #8b5cf6 */
+  --primary-foreground: 0 0% 100%; /* #ffffff */
+  --secondary: 270 15% 85%; /* #d4d1f0 */
+  --secondary-foreground: 270 50% 15%; /* #2d1b69 */
+  --accent: 300 70% 60%; /* #c084fc */
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 84% 60%; /* #ef4444 */
+  --destructive-foreground: 0 0% 100%; /* #ffffff */
+  --ring: 270 60% 55%; /* #8b5cf6 */
+  
+  --warning: 43 96% 56%;
+  --warning-foreground: 39 100% 99%;
+}
+
+/* Ice Theme */
+.theme-ice {
+  --background: 210 30% 96%; /* #f1f5f9 */
+  --foreground: 210 30% 8%; /* #0f172a */
+  --muted: 210 20% 88%; /* #e2e8f0 */
+  --muted-foreground: 210 15% 48%; /* #64748b */
+  --popover: 210 30% 98%; /* #f8fafc */
+  --popover-foreground: 210 30% 8%; /* #0f172a */
+  --card: 210 30% 98%; /* #f8fafc */
+  --card-foreground: 210 30% 8%; /* #0f172a */
+  --border: 210 20% 78%; /* #cbd5e1 */
+  --input: 210 20% 78%; /* #cbd5e1 */
+  --primary: 200 95% 45%; /* #0ea5e9 */
+  --primary-foreground: 0 0% 100%; /* #ffffff */
+  --secondary: 210 20% 88%; /* #e2e8f0 */
+  --secondary-foreground: 210 30% 8%; /* #0f172a */
+  --accent: 180 95% 40%; /* #06b6d4 */
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 84% 60%; /* #ef4444 */
+  --destructive-foreground: 0 0% 100%; /* #ffffff */
+  --ring: 200 95% 45%; /* #0ea5e9 */
+  
+  --warning: 43 96% 56%;
+  --warning-foreground: 39 100% 99%;
+}
+
+/* Mint Theme */
+.theme-mint {
+  --background: 150 25% 95%; /* #f0fdf4 */
+  --foreground: 150 50% 10%; /* #0f2419 */
+  --muted: 150 15% 85%; /* #d1f2d9 */
+  --muted-foreground: 150 25% 40%; /* #4d7c5e */
+  --popover: 150 25% 98%; /* #f7fef8 */
+  --popover-foreground: 150 50% 10%; /* #0f2419 */
+  --card: 150 25% 98%; /* #f7fef8 */
+  --card-foreground: 150 50% 10%; /* #0f2419 */
+  --border: 150 15% 75%; /* #a7e6b7 */
+  --input: 150 15% 75%; /* #a7e6b7 */
+  --primary: 142 86% 28%; /* #059669 */
+  --primary-foreground: 0 0% 100%; /* #ffffff */
+  --secondary: 150 15% 85%; /* #d1f2d9 */
+  --secondary-foreground: 150 50% 10%; /* #0f2419 */
+  --accent: 120 100% 25%; /* #22c55e */
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 84% 60%; /* #ef4444 */
+  --destructive-foreground: 0 0% 100%; /* #ffffff */
+  --ring: 142 86% 28%; /* #059669 */
+  
+  --warning: 43 96% 56%;
+  --warning-foreground: 39 100% 99%;
+}
+
+/* Keep .dark for backward compatibility, now same as dark-blue */
+.dark {
+  --background: 220 26% 14%; /* #1e293b */
+  --foreground: 213 31% 91%; /* #e2e8f0 */
+  --muted: 215 25% 27%; /* #334155 */
+  --muted-foreground: 215 16% 65%; /* #64748b */
+  --popover: 220 39% 11%; /* #0f172a */
+  --popover-foreground: 213 31% 91%; /* #e2e8f0 */
+  --card: 220 39% 11%; /* #0f172a */
+  --card-foreground: 213 31% 91%; /* #e2e8f0 */
+  --border: 215 25% 27%; /* #334155 */
+  --input: 215 25% 27%; /* #334155 */
+  --primary: 217 91% 60%; /* #3b82f6 */
+  --primary-foreground: 0 0% 100%; /* #ffffff */
+  --secondary: 215 25% 27%; /* #334155 */
+  --secondary-foreground: 213 31% 91%; /* #e2e8f0 */
+  --accent: 142 76% 36%; /* #10B981 */
+  --accent-foreground: 210 40% 98%;
+  --destructive: 0 84% 60%; /* #ef4444 */
+  --destructive-foreground: 0 0% 100%; /* #ffffff */
+  --ring: 217 91% 60%; /* #3b82f6 */
   
   --warning: 43 96% 56%;
   --warning-foreground: 39 100% 99%;
