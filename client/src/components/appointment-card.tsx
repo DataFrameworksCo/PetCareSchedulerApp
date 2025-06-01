@@ -1,0 +1,75 @@
+import { MoreVertical } from "lucide-react";
+import { formatTime } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { AppointmentWithDetails } from "@shared/schema";
+
+interface AppointmentCardProps {
+  appointment: AppointmentWithDetails;
+  onEdit?: (appointment: AppointmentWithDetails) => void;
+}
+
+export default function AppointmentCard({ appointment, onEdit }: AppointmentCardProps) {
+  const getTypeColor = (type: string) => {
+    switch (type) {
+      case "grooming":
+        return "bg-primary text-white";
+      case "boarding":
+        return "bg-green-600 text-white";
+      default:
+        return "bg-slate-600 text-white";
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "scheduled":
+        return "border-primary";
+      case "completed":
+        return "border-green-600";
+      case "cancelled":
+        return "border-red-600";
+      default:
+        return "border-slate-200";
+    }
+  };
+
+  return (
+    <div className={`flex items-center space-x-4 p-4 rounded-lg border ${getStatusColor(appointment.status)} hover:border-primary transition-colors`}>
+      <div className="flex-shrink-0">
+        <div className={`w-2 h-16 ${appointment.type === "grooming" ? "bg-primary" : "bg-green-600"} rounded-full`} />
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <span className="text-sm font-medium text-slate-900">
+              {formatTime(appointment.time)}
+            </span>
+            <Badge className={getTypeColor(appointment.type)}>
+              {appointment.type === "grooming" ? "Grooming" : "Boarding"}
+            </Badge>
+          </div>
+          {onEdit && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-slate-400 hover:text-slate-600"
+              onClick={() => onEdit(appointment)}
+            >
+              <MoreVertical size={16} />
+            </Button>
+          )}
+        </div>
+        <p className="text-lg font-semibold text-slate-900 mt-1">
+          {appointment.client.name}
+        </p>
+        <p className="text-slate-600">
+          {appointment.pet.name} ({appointment.pet.breed})
+        </p>
+        {appointment.notes && (
+          <p className="text-sm text-slate-500 mt-2">{appointment.notes}</p>
+        )}
+      </div>
+    </div>
+  );
+}

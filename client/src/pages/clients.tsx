@@ -1,0 +1,269 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { MoreVertical, Plus, Search, Mail, Phone, MapPin, Edit, Trash2 } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import ClientModal from "@/components/client-modal";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Client, Pet, AppointmentWithDetails } from "@shared/schema";
+
+export default function Clients() {
+  const [clientModalOpen, setClientModalOpen] = useState(false);
+  const [selectedClient, setSelectedClient] = useState<Client | undefined>();
+  const [searchTerm, setSearchTerm] = useState("");
+  const { toast } = useToast();
+
+  const { data: clients = [], isLoading } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
+  });
+
+  const { data: pets = [] } = useQuery<Pet[]>({
+    queryKey: ["/api/pets"],
+  });
+
+  const { data: appointments = [] } = useQuery<AppointmentWithDetails[]>({
+    queryKey: ["/api/appointments"],
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => apiRequest("DELETE", `/api/clients/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      toast({ title: "Success", description: "Client deleted successfully" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete client", variant: "destructive" });
+    },
+  });
+
+  const handleEditClient = (client: Client) => {
+    setSelectedClient(client);
+    setClientModalOpen(true);
+  };
+
+  const handleDeleteClient = async (client: Client) => {
+    if (confirm(`Are you sure you want to delete ${client.name}?`)) {
+      deleteMutation.mutate(client.id);
+    }
+  };
+
+  const handleNewClient = () => {
+    setSelectedClient(undefined);
+    setClientModalOpen(true);
+  };
+
+  const handleCloseModal = (open: boolean) => {
+    setClientModalOpen(open);
+    if (!open) {
+      setSelectedClient(undefined);
+    }
+  };
+
+  // Filter clients by search term
+  const filteredClients = clients.filter(client =>
+    client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    client.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    client.phone.includes(searchTerm)
+  );
+
+  // Get pets and appointments for each client
+  const getClientPets = (clientId: number) => {
+    return pets.filter(pet => pet.clientId === clientId);
+  };
+
+  const getClientAppointments = (clientId: number) => {
+    return appointments.filter(apt => apt.clientId === clientId);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="p-8">
+        <div className="animate-pulse space-y-6">
+          <div className="h-8 bg-slate-200 rounded w-1/4" />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="h-48 bg-slate-200 rounded-lg" />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-8">
+      {/* Header */}
+      <header className="flex justify-between items-center mb-8">
+        <div>
+          <h2 className="text-3xl font-bold text-slate-900">Clients</h2>
+          <p className="text-slate-600 mt-1">Manage your client database</p>
+        </div>
+        <Button onClick={handleNewClient} className="flex items-center space-x-2">
+          <Plus size={16} />
+          <span>Add Client</span>
+        </Button>
+      </header>
+
+      {/* Search */}
+      <div className="mb-6">
+        <div className="relative max-w-md">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={16} />
+          <Input
+            placeholder="Search clients..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <Card className="border-slate-200">
+          <CardContent className="p-6">
+            <div className="text-2xl font-bold text-slate-900">{clients.length}</div>
+            <p className="text-slate-600">Total Clients</p>
+          </CardContent>
+        </Card>
+        <Card className="border-slate-200">
+          <CardContent className="p-6">
+            <div className="text-2xl font-bold text-slate-900">{pets.length}</div>
+            <p className="text-slate-600">Total Pets</p>
+          </CardContent>
+        </Card>
+        <Card className="border-slate-200">
+          <CardContent className="p-6">
+            <div className="text-2xl font-bold text-slate-900">
+              {appointments.filter(apt => apt.status === "scheduled").length}
+            </div>
+            <p className="text-slate-600">Upcoming Appointments</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Clients Grid */}
+      {filteredClients.length === 0 ? (
+        <Card className="border-slate-200">
+          <CardContent className="p-12 text-center">
+            <p className="text-slate-500 mb-4">
+              {searchTerm ? "No clients found matching your search." : "No clients yet."}
+            </p>
+            <Button onClick={handleNewClient}>
+              <Plus size={16} className="mr-2" />
+              Add Your First Client
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredClients.map((client) => {
+            const clientPets = getClientPets(client.id);
+            const clientAppointments = getClientAppointments(client.id);
+            const upcomingAppointments = clientAppointments.filter(apt => apt.status === "scheduled");
+
+            return (
+              <Card key={client.id} className="border-slate-200 hover:shadow-md transition-shadow">
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <CardTitle className="text-lg mb-1">{client.name}</CardTitle>
+                      <div className="flex items-center space-x-4 text-sm text-slate-600">
+                        <div className="flex items-center">
+                          <Mail size={14} className="mr-1" />
+                          <span className="truncate">{client.email}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                          <MoreVertical size={16} />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => handleEditClient(client)}>
+                          <Edit size={14} className="mr-2" />
+                          Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem 
+                          onClick={() => handleDeleteClient(client)}
+                          className="text-red-600"
+                        >
+                          <Trash2 size={14} className="mr-2" />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </CardHeader>
+                
+                <CardContent className="space-y-4">
+                  {/* Contact Info */}
+                  <div className="space-y-2 text-sm">
+                    <div className="flex items-center text-slate-600">
+                      <Phone size={14} className="mr-2" />
+                      <span>{client.phone}</span>
+                    </div>
+                    {client.address && (
+                      <div className="flex items-start text-slate-600">
+                        <MapPin size={14} className="mr-2 mt-0.5 flex-shrink-0" />
+                        <span className="text-xs leading-relaxed">{client.address}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Pets */}
+                  <div>
+                    <h4 className="font-medium text-slate-900 mb-2">
+                      Pets ({clientPets.length})
+                    </h4>
+                    {clientPets.length > 0 ? (
+                      <div className="flex flex-wrap gap-1">
+                        {clientPets.map((pet) => (
+                          <Badge key={pet.id} variant="secondary" className="text-xs">
+                            {pet.name}
+                          </Badge>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-500">No pets registered</p>
+                    )}
+                  </div>
+
+                  {/* Stats */}
+                  <div className="flex justify-between text-sm border-t border-slate-200 pt-3">
+                    <div>
+                      <span className="font-medium text-slate-900">{upcomingAppointments.length}</span>
+                      <span className="text-slate-600 ml-1">upcoming</span>
+                    </div>
+                    <div>
+                      <span className="font-medium text-slate-900">{clientAppointments.length}</span>
+                      <span className="text-slate-600 ml-1">total visits</span>
+                    </div>
+                  </div>
+
+                  {/* Notes */}
+                  {client.notes && (
+                    <div className="border-t border-slate-200 pt-3">
+                      <p className="text-xs text-slate-600 line-clamp-2">{client.notes}</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      <ClientModal
+        open={clientModalOpen}
+        onOpenChange={handleCloseModal}
+        client={selectedClient}
+      />
+    </div>
+  );
+}
