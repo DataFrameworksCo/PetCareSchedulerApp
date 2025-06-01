@@ -10,6 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ClientModal from "@/components/client-modal";
 import PetModal from "@/components/pet-modal";
+import PetProfileDetailed from "@/components/pet-profile-detailed";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Client, Pet, AppointmentWithDetails, Tag as TagType } from "@shared/schema";
@@ -317,65 +318,63 @@ export default function Clients() {
                     )}
                   </div>
 
-                  {/* Pets */}
+                  {/* Pets Section */}
                   <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <h4 className="font-medium text-slate-900">
-                        Pets ({clientPets.length})
-                      </h4>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => handleAddPet(client.id)}
-                        className="h-6 w-6 p-0"
-                      >
-                        <Plus size={12} />
-                      </Button>
-                    </div>
-                    {clientPets.length > 0 ? (
-                      <div className="space-y-1">
-                        {clientPets.map((pet) => (
-                          <div key={pet.id} className="flex items-center justify-between text-xs">
-                            <Badge variant="secondary" className="text-xs">
-                              {pet.name} ({pet.breed})
-                            </Badge>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
-                                  <MoreVertical size={12} />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => handleEditPet(pet)}>
-                                  <Edit size={12} className="mr-2" />
-                                  Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem 
-                                  onClick={() => handleDeletePet(pet)}
-                                  className="text-red-600"
-                                >
-                                  <Trash2 size={12} className="mr-2" />
-                                  Delete
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="text-center py-2">
-                        <p className="text-xs text-slate-500 mb-2">No pets registered</p>
+                    <Collapsible 
+                      open={expandedClients.has(client.id)} 
+                      onOpenChange={() => toggleClientExpanded(client.id)}
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <CollapsibleTrigger asChild>
+                          <Button variant="ghost" className="h-auto p-0 font-medium text-slate-900 hover:bg-transparent">
+                            <div className="flex items-center">
+                              {expandedClients.has(client.id) ? (
+                                <ChevronDown size={14} className="mr-1" />
+                              ) : (
+                                <ChevronRight size={14} className="mr-1" />
+                              )}
+                              Pets ({clientPets.length})
+                            </div>
+                          </Button>
+                        </CollapsibleTrigger>
                         <Button
                           size="sm"
-                          variant="outline"
+                          variant="ghost"
                           onClick={() => handleAddPet(client.id)}
-                          className="text-xs h-7"
+                          className="h-6 w-6 p-0"
                         >
-                          <PawPrint size={12} className="mr-1" />
-                          Add Pet
+                          <Plus size={12} />
                         </Button>
                       </div>
-                    )}
+                      
+                      <CollapsibleContent className="space-y-2">
+                        {clientPets.length > 0 ? (
+                          <div className="space-y-2">
+                            {clientPets.map((pet) => (
+                              <PetProfileDetailed
+                                key={pet.id}
+                                pet={pet}
+                                onEdit={handleEditPet}
+                                onDelete={handleDeletePet}
+                              />
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-center py-4">
+                            <p className="text-xs text-slate-500 mb-2">No pets registered</p>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleAddPet(client.id)}
+                              className="text-xs h-7"
+                            >
+                              <PawPrint size={12} className="mr-1" />
+                              Add Pet
+                            </Button>
+                          </div>
+                        )}
+                      </CollapsibleContent>
+                    </Collapsible>
                   </div>
 
                   {/* Stats */}
