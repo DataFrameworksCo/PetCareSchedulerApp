@@ -82,9 +82,9 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
     enabled: open,
   });
 
-  const { data: pets = [] } = useQuery<Pet[]>({
-    queryKey: ["/api/clients", selectedClientId, "pets"],
-    enabled: open && selectedClientId !== null,
+  const { data: allPets = [] } = useQuery<Pet[]>({
+    queryKey: ["/api/pets"],
+    enabled: open,
   });
 
   const createMutation = useMutation({
@@ -127,7 +127,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
     form.setValue("petId", 0); // Reset pet selection
   };
 
-  const filteredPets = pets.filter(pet => pet.clientId === selectedClientId);
+  const filteredPets = allPets.filter(pet => pet.clientId === selectedClientId);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
