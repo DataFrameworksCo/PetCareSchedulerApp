@@ -157,7 +157,38 @@ export const petsRelations = relations(pets, ({ one, many }) => ({
   appointments: many(appointments),
 }));
 
-export const appointmentsRelations = relations(appointments, ({ one }) => ({
+// Square Payments
+export const payments = pgTable("payments", {
+  id: serial("id").primaryKey(),
+  appointmentId: integer("appointment_id").references(() => appointments.id),
+  squarePaymentId: text("square_payment_id").unique(),
+  amount: text("amount").notNull(), // Store as text to avoid precision issues
+  currency: text("currency").default("USD"),
+  status: text("status").notNull(), // PENDING, COMPLETED, FAILED, REFUNDED
+  paymentMethod: text("payment_method"), // CARD, CASH, etc.
+  receiptUrl: text("receipt_url"),
+  refundedAmount: text("refunded_amount").default("0"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Square Invoices
+export const invoices = pgTable("invoices", {
+  id: serial("id").primaryKey(),
+  appointmentId: integer("appointment_id").references(() => appointments.id),
+  squareInvoiceId: text("square_invoice_id").unique(),
+  invoiceNumber: text("invoice_number").notNull(),
+  status: text("status").notNull(), // DRAFT, UNPAID, PAID, PARTIALLY_PAID, CANCELED
+  totalAmount: text("total_amount").notNull(),
+  dueDate: timestamp("due_date"),
+  sentAt: timestamp("sent_at"),
+  paidAt: timestamp("paid_at"),
+  publicUrl: text("public_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const appointmentsRelations = relations(appointments, ({ one, many }) => ({
   client: one(clients, {
     fields: [appointments.clientId],
     references: [clients.id],
@@ -165,6 +196,22 @@ export const appointmentsRelations = relations(appointments, ({ one }) => ({
   pet: one(pets, {
     fields: [appointments.petId],
     references: [pets.id],
+  }),
+  payments: many(payments),
+  invoices: many(invoices),
+}));
+
+export const paymentsRelations = relations(payments, ({ one }) => ({
+  appointment: one(appointments, {
+    fields: [payments.appointmentId],
+    references: [appointments.id],
+  }),
+}));
+
+export const invoicesRelations = relations(invoices, ({ one }) => ({
+  appointment: one(appointments, {
+    fields: [invoices.appointmentId],
+    references: [appointments.id],
   }),
 }));
 
