@@ -368,6 +368,120 @@ export default function Settings() {
 
         <TabsContent value="business" className="space-y-6">
           <BusinessHoursSettings />
+          
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <MapPin className="h-5 w-5 mr-2" />
+                Business Locations
+              </CardTitle>
+              <CardDescription>
+                Manage multiple business locations for appointments
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* Add New Location */}
+              <div className="space-y-4 border rounded-lg p-4">
+                <h4 className="font-medium">Add New Location</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="location-name">Location Name</Label>
+                    <Input
+                      id="location-name"
+                      placeholder="e.g., Downtown Branch"
+                      value={newLocationName}
+                      onChange={(e) => setNewLocationName(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="location-phone">Phone (Optional)</Label>
+                    <Input
+                      id="location-phone"
+                      placeholder="(555) 123-4567"
+                      value={newLocationPhone}
+                      onChange={(e) => setNewLocationPhone(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="location-address">Address</Label>
+                    <Input
+                      id="location-address"
+                      placeholder="123 Main St, City, State 12345"
+                      value={newLocationAddress}
+                      onChange={(e) => setNewLocationAddress(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="location-email">Email (Optional)</Label>
+                    <Input
+                      id="location-email"
+                      type="email"
+                      placeholder="location@business.com"
+                      value={newLocationEmail}
+                      onChange={(e) => setNewLocationEmail(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <Button 
+                  onClick={handleCreateLocation}
+                  disabled={!newLocationName.trim() || !newLocationAddress.trim() || createLocationMutation.isPending}
+                  className="flex items-center space-x-2"
+                >
+                  <Plus size={16} />
+                  <span>{createLocationMutation.isPending ? "Adding..." : "Add Location"}</span>
+                </Button>
+              </div>
+
+              {/* Existing Locations */}
+              <div className="space-y-4">
+                <h4 className="font-medium">Current Locations ({locations.length})</h4>
+                {locationsLoading ? (
+                  <div className="space-y-2">
+                    <div className="h-16 bg-slate-100 rounded animate-pulse" />
+                    <div className="h-16 bg-slate-100 rounded animate-pulse" />
+                  </div>
+                ) : locations.length === 0 ? (
+                  <p className="text-slate-500 text-center py-8">No locations found. Add your first location above.</p>
+                ) : (
+                  <div className="space-y-3">
+                    {locations.map((location) => (
+                      <div key={location.id} className="border rounded-lg p-4 space-y-2">
+                        <div className="flex items-start justify-between">
+                          <div className="space-y-1">
+                            <h5 className="font-medium">{location.name}</h5>
+                            <p className="text-sm text-slate-600">{location.address}</p>
+                            {location.phone && (
+                              <p className="text-sm text-slate-500">Phone: {location.phone}</p>
+                            )}
+                            {location.email && (
+                              <p className="text-sm text-slate-500">Email: {location.email}</p>
+                            )}
+                          </div>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleDeleteLocation(location.id)}
+                            disabled={locations.length <= 1 || deleteLocationMutation.isPending}
+                            className="text-red-600 hover:text-red-700"
+                          >
+                            <Trash2 size={14} />
+                          </Button>
+                        </div>
+                        {locations.length <= 1 && (
+                          <p className="text-xs text-amber-600 bg-amber-50 p-2 rounded">
+                            This is your only location and cannot be deleted.
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center">
