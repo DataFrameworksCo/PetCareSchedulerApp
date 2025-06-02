@@ -12,9 +12,9 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Bell, Clock, DollarSign, User, Building, Users, LogOut, Moon, Sun, Tag, Plus, Edit, Trash2 } from "lucide-react";
+import { Bell, Clock, DollarSign, User, Building, Users, LogOut, Moon, Sun, Tag, Plus, Edit, Trash2, MapPin } from "lucide-react";
 import BusinessHoursSettings from "@/components/business-hours-settings";
-import type { Tag as TagType } from "@shared/schema";
+import type { Tag as TagType, Location } from "@shared/schema";
 
 export default function Settings() {
   const { user, permissions, logout } = useAuth();
@@ -23,9 +23,19 @@ export default function Settings() {
   const [newTagName, setNewTagName] = useState("");
   const [newTagColor, setNewTagColor] = useState("#6B7280");
   const [newTagDescription, setNewTagDescription] = useState("");
+  
+  // Location management state
+  const [newLocationName, setNewLocationName] = useState("");
+  const [newLocationAddress, setNewLocationAddress] = useState("");
+  const [newLocationPhone, setNewLocationPhone] = useState("");
+  const [newLocationEmail, setNewLocationEmail] = useState("");
 
   const { data: tags = [], isLoading: tagsLoading } = useQuery<TagType[]>({
     queryKey: ["/api/tags"],
+  });
+
+  const { data: locations = [], isLoading: locationsLoading } = useQuery<Location[]>({
+    queryKey: ["/api/locations"],
   });
 
   const createTagMutation = useMutation({
@@ -51,6 +61,33 @@ export default function Settings() {
     },
     onError: () => {
       toast({ title: "Error", description: "Failed to delete tag", variant: "destructive" });
+    },
+  });
+
+  const createLocationMutation = useMutation({
+    mutationFn: (locationData: { name: string; address: string; phone?: string; email?: string }) => 
+      apiRequest("POST", "/api/locations", locationData),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
+      setNewLocationName("");
+      setNewLocationAddress("");
+      setNewLocationPhone("");
+      setNewLocationEmail("");
+      toast({ title: "Success", description: "Location added successfully" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to add location", variant: "destructive" });
+    },
+  });
+
+  const deleteLocationMutation = useMutation({
+    mutationFn: (locationId: number) => apiRequest("DELETE", `/api/locations/${locationId}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
+      toast({ title: "Success", description: "Location deleted successfully" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete location", variant: "destructive" });
     },
   });
 
@@ -98,6 +135,35 @@ export default function Settings() {
   const handleDeleteTag = (tagId: number) => {
     if (confirm("Are you sure you want to delete this tag?")) {
       deleteTagMutation.mutate(tagId);
+    }
+  };
+
+  const handleCreateLocation = () => {
+    if (!newLocationName.trim() || !newLocationAddress.trim()) {
+      toast({ title: "Error", description: "Location name and address are required", variant: "destructive" });
+      return;
+    }
+    
+    createLocationMutation.mutate({
+      name: newLocationName.trim(),
+      address: newLocationAddress.trim(),
+      phone: newLocationPhone.trim() || undefined,
+      email: newLocationEmail.trim() || undefined,
+    });
+  };
+
+  const handleDeleteLocation = (locationId: number) => {
+    if (locations.length <= 1) {
+      toast({ 
+        title: "Cannot Delete", 
+        description: "At least one location must remain", 
+        variant: "destructive" 
+      });
+      return;
+    }
+    
+    if (confirm("Are you sure you want to delete this location? This action cannot be undone.")) {
+      deleteLocationMutation.mutate(locationId);
     }
   };
 
