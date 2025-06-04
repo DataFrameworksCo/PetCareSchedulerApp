@@ -31,9 +31,15 @@ export const appointments = pgTable("appointments", {
   date: text("date").notNull(), // ISO date string
   time: text("time").notNull(),
   duration: text("duration").notNull(),
-  status: text("status").notNull().default("scheduled"), // 'scheduled', 'completed', 'cancelled'
+  status: text("status").notNull().default("scheduled"), // 'scheduled', 'checked-in', 'in-progress', 'completed', 'cancelled'
   notes: text("notes"),
   price: text("price"),
+  paymentMethod: text("payment_method"), // 'cash', 'card', 'check', 'other'
+  paymentStatus: text("payment_status").default("pending"), // 'pending', 'paid', 'partial', 'refunded'
+  checkedInAt: timestamp("checked_in_at"),
+  checkedOutAt: timestamp("checked_out_at"),
+  serviceNotes: text("service_notes"), // Notes about the actual service performed
+  totalAmount: text("total_amount"), // Final amount charged
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

@@ -483,6 +483,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Check-in/Check-out routes
+  app.post("/api/appointments/:id/check-in", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { notes } = req.body;
+      const appointment = await storage.checkInAppointment(id, notes);
+      if (!appointment) {
+        return res.status(404).json({ message: "Appointment not found" });
+      }
+      res.json(appointment);
+    } catch (error) {
+      console.error("Check-in error:", error);
+      res.status(500).json({ message: "Failed to check in appointment" });
+    }
+  });
+
+  app.post("/api/appointments/:id/check-out", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { serviceNotes, totalAmount, paymentMethod, paymentStatus } = req.body;
+      const appointment = await storage.checkOutAppointment(id, {
+        serviceNotes,
+        totalAmount,
+        paymentMethod,
+        paymentStatus
+      });
+      if (!appointment) {
+        return res.status(404).json({ message: "Appointment not found" });
+      }
+      res.json(appointment);
+    } catch (error) {
+      console.error("Check-out error:", error);
+      res.status(500).json({ message: "Failed to check out appointment" });
+    }
+  });
+
+  app.put("/api/appointments/:id/status", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { status } = req.body;
+      const appointment = await storage.updateAppointmentStatus(id, status);
+      if (!appointment) {
+        return res.status(404).json({ message: "Appointment not found" });
+      }
+      res.json(appointment);
+    } catch (error) {
+      console.error("Status update error:", error);
+      res.status(500).json({ message: "Failed to update appointment status" });
+    }
+  });
+
   // Tags routes
   app.get("/api/tags", requireAuth, async (req, res) => {
     try {

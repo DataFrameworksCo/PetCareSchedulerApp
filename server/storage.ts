@@ -28,6 +28,16 @@ export interface IStorage {
   createAppointment(appointment: InsertAppointment): Promise<AppointmentWithDetails>;
   updateAppointment(id: number, appointment: Partial<InsertAppointment>): Promise<AppointmentWithDetails | undefined>;
   deleteAppointment(id: number): Promise<boolean>;
+  
+  // Check-in/Check-out functionality
+  checkInAppointment(id: number, notes?: string): Promise<AppointmentWithDetails | undefined>;
+  checkOutAppointment(id: number, data: {
+    serviceNotes?: string;
+    totalAmount?: string;
+    paymentMethod?: string;
+    paymentStatus?: string;
+  }): Promise<AppointmentWithDetails | undefined>;
+  updateAppointmentStatus(id: number, status: string): Promise<AppointmentWithDetails | undefined>;
 
   // Users & Authentication
   getUserByUsername(username: string): Promise<User | undefined>;
@@ -290,6 +300,78 @@ export class DatabaseStorage implements IStorage {
   async deleteAppointment(id: number): Promise<boolean> {
     const result = await db.delete(appointments).where(eq(appointments.id, id));
     return (result.rowCount || 0) > 0;
+  }
+
+  async checkInAppointment(id: number, notes?: string): Promise<AppointmentWithDetails | undefined> {
+    const updateData: any = {
+      status: "checked-in",
+      checkedInAt: new Date(),
+      updatedAt: new Date()
+    };
+    
+    if (notes) {
+      updateData.notes = notes;
+    }
+
+    const [appointment] = await db
+      .update(appointments)
+      .set(updateData)
+      .where(eq(appointments.id, id))
+      .returning();
+    
+    if (!appointment) return undefined;
+    
+    return await this.getAppointment(id);
+  }
+
+  async checkOutAppointment(id: number, data: {
+    serviceNotes?: string;
+    totalAmount?: string;
+    paymentMethod?: string;
+    paymentStatus?: string;
+  }): Promise<AppointmentWithDetails | undefined> {
+    const updateData: any = {
+      status: "completed",
+      checkedOutAt: new Date(),
+      updatedAt: new Date(),
+      ...data
+    };
+
+    const [appointment] = await db
+      .update(appointments)
+      .set(updateData)
+      .where(eq(appointments.id, id))
+      .returning();
+    
+    if (!appointment) return undefined;
+    
+    return await this.getAppointment(id);
+  }
+
+  async updateAppointmentStatus(id: number, status: string): Promise<AppointmentWithDetails | undefined> {
+    const updateData: any = {
+      status,
+      updatedAt: new Date()
+    };
+
+    // Set timestamps based on status
+    if (status === "checked-in" && !await this.getAppointment(id).then(apt => apt?.checkedInAt)) {
+      updateData.checkedInAt = new Date();
+    } else if (status === "in-progress") {
+      // Keep existing check-in time, no checkout time yet
+    } else if (status === "completed") {
+      updateData.checkedOutAt = new Date();
+    }
+
+    const [appointment] = await db
+      .update(appointments)
+      .set(updateData)
+      .where(eq(appointments.id, id))
+      .returning();
+    
+    if (!appointment) return undefined;
+    
+    return await this.getAppointment(id);
   }
 
   // Users & Authentication
