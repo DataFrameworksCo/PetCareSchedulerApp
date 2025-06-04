@@ -237,6 +237,21 @@ export default function Settings() {
               </div>
             </CardContent>
           </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <SettingsIcon className="h-5 w-5 mr-2" />
+                Quick Actions
+              </CardTitle>
+              <CardDescription>
+                Customize your dashboard quick actions for faster workflows
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {user && <QuickActionsEditor userId={user.id} />}
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="tags" className="space-y-6">

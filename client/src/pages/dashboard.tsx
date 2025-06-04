@@ -26,6 +26,7 @@ import ClientModal from "@/components/client-modal";
 import DashboardWidget from "@/components/dashboard-widget";
 import DashboardCustomizationPanel from "@/components/dashboard-customization-panel";
 import MobileTouchInterface from "@/components/mobile-touch-interface";
+import { DashboardQuickActions } from "@/components/dashboard-quick-actions";
 import { useSwipeNavigation } from "@/hooks/useSwipeNavigation";
 import { useDashboardLayout } from "@/hooks/useDashboardLayout";
 import { queryClient } from "@/lib/queryClient";

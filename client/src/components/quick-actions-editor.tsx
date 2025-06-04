@@ -52,7 +52,7 @@ export function QuickActionsEditor({ userId }: QuickActionsEditorProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: quickActions = [], isLoading } = useQuery({
+  const { data: quickActions = [], isLoading } = useQuery<UserQuickAction[]>({
     queryKey: [`/api/user/${userId}/quick-actions`],
   });
 
