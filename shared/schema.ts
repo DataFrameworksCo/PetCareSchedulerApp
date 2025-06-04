@@ -83,6 +83,20 @@ export const sessions = pgTable(
   (table) => [index("IDX_session_expire").on(table.expire)],
 );
 
+export const userQuickActions = pgTable("user_quick_actions", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  name: text("name").notNull(),
+  icon: text("icon").notNull(),
+  color: text("color").notNull().default("#3b82f6"),
+  action: text("action").notNull(), // 'add_client', 'schedule_appointment', 'boarding_checkout', 'custom'
+  actionData: jsonb("action_data"), // Custom data for the action
+  order: integer("order").notNull().default(0),
+  enabled: boolean("enabled").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Reports table for custom reports
 export const reports = pgTable("reports", {
   id: serial("id").primaryKey(),
@@ -240,6 +254,14 @@ export const invoicesRelations = relations(invoices, ({ one }) => ({
 export const usersRelations = relations(users, ({ many }) => ({
   userRoles: many(userRoles),
   reports: many(reports),
+  quickActions: many(userQuickActions),
+}));
+
+export const userQuickActionsRelations = relations(userQuickActions, ({ one }) => ({
+  user: one(users, {
+    fields: [userQuickActions.userId],
+    references: [users.id],
+  }),
 }));
 
 export const rolesRelations = relations(roles, ({ many }) => ({
@@ -382,6 +404,12 @@ export const insertClosureDateSchema = createInsertSchema(closureDates).omit({
   updatedAt: true,
 });
 
+export const insertUserQuickActionSchema = createInsertSchema(userQuickActions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertRole = z.infer<typeof insertRoleSchema>;
@@ -398,6 +426,8 @@ export type InsertBusinessHours = z.infer<typeof insertBusinessHoursSchema>;
 export type BusinessHours = typeof businessHours.$inferSelect;
 export type InsertClosureDate = z.infer<typeof insertClosureDateSchema>;
 export type ClosureDate = typeof closureDates.$inferSelect;
+export type InsertUserQuickAction = z.infer<typeof insertUserQuickActionSchema>;
+export type UserQuickAction = typeof userQuickActions.$inferSelect;
 
 export type UserWithRoles = User & {
   userRoles: (UserRole & { role: Role })[];

@@ -105,6 +105,13 @@ export interface IStorage {
   createClosureDate(closure: InsertClosureDate): Promise<ClosureDate>;
   deleteClosureDate(id: number): Promise<boolean>;
   isBusinessOpen(date: string, time?: string): Promise<boolean>;
+
+  // User Quick Actions
+  getUserQuickActions(userId: number): Promise<UserQuickAction[]>;
+  createUserQuickAction(quickAction: InsertUserQuickAction): Promise<UserQuickAction>;
+  updateUserQuickAction(id: number, quickAction: Partial<InsertUserQuickAction>): Promise<UserQuickAction | undefined>;
+  deleteUserQuickAction(id: number): Promise<boolean>;
+  reorderUserQuickActions(userId: number, actionIds: number[]): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1013,6 +1020,68 @@ export class DatabaseStorage implements IStorage {
     }
 
     return true;
+  }
+
+  // User Quick Actions
+  async getUserQuickActions(userId: number): Promise<UserQuickAction[]> {
+    try {
+      return await db
+        .select()
+        .from(userQuickActions)
+        .where(eq(userQuickActions.userId, userId))
+        .orderBy(userQuickActions.order);
+    } catch (error) {
+      console.error("Error fetching user quick actions:", error);
+      return [];
+    }
+  }
+
+  async createUserQuickAction(insertQuickAction: InsertUserQuickAction): Promise<UserQuickAction> {
+    const [quickAction] = await db
+      .insert(userQuickActions)
+      .values(insertQuickAction)
+      .returning();
+    return quickAction;
+  }
+
+  async updateUserQuickAction(id: number, updateData: Partial<InsertUserQuickAction>): Promise<UserQuickAction | undefined> {
+    const [quickAction] = await db
+      .update(userQuickActions)
+      .set({ ...updateData, updatedAt: new Date() })
+      .where(eq(userQuickActions.id, id))
+      .returning();
+    return quickAction;
+  }
+
+  async deleteUserQuickAction(id: number): Promise<boolean> {
+    try {
+      await db.delete(userQuickActions).where(eq(userQuickActions.id, id));
+      return true;
+    } catch (error) {
+      console.error("Error deleting quick action:", error);
+      return false;
+    }
+  }
+
+  async reorderUserQuickActions(userId: number, actionIds: number[]): Promise<boolean> {
+    try {
+      // Update the order of each quick action
+      for (let i = 0; i < actionIds.length; i++) {
+        await db
+          .update(userQuickActions)
+          .set({ order: i, updatedAt: new Date() })
+          .where(
+            and(
+              eq(userQuickActions.id, actionIds[i]),
+              eq(userQuickActions.userId, userId)
+            )
+          );
+      }
+      return true;
+    } catch (error) {
+      console.error("Error reordering quick actions:", error);
+      return false;
+    }
   }
 }
 
