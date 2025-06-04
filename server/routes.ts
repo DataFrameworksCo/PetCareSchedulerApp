@@ -535,7 +535,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Tags routes
-  app.get("/api/tags", requireAuth, async (req, res) => {
+  app.get("/api/tags", async (req, res) => {
     try {
       const tags = await storage.getTags();
       res.json(tags);
@@ -545,7 +545,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/tags", requireAuth, async (req, res) => {
+  app.post("/api/tags", async (req, res) => {
     try {
       const tag = await storage.createTag(req.body);
       res.status(201).json(tag);
