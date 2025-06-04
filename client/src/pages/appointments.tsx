@@ -149,8 +149,30 @@ export default function Appointments() {
     }
   };
 
-  // Filter appointments
-  const filteredAppointments = appointments.filter(appointment => {
+  // Separate current and past appointments
+  const currentAppointments = appointments.filter(appointment => 
+    appointment.status !== "completed" && appointment.status !== "cancelled"
+  );
+  
+  const pastAppointments = appointments.filter(appointment => 
+    appointment.status === "completed" || appointment.status === "cancelled"
+  );
+
+  // Filter current appointments
+  const filteredCurrentAppointments = currentAppointments.filter(appointment => {
+    const matchesSearch = 
+      appointment.client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      appointment.pet.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      appointment.pet.breed.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchesStatus = statusFilter === "all" || appointment.status === statusFilter;
+    const matchesType = typeFilter === "all" || appointment.type === typeFilter;
+    
+    return matchesSearch && matchesStatus && matchesType;
+  });
+
+  // Filter past appointments
+  const filteredPastAppointments = pastAppointments.filter(appointment => {
     const matchesSearch = 
       appointment.client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       appointment.pet.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -163,7 +185,13 @@ export default function Appointments() {
   });
 
   // Sort appointments by date and time
-  const sortedAppointments = filteredAppointments.sort((a, b) => {
+  const sortedCurrentAppointments = filteredCurrentAppointments.sort((a, b) => {
+    const dateA = new Date(`${a.date}T${a.time}`);
+    const dateB = new Date(`${b.date}T${b.time}`);
+    return dateA.getTime() - dateB.getTime(); // Upcoming first
+  });
+
+  const sortedPastAppointments = filteredPastAppointments.sort((a, b) => {
     const dateA = new Date(`${a.date}T${a.time}`);
     const dateB = new Date(`${b.date}T${b.time}`);
     return dateB.getTime() - dateA.getTime(); // Most recent first
@@ -307,19 +335,19 @@ export default function Appointments() {
         </CardContent>
       </Card>
 
-      {/* Appointments Table */}
-      <Card className="border-slate-200">
+      {/* Current Appointments Table */}
+      <Card className="border-slate-200 mb-8">
         <CardHeader>
           <CardTitle>
-            All Appointments ({filteredAppointments.length})
+            Current Appointments ({filteredCurrentAppointments.length})
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {sortedAppointments.length === 0 ? (
+          {sortedCurrentAppointments.length === 0 ? (
             <div className="text-center py-12">
               <p className="text-slate-500 mb-4">
                 {searchTerm || statusFilter !== "all" || typeFilter !== "all"
-                  ? "No appointments found matching your filters."
+                  ? "No current appointments found matching your filters."
                   : "No appointments scheduled yet."
                 }
               </p>
@@ -344,7 +372,7 @@ export default function Appointments() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {sortedAppointments.map((appointment) => (
+                  {sortedCurrentAppointments.map((appointment) => (
                     <TableRow key={appointment.id} className="hover:bg-slate-50">
                       <TableCell>
                         <div>
@@ -443,6 +471,100 @@ export default function Appointments() {
           )}
         </CardContent>
       </Card>
+
+      {/* Past Appointments Table */}
+      {sortedPastAppointments.length > 0 && (
+        <Card className="border-slate-200">
+          <CardHeader>
+            <CardTitle>
+              Past Appointments ({filteredPastAppointments.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Date & Time</TableHead>
+                    <TableHead>Client</TableHead>
+                    <TableHead>Pet</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Duration</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Price</TableHead>
+                    <TableHead>Payment</TableHead>
+                    <TableHead className="w-12"></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {sortedPastAppointments.map((appointment) => (
+                    <TableRow key={appointment.id} className="hover:bg-slate-50">
+                      <TableCell>
+                        <div>
+                          <div className="font-medium">{formatDate(appointment.date)}</div>
+                          <div className="text-sm text-slate-600">{formatTime(appointment.time)}</div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <div className="font-medium">{appointment.client.name}</div>
+                          <div className="text-sm text-slate-600">{appointment.client.phone}</div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <div className="font-medium">{appointment.pet.name}</div>
+                          <div className="text-sm text-slate-600">{appointment.pet.breed}</div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={appointment.type === "grooming" ? "bg-blue-100 text-blue-800" : "bg-purple-100 text-purple-800"}>
+                          {appointment.type === "grooming" ? "Grooming" : "Boarding"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-sm">{appointment.duration}</TableCell>
+                      <TableCell>
+                        {getStatusBadge(appointment.status)}
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        {appointment.totalAmount ? `$${appointment.totalAmount}` : "—"}
+                      </TableCell>
+                      <TableCell>
+                        {appointment.paymentStatus && (
+                          <Badge className={
+                            appointment.paymentStatus === "paid" 
+                              ? "bg-green-100 text-green-800" 
+                              : appointment.paymentStatus === "pending"
+                              ? "bg-yellow-100 text-yellow-800"
+                              : "bg-orange-100 text-orange-800"
+                          }>
+                            {appointment.paymentStatus}
+                          </Badge>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                              <MoreVertical size={16} />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => handleEditAppointment(appointment)}>
+                              <Edit size={14} className="mr-2" />
+                              View Details
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <AppointmentModal
         open={appointmentModalOpen}
