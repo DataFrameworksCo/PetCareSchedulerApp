@@ -12,8 +12,9 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Bell, Clock, DollarSign, User, Building, Users, LogOut, Moon, Sun, Tag, Plus, Edit, Trash2, MapPin } from "lucide-react";
+import { Bell, Clock, DollarSign, User, Building, Users, LogOut, Moon, Sun, Tag, Plus, Edit, Trash2, MapPin, Settings as SettingsIcon } from "lucide-react";
 import BusinessHoursSettings from "@/components/business-hours-settings";
+import { QuickActionsEditor } from "@/components/quick-actions-editor";
 import type { Tag as TagType, Location } from "@shared/schema";
 
 export default function Settings() {

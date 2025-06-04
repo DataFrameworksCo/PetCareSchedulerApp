@@ -728,6 +728,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // User Quick Actions endpoints
+  app.get('/api/user/:userId/quick-actions', requireAuth, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      const quickActions = await storage.getUserQuickActions(userId);
+      res.json(quickActions);
+    } catch (error) {
+      console.error("Error fetching user quick actions:", error);
+      res.status(500).json({ message: "Failed to fetch quick actions" });
+    }
+  });
+
+  app.post('/api/user/:userId/quick-actions', requireAuth, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      const quickActionData = { ...req.body, userId };
+      const quickAction = await storage.createUserQuickAction(quickActionData);
+      res.status(201).json(quickAction);
+    } catch (error) {
+      console.error("Error creating quick action:", error);
+      res.status(500).json({ message: "Failed to create quick action" });
+    }
+  });
+
+  app.put('/api/quick-actions/:id', requireAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const quickAction = await storage.updateUserQuickAction(id, req.body);
+      if (!quickAction) {
+        return res.status(404).json({ message: "Quick action not found" });
+      }
+      res.json(quickAction);
+    } catch (error) {
+      console.error("Error updating quick action:", error);
+      res.status(500).json({ message: "Failed to update quick action" });
+    }
+  });
+
+  app.delete('/api/quick-actions/:id', requireAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteUserQuickAction(id);
+      if (!success) {
+        return res.status(404).json({ message: "Quick action not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting quick action:", error);
+      res.status(500).json({ message: "Failed to delete quick action" });
+    }
+  });
+
+  app.put('/api/user/:userId/quick-actions/reorder', requireAuth, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      const { actionIds } = req.body;
+      const success = await storage.reorderUserQuickActions(userId, actionIds);
+      if (!success) {
+        return res.status(400).json({ message: "Failed to reorder quick actions" });
+      }
+      res.json({ message: "Quick actions reordered successfully" });
+    } catch (error) {
+      console.error("Error reordering quick actions:", error);
+      res.status(500).json({ message: "Failed to reorder quick actions" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
