@@ -5,7 +5,10 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Edit, Calendar, FileText, Plus, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Edit, Calendar, FileText, Plus, X, Tag as TagIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import PetModal from "./pet-modal";
 
@@ -16,11 +19,14 @@ interface PetProfileProps {
 
 export default function PetProfile({ pet, clientId }: PetProfileProps) {
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showTagModal, setShowTagModal] = useState(false);
+  const [newTagName, setNewTagName] = useState("");
+  const [newTagColor, setNewTagColor] = useState("#3b82f6");
   const { toast } = useToast();
 
   // Fetch pet tags
   const { data: petTags = [], isLoading: petTagsLoading } = useQuery({
-    queryKey: [`/api/pets/${pet.id}/tags`],
+    queryKey: ["/api/pets", pet.id, "tags"],
   });
 
   console.log("Pet tags loading:", petTagsLoading);
@@ -40,7 +46,7 @@ export default function PetProfile({ pet, clientId }: PetProfileProps) {
     mutationFn: (tagId: number) =>
       apiRequest("POST", `/api/pets/${pet.id}/tags`, { tagId }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/pets/${pet.id}/tags`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/pets", pet.id, "tags"] });
       toast({
         title: "Success",
         description: "Tag added to pet",
@@ -52,10 +58,34 @@ export default function PetProfile({ pet, clientId }: PetProfileProps) {
     mutationFn: (tagId: number) =>
       apiRequest("DELETE", `/api/pets/${pet.id}/tags/${tagId}`, {}),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/pets/${pet.id}/tags`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/pets", pet.id, "tags"] });
       toast({
         title: "Success",
         description: "Tag removed from pet",
+      });
+    },
+  });
+
+  const createTagMutation = useMutation({
+    mutationFn: (tagData: { name: string; color: string; description?: string }) =>
+      apiRequest("POST", "/api/tags", tagData),
+    onSuccess: (newTag) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tags"] });
+      // Automatically add the new tag to the pet
+      addTagMutation.mutate((newTag as any).id);
+      setShowTagModal(false);
+      setNewTagName("");
+      setNewTagColor("#3b82f6");
+      toast({
+        title: "Success",
+        description: "Custom tag created and added to pet",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to create tag",
+        variant: "destructive",
       });
     },
   });
