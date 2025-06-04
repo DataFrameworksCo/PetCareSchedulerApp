@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Checkbox } from "@/components/ui/checkbox";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { insertAppointmentSchema, type Client, type Pet, type AppointmentWithDetails } from "@shared/schema";
@@ -24,6 +25,7 @@ const formSchema = insertAppointmentSchema.extend({
   clientId: z.coerce.number(),
   petId: z.coerce.number(),
   locationId: z.coerce.number(),
+  checkInImmediately: z.boolean().optional(),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -54,6 +56,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       status: appointment?.status || "scheduled",
       notes: appointment?.notes || "",
       price: appointment?.price || "",
+      checkInImmediately: false,
     },
   });
 
@@ -71,6 +74,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
         status: appointment.status,
         notes: appointment.notes || "",
         price: appointment.price || "",
+        checkInImmediately: false,
       });
       setSelectedClientId(appointment.clientId);
     } else if (selectedDate) {
@@ -85,6 +89,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
         status: "scheduled",
         notes: "",
         price: "",
+        checkInImmediately: false,
       });
       setSelectedClientId(null);
     }
@@ -106,10 +111,28 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
   });
 
   const createMutation = useMutation({
-    mutationFn: (data: FormData) => apiRequest("POST", "/api/appointments", data),
-    onSuccess: () => {
+    mutationFn: async (data: FormData) => {
+      // Remove checkInImmediately from the appointment data
+      const { checkInImmediately, ...appointmentData } = data;
+      
+      // Create the appointment
+      const response = await apiRequest("POST", "/api/appointments", appointmentData);
+      
+      // If checkInImmediately is true, immediately check in the appointment
+      if (checkInImmediately && response.id) {
+        await apiRequest("POST", `/api/appointments/${response.id}/check-in`, { 
+          notes: appointmentData.notes || "Walk-in appointment - checked in immediately" 
+        });
+      }
+      
+      return response;
+    },
+    onSuccess: (response, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
-      toast({ title: "Success", description: "Appointment created successfully" });
+      const message = variables.checkInImmediately 
+        ? "Appointment created and checked in successfully" 
+        : "Appointment created successfully";
+      toast({ title: "Success", description: message });
       onOpenChange(false);
       form.reset();
     },
@@ -406,6 +429,32 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
                 </FormItem>
               )}
             />
+
+            {/* Check In Immediately option for new appointments */}
+            {!appointment && (
+              <FormField
+                control={form.control}
+                name="checkInImmediately"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                    <FormControl>
+                      <Checkbox
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                    <div className="space-y-1 leading-none">
+                      <FormLabel className="text-sm font-medium">
+                        Check In Immediately
+                      </FormLabel>
+                      <p className="text-xs text-muted-foreground">
+                        Check this box if the customer is here now and ready for service (walk-in appointment)
+                      </p>
+                    </div>
+                  </FormItem>
+                )}
+              />
+            )}
 
             <div className="flex items-center justify-end space-x-3 pt-4 border-t border-slate-200">
               <Button
