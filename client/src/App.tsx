@@ -86,7 +86,7 @@ function Router() {
               <PawPrint className="text-white" size={16} />
             </div>
             <div>
-              <h1 className="text-lg sm:text-xl font-bold text-slate-800">PetCare Pro</h1>
+              <h1 className="text-lg sm:text-xl font-bold text-slate-800">Purrfectly Pampered Pets</h1>
             </div>
           </div>
 

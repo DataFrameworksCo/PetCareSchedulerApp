@@ -103,6 +103,15 @@ export default function PetProfile({ pet, clientId }: PetProfileProps) {
   };
 
   const handleRemoveTag = (tagId: number) => {
+    console.log('Removing tag with ID:', tagId);
+    if (!tagId || isNaN(tagId)) {
+      toast({
+        title: "Error",
+        description: "Invalid tag ID",
+        variant: "destructive",
+      });
+      return;
+    }
     removeTagMutation.mutate(tagId);
   };
 
