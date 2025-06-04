@@ -556,7 +556,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Pet tag routes
-  app.get("/api/pets/:id/tags", requireAuth, async (req, res) => {
+  app.get("/api/pets/:id/tags", async (req, res) => {
     try {
       console.log(`Fetching tags for pet ID: ${req.params.id}`);
       const petTags = await storage.getPetTags(parseInt(req.params.id));
@@ -568,9 +568,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/pets/:id/tags", requireAuth, async (req, res) => {
+  app.post("/api/pets/:id/tags", async (req, res) => {
     try {
+      console.log(`Adding tag ${req.body.tagId} to pet ${req.params.id}`);
       const petTag = await storage.addPetTag(parseInt(req.params.id), req.body.tagId);
+      console.log(`Added pet tag:`, petTag);
       res.status(201).json(petTag);
     } catch (error) {
       console.error("Error adding pet tag:", error);
@@ -578,9 +580,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/pets/:petId/tags/:tagId", requireAuth, async (req, res) => {
+  app.delete("/api/pets/:petId/tags/:tagId", async (req, res) => {
     try {
+      console.log(`Removing tag ${req.params.tagId} from pet ${req.params.petId}`);
       const success = await storage.removePetTag(parseInt(req.params.petId), parseInt(req.params.tagId));
+      console.log(`Remove pet tag result:`, success);
       res.status(204).send();
     } catch (error) {
       console.error("Error removing pet tag:", error);
