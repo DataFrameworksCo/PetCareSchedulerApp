@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { MoreVertical, Plus, Search, Edit, Trash2, Calendar, CheckCircle, LogIn, LogOut, Clock, DollarSign } from "lucide-react";
+import { MoreVertical, Plus, Search, Edit, Trash2, Calendar, CheckCircle, LogIn, LogOut, Clock, DollarSign, Printer } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -52,11 +52,19 @@ export default function Appointments() {
   const checkInMutation = useMutation({
     mutationFn: ({ id, notes }: { id: number; notes?: string }) => 
       apiRequest("POST", `/api/appointments/${id}/check-in`, { notes }),
-    onSuccess: () => {
+    onSuccess: (updatedAppointment) => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
       toast({ title: "Success", description: "Pet checked in successfully" });
       setCheckInModalOpen(false);
       setCheckInNotes("");
+      
+      // Auto-generate check-in receipt
+      if (selectedAppointment) {
+        const appointmentWithUpdatedStatus = { ...selectedAppointment, status: "checked-in", notes: checkInNotes };
+        setTimeout(() => {
+          handlePrintReport(appointmentWithUpdatedStatus, 'check-in');
+        }, 500);
+      }
     },
     onError: () => {
       toast({ title: "Error", description: "Failed to check in", variant: "destructive" });
@@ -117,6 +125,184 @@ export default function Appointments() {
 
   const handleStatusChange = (appointment: AppointmentWithDetails, newStatus: string) => {
     statusMutation.mutate({ id: appointment.id, status: newStatus });
+  };
+
+  const generateAppointmentReport = (appointment: AppointmentWithDetails, type: 'check-in' | 'summary') => {
+    const reportWindow = window.open('', '_blank');
+    if (!reportWindow) return;
+
+    const currentDate = new Date().toLocaleDateString();
+    const currentTime = new Date().toLocaleTimeString();
+
+    const reportContent = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>${type === 'check-in' ? 'Check-in Receipt' : 'Appointment Summary'} - ${appointment.pet.name}</title>
+          <style>
+            body { font-family: Arial, sans-serif; margin: 40px; line-height: 1.6; }
+            .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #333; padding-bottom: 20px; }
+            .company-name { font-size: 24px; font-weight: bold; margin-bottom: 5px; }
+            .report-type { font-size: 18px; color: #666; }
+            .section { margin: 20px 0; }
+            .section-title { font-size: 16px; font-weight: bold; margin-bottom: 10px; border-bottom: 1px solid #ccc; padding-bottom: 5px; }
+            .info-row { display: flex; justify-content: space-between; margin: 8px 0; }
+            .label { font-weight: bold; }
+            .value { color: #333; }
+            .status-badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+            .status-completed { background-color: #dcfce7; color: #166534; }
+            .status-checked-in { background-color: #fef3c7; color: #92400e; }
+            .status-scheduled { background-color: #dbeafe; color: #1e40af; }
+            .footer { margin-top: 40px; text-align: center; font-size: 12px; color: #666; border-top: 1px solid #ccc; padding-top: 20px; }
+            .notes-section { background-color: #f9fafb; padding: 15px; border-radius: 5px; margin: 15px 0; }
+            @media print { 
+              body { margin: 20px; } 
+              .no-print { display: none; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="company-name">Pet Care Management System</div>
+            <div class="report-type">${type === 'check-in' ? 'Check-in Receipt' : 'Appointment Summary Report'}</div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">Appointment Information</div>
+            <div class="info-row">
+              <span class="label">Appointment Date:</span>
+              <span class="value">${formatDate(appointment.date)}</span>
+            </div>
+            <div class="info-row">
+              <span class="label">Time:</span>
+              <span class="value">${formatTime(appointment.time)}</span>
+            </div>
+            <div class="info-row">
+              <span class="label">Service Type:</span>
+              <span class="value">${appointment.type === 'grooming' ? 'Grooming' : 'Boarding'}</span>
+            </div>
+            <div class="info-row">
+              <span class="label">Duration:</span>
+              <span class="value">${appointment.duration}</span>
+            </div>
+            <div class="info-row">
+              <span class="label">Location:</span>
+              <span class="value">${appointment.location.name}</span>
+            </div>
+            <div class="info-row">
+              <span class="label">Status:</span>
+              <span class="value">
+                <span class="status-badge status-${appointment.status.replace(' ', '-')}">${appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1)}</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">Client Information</div>
+            <div class="info-row">
+              <span class="label">Owner Name:</span>
+              <span class="value">${appointment.client.name}</span>
+            </div>
+            <div class="info-row">
+              <span class="label">Phone:</span>
+              <span class="value">${appointment.client.phone}</span>
+            </div>
+            ${appointment.client.email ? `
+            <div class="info-row">
+              <span class="label">Email:</span>
+              <span class="value">${appointment.client.email}</span>
+            </div>
+            ` : ''}
+          </div>
+
+          <div class="section">
+            <div class="section-title">Pet Information</div>
+            <div class="info-row">
+              <span class="label">Pet Name:</span>
+              <span class="value">${appointment.pet.name}</span>
+            </div>
+            <div class="info-row">
+              <span class="label">Breed:</span>
+              <span class="value">${appointment.pet.breed}</span>
+            </div>
+            <div class="info-row">
+              <span class="label">Age:</span>
+              <span class="value">${appointment.pet.age} years</span>
+            </div>
+            <div class="info-row">
+              <span class="label">Weight:</span>
+              <span class="value">${appointment.pet.weight} lbs</span>
+            </div>
+          </div>
+
+          ${type === 'summary' && appointment.status === 'completed' ? `
+          <div class="section">
+            <div class="section-title">Service & Payment Information</div>
+            ${appointment.totalAmount ? `
+            <div class="info-row">
+              <span class="label">Total Amount:</span>
+              <span class="value">$${appointment.totalAmount}</span>
+            </div>
+            ` : ''}
+            ${appointment.paymentMethod ? `
+            <div class="info-row">
+              <span class="label">Payment Method:</span>
+              <span class="value">${appointment.paymentMethod}</span>
+            </div>
+            ` : ''}
+            ${appointment.paymentStatus ? `
+            <div class="info-row">
+              <span class="label">Payment Status:</span>
+              <span class="value">
+                <span class="status-badge status-${appointment.paymentStatus}">${appointment.paymentStatus.charAt(0).toUpperCase() + appointment.paymentStatus.slice(1)}</span>
+              </span>
+            </div>
+            ` : ''}
+            ${appointment.checkedInAt ? `
+            <div class="info-row">
+              <span class="label">Checked In:</span>
+              <span class="value">${new Date(appointment.checkedInAt).toLocaleString()}</span>
+            </div>
+            ` : ''}
+            ${appointment.checkedOutAt ? `
+            <div class="info-row">
+              <span class="label">Checked Out:</span>
+              <span class="value">${new Date(appointment.checkedOutAt).toLocaleString()}</span>
+            </div>
+            ` : ''}
+          </div>
+          ` : ''}
+
+          ${appointment.notes || appointment.serviceNotes ? `
+          <div class="section">
+            <div class="section-title">Notes</div>
+            <div class="notes-section">
+              ${appointment.notes ? `<p><strong>Check-in Notes:</strong> ${appointment.notes}</p>` : ''}
+              ${appointment.serviceNotes ? `<p><strong>Service Notes:</strong> ${appointment.serviceNotes}</p>` : ''}
+            </div>
+          </div>
+          ` : ''}
+
+          <div class="footer">
+            <p>Report generated on ${currentDate} at ${currentTime}</p>
+            <p>Thank you for choosing our pet care services!</p>
+          </div>
+
+          <script>
+            window.onload = function() {
+              window.print();
+            }
+          </script>
+        </body>
+      </html>
+    `;
+
+    reportWindow.document.write(reportContent);
+    reportWindow.document.close();
+  };
+
+  const handlePrintReport = (appointment: AppointmentWithDetails, type: 'check-in' | 'summary') => {
+    generateAppointmentReport(appointment, type);
   };
 
   const getStatusBadge = (status: string) => {
@@ -452,6 +638,10 @@ export default function Appointments() {
                                 <Edit size={14} className="mr-2" />
                                 Edit
                               </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handlePrintReport(appointment, 'check-in')}>
+                                <Printer size={14} className="mr-2" />
+                                Print Receipt
+                              </DropdownMenuItem>
                               <DropdownMenuItem 
                                 onClick={() => handleDeleteAppointment(appointment)}
                                 className="text-red-600"
@@ -553,6 +743,10 @@ export default function Appointments() {
                             <DropdownMenuItem onClick={() => handleEditAppointment(appointment)}>
                               <Edit size={14} className="mr-2" />
                               View Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handlePrintReport(appointment, 'summary')}>
+                              <Printer size={14} className="mr-2" />
+                              Print Report
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
