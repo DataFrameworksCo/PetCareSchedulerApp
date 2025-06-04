@@ -171,29 +171,35 @@ export default function PetProfile({ pet, clientId }: PetProfileProps) {
           <div>
             <div className="flex items-center justify-between mb-2">
               <p className="text-sm font-medium text-muted-foreground">Tags</p>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowTagModal(true)}
+                className="h-6 px-2 text-xs"
+              >
+                <TagIcon className="h-3 w-3 mr-1" />
+                Create Tag
+              </Button>
             </div>
+            
+            {/* Current Pet Tags */}
             <div className="flex flex-wrap gap-2 mb-2">
-              {petTags.map((petTag: any) => {
-                console.log("Pet tag data:", petTag); // Debug log
-                return (
+              {petTags.map((petTag: any) => (
                 <Badge
                   key={petTag.id}
                   variant="secondary"
                   style={getTagColor(petTag.tag?.color || "#6b7280")}
                   className="flex items-center gap-1"
                 >
-                  {petTag.tag?.name}
+                  {petTag.tag?.name || 'Unknown Tag'}
                   <button
-                    onClick={() => {
-                      console.log("Removing tag with ID:", petTag.tag?.id);
-                      removeTagMutation.mutate(petTag.tag?.id);
-                    }}
+                    onClick={() => removeTagMutation.mutate(petTag.tag?.id)}
                     className="ml-1 hover:bg-black/10 rounded-full p-0.5"
                   >
                     <X className="h-3 w-3" />
                   </button>
                 </Badge>
-              )})}
+              ))}
             </div>
             {availableTags.length > 0 && (
               <div className="flex flex-wrap gap-1">
@@ -241,6 +247,62 @@ export default function PetProfile({ pet, clientId }: PetProfileProps) {
         pet={pet}
         clientId={clientId}
       />
+
+      {/* Custom Tag Creation Modal */}
+      <Dialog open={showTagModal} onOpenChange={setShowTagModal}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Create Custom Tag</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium">Tag Name</label>
+              <Input
+                placeholder="Enter tag name..."
+                value={newTagName}
+                onChange={(e) => setNewTagName(e.target.value)}
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Tag Color</label>
+              <div className="flex items-center gap-2 mt-1">
+                <Input
+                  type="color"
+                  value={newTagColor}
+                  onChange={(e) => setNewTagColor(e.target.value)}
+                  className="w-16 h-10 p-1 border rounded"
+                />
+                <div 
+                  className="flex-1 h-10 rounded border flex items-center px-3 text-sm"
+                  style={{ backgroundColor: newTagColor, color: getContrastColor(newTagColor) }}
+                >
+                  {newTagName || "Tag Preview"}
+                </div>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowTagModal(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => {
+                if (newTagName.trim()) {
+                  createTagMutation.mutate({
+                    name: newTagName.trim(),
+                    color: newTagColor,
+                    description: `Custom tag for ${pet.name}`
+                  });
+                }
+              }}
+              disabled={!newTagName.trim() || createTagMutation.isPending}
+            >
+              {createTagMutation.isPending ? "Creating..." : "Create & Add Tag"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
