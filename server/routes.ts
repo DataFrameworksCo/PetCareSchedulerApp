@@ -556,11 +556,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Pet tag routes
-  app.get("/api/pets/:id/tags", async (req, res) => {
+  app.get("/api/pets/:id/tags", requireAuth, async (req, res) => {
     try {
-      if (!(req as any).user?.id) {
-        return res.status(401).json({ message: "Authentication required" });
-      }
       console.log(`Fetching tags for pet ID: ${req.params.id}`);
       const petTags = await storage.getPetTags(parseInt(req.params.id));
       console.log(`Found ${petTags.length} tags for pet:`, petTags);
@@ -571,11 +568,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/pets/:id/tags", async (req, res) => {
+  app.post("/api/pets/:id/tags", requireAuth, async (req, res) => {
     try {
-      if (!(req as any).user?.id) {
-        return res.status(401).json({ message: "Authentication required" });
-      }
       const petTag = await storage.addPetTag(parseInt(req.params.id), req.body.tagId);
       res.status(201).json(petTag);
     } catch (error) {
@@ -584,11 +578,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/pets/:petId/tags/:tagId", async (req, res) => {
+  app.delete("/api/pets/:petId/tags/:tagId", requireAuth, async (req, res) => {
     try {
-      if (!(req as any).user?.id) {
-        return res.status(401).json({ message: "Authentication required" });
-      }
       const success = await storage.removePetTag(parseInt(req.params.petId), parseInt(req.params.tagId));
       res.status(204).send();
     } catch (error) {

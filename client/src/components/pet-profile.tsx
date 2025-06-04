@@ -1,16 +1,16 @@
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { Pet, Tag, PetTag } from "@shared/schema";
-import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Edit, Calendar, FileText, Plus, X, Tag as TagIcon } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { X, Plus, Calendar, MapPin, Clock, DollarSign, Package } from "lucide-react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import PetModal from "./pet-modal";
+import type { Pet, Tag, PetTag } from "@shared/schema";
 
 interface PetProfileProps {
   pet: Pet;
@@ -18,22 +18,18 @@ interface PetProfileProps {
 }
 
 export default function PetProfile({ pet, clientId }: PetProfileProps) {
-  const [showEditModal, setShowEditModal] = useState(false);
-  const [showTagModal, setShowTagModal] = useState(false);
+  const [showCreateTagModal, setShowCreateTagModal] = useState(false);
   const [newTagName, setNewTagName] = useState("");
   const [newTagColor, setNewTagColor] = useState("#3b82f6");
   const { toast } = useToast();
 
-  // Fetch pet tags
-  const { data: petTags = [], isLoading: petTagsLoading } = useQuery({
-    queryKey: ["/api/pets", pet.id, "tags"],
+  // Fetch pet tags with proper typing
+  const { data: petTags = [] } = useQuery<(PetTag & { tag: Tag })[]>({
+    queryKey: [`/api/pets/${pet.id}/tags`],
   });
 
-  console.log("Pet tags loading:", petTagsLoading);
-  console.log("Pet tags data:", petTags);
-
-  // Fetch all available tags
-  const { data: allTags = [] } = useQuery({
+  // Fetch all available tags with proper typing
+  const { data: allTags = [] } = useQuery<Tag[]>({
     queryKey: ["/api/tags"],
   });
 
@@ -46,22 +42,36 @@ export default function PetProfile({ pet, clientId }: PetProfileProps) {
     mutationFn: (tagId: number) =>
       apiRequest("POST", `/api/pets/${pet.id}/tags`, { tagId }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/pets", pet.id, "tags"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/pets/${pet.id}/tags`] });
       toast({
         title: "Success",
         description: "Tag added to pet",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to add tag to pet",
+        variant: "destructive",
       });
     },
   });
 
   const removeTagMutation = useMutation({
     mutationFn: (tagId: number) =>
-      apiRequest("DELETE", `/api/pets/${pet.id}/tags/${tagId}`, {}),
+      apiRequest("DELETE", `/api/pets/${pet.id}/tags/${tagId}`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/pets", pet.id, "tags"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/pets/${pet.id}/tags`] });
       toast({
         title: "Success",
         description: "Tag removed from pet",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to remove tag from pet",
+        variant: "destructive",
       });
     },
   });
@@ -69,16 +79,14 @@ export default function PetProfile({ pet, clientId }: PetProfileProps) {
   const createTagMutation = useMutation({
     mutationFn: (tagData: { name: string; color: string; description?: string }) =>
       apiRequest("POST", "/api/tags", tagData),
-    onSuccess: (newTag) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/tags"] });
-      // Automatically add the new tag to the pet
-      addTagMutation.mutate((newTag as any).id);
-      setShowTagModal(false);
+      setShowCreateTagModal(false);
       setNewTagName("");
       setNewTagColor("#3b82f6");
       toast({
         title: "Success",
-        description: "Custom tag created and added to pet",
+        description: "Tag created successfully",
       });
     },
     onError: () => {
@@ -89,6 +97,24 @@ export default function PetProfile({ pet, clientId }: PetProfileProps) {
       });
     },
   });
+
+  const handleAddTag = (tagId: number) => {
+    addTagMutation.mutate(tagId);
+  };
+
+  const handleRemoveTag = (tagId: number) => {
+    removeTagMutation.mutate(tagId);
+  };
+
+  const handleCreateTag = () => {
+    if (!newTagName.trim()) return;
+    
+    createTagMutation.mutate({
+      name: newTagName.trim(),
+      color: newTagColor,
+      description: `Custom tag for ${pet.name}`,
+    });
+  };
 
   const getTagColor = (color: string) => {
     return { backgroundColor: color, color: getContrastColor(color) };
@@ -102,8 +128,9 @@ export default function PetProfile({ pet, clientId }: PetProfileProps) {
     return brightness > 128 ? "#000000" : "#FFFFFF";
   };
 
+  // Filter out tags that are already added to this pet
   const availableTags = allTags.filter(
-    (tag: Tag) => !petTags.some((pt: any) => pt.tag?.id === tag.id)
+    (tag: Tag) => !petTags.some((pt) => pt.tag?.id === tag.id)
   );
 
   return (
@@ -117,192 +144,223 @@ export default function PetProfile({ pet, clientId }: PetProfileProps) {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setShowEditModal(true)}
+              onClick={() => window.history.back()}
             >
-              <Edit className="h-4 w-4 mr-2" />
-              Edit
+              Back to Client
             </Button>
           </div>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-6">
           {/* Basic Info */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <p className="text-sm font-medium text-muted-foreground">Age</p>
-              <p className="text-sm">{pet.age || "Not specified"}</p>
+              <Label className="text-sm font-medium text-muted-foreground">
+                Breed
+              </Label>
+              <p className="text-sm">{pet.breed}</p>
             </div>
-            <div>
-              <p className="text-sm font-medium text-muted-foreground">Weight</p>
-              <p className="text-sm">{pet.weight || "Not specified"}</p>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-muted-foreground">Color</p>
-              <p className="text-sm">{pet.color || "Not specified"}</p>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-muted-foreground">Gender</p>
-              <p className="text-sm">{pet.gender || "Not specified"}</p>
-            </div>
+            {pet.age && (
+              <div>
+                <Label className="text-sm font-medium text-muted-foreground">
+                  Age
+                </Label>
+                <p className="text-sm">{pet.age} years</p>
+              </div>
+            )}
+            {pet.weight && (
+              <div>
+                <Label className="text-sm font-medium text-muted-foreground">
+                  Weight
+                </Label>
+                <p className="text-sm">{pet.weight}</p>
+              </div>
+            )}
           </div>
 
-          {/* Medical Info */}
-          {pet.medicalNotes && (
+          {/* Special Notes */}
+          {pet.specialNotes && (
             <div>
-              <p className="text-sm font-medium text-muted-foreground mb-1">
-                Medical Notes
-              </p>
-              <p className="text-sm bg-muted p-2 rounded">{pet.medicalNotes}</p>
-            </div>
-          )}
-
-          {/* Special Instructions */}
-          {pet.specialInstructions && (
-            <div>
-              <p className="text-sm font-medium text-muted-foreground mb-1">
-                Special Instructions
-              </p>
-              <p className="text-sm bg-muted p-2 rounded">
-                {pet.specialInstructions}
+              <Label className="text-sm font-medium text-muted-foreground">
+                Special Notes
+              </Label>
+              <p className="text-sm bg-muted p-3 rounded-md">
+                {pet.specialNotes}
               </p>
             </div>
           )}
 
-          {/* Tags */}
+          {/* Tags Section */}
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-sm font-medium text-muted-foreground">Tags</p>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setShowTagModal(true)}
-                className="h-6 px-2 text-xs"
-              >
-                <TagIcon className="h-3 w-3 mr-1" />
-                Create Tag
-              </Button>
+            <div className="flex items-center justify-between mb-3">
+              <Label className="text-sm font-medium text-muted-foreground">
+                Tags
+              </Label>
+              <div className="flex gap-2">
+                <Dialog open={showCreateTagModal} onOpenChange={setShowCreateTagModal}>
+                  <DialogTrigger asChild>
+                    <Button variant="outline" size="sm">
+                      <Plus className="h-4 w-4 mr-1" />
+                      Create Tag
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Create New Tag</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <div>
+                        <Label htmlFor="tagName">Tag Name</Label>
+                        <Input
+                          id="tagName"
+                          value={newTagName}
+                          onChange={(e) => setNewTagName(e.target.value)}
+                          placeholder="Enter tag name"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="tagColor">Color</Label>
+                        <div className="flex gap-2 items-center">
+                          <Input
+                            id="tagColor"
+                            type="color"
+                            value={newTagColor}
+                            onChange={(e) => setNewTagColor(e.target.value)}
+                            className="w-16 h-10"
+                          />
+                          <span className="text-sm text-muted-foreground">
+                            {newTagColor}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="outline"
+                          onClick={() => setShowCreateTagModal(false)}
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          onClick={handleCreateTag}
+                          disabled={!newTagName.trim() || createTagMutation.isPending}
+                        >
+                          {createTagMutation.isPending ? "Creating..." : "Create Tag"}
+                        </Button>
+                      </div>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </div>
             </div>
-            
+
             {/* Current Pet Tags */}
-            <div className="flex flex-wrap gap-2 mb-2">
-              {petTags.map((petTag: any) => (
+            <div className="flex flex-wrap gap-2 mb-3">
+              {petTags.map((petTag) => (
                 <Badge
                   key={petTag.id}
-                  variant="secondary"
-                  style={getTagColor(petTag.tag?.color || "#6b7280")}
-                  className="flex items-center gap-1"
+                  style={getTagColor(petTag.tag.color)}
+                  className="px-3 py-1 text-xs font-medium flex items-center gap-1"
                 >
-                  {petTag.tag?.name || 'Unknown Tag'}
+                  {petTag.tag.name}
                   <button
-                    onClick={() => removeTagMutation.mutate(petTag.tagId || petTag.tag?.id)}
+                    onClick={() => handleRemoveTag(petTag.tag.id)}
                     className="ml-1 hover:bg-black/10 rounded-full p-0.5"
+                    disabled={removeTagMutation.isPending}
                   >
                     <X className="h-3 w-3" />
                   </button>
                 </Badge>
               ))}
             </div>
+
+            {/* Available Tags to Add */}
             {availableTags.length > 0 && (
-              <div className="flex flex-wrap gap-1">
-                {availableTags.slice(0, 3).map((tag: Tag) => (
-                  <Button
-                    key={tag.id}
-                    variant="outline"
-                    size="sm"
-                    onClick={() => addTagMutation.mutate(tag.id)}
-                    className="h-6 px-2 text-xs"
-                  >
-                    <Plus className="h-3 w-3 mr-1" />
-                    {tag.name}
-                  </Button>
-                ))}
+              <div>
+                <Label className="text-xs text-muted-foreground mb-2 block">
+                  Available Tags (click to add):
+                </Label>
+                <div className="flex flex-wrap gap-2">
+                  {availableTags.slice(0, 5).map((tag) => (
+                    <Badge
+                      key={tag.id}
+                      style={getTagColor(tag.color)}
+                      className="px-3 py-1 text-xs font-medium cursor-pointer hover:opacity-80 transition-opacity"
+                      onClick={() => handleAddTag(tag.id)}
+                    >
+                      <Plus className="h-3 w-3 mr-1" />
+                      {tag.name}
+                    </Badge>
+                  ))}
+                  {availableTags.length > 5 && (
+                    <Badge variant="secondary" className="px-3 py-1 text-xs">
+                      +{availableTags.length - 5} more
+                    </Badge>
+                  )}
+                </div>
               </div>
             )}
           </div>
 
-          {/* Quick Stats */}
-          <div className="grid grid-cols-2 gap-4 pt-4 border-t">
-            <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-muted-foreground" />
-              <div>
-                <p className="text-xs text-muted-foreground">Appointments</p>
-                <p className="text-sm font-medium">{appointments.length}</p>
+          {/* Recent Appointments */}
+          <div>
+            <Label className="text-sm font-medium text-muted-foreground mb-3 block">
+              Recent Appointments
+            </Label>
+            {Array.isArray(appointments) && appointments.length > 0 ? (
+              <div className="space-y-2">
+                {appointments
+                  .filter((apt: any) => apt.petId === pet.id)
+                  .slice(0, 3)
+                  .map((appointment: any) => (
+                    <div
+                      key={appointment.id}
+                      className="flex items-center justify-between p-3 border rounded-lg bg-muted/30"
+                    >
+                      <div className="flex items-center gap-3">
+                        <Calendar className="h-4 w-4 text-muted-foreground" />
+                        <div>
+                          <p className="text-sm font-medium">
+                            {new Date(appointment.date).toLocaleDateString()}
+                          </p>
+                          <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                            <span className="flex items-center gap-1">
+                              <Clock className="h-3 w-3" />
+                              {appointment.time}
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <Package className="h-3 w-3" />
+                              {appointment.service}
+                            </span>
+                            {appointment.totalAmount && (
+                              <span className="flex items-center gap-1">
+                                <DollarSign className="h-3 w-3" />
+                                ${appointment.totalAmount}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <Badge
+                        variant={
+                          appointment.status === "completed"
+                            ? "default"
+                            : appointment.status === "checked-in"
+                            ? "secondary"
+                            : "outline"
+                        }
+                      >
+                        {appointment.status}
+                      </Badge>
+                    </div>
+                  ))}
               </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <FileText className="h-4 w-4 text-muted-foreground" />
-              <div>
-                <p className="text-xs text-muted-foreground">Last Visit</p>
-                <p className="text-sm font-medium">
-                  {appointments.length > 0 ? "Recent" : "None"}
-                </p>
-              </div>
-            </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No appointments found for this pet.
+              </p>
+            )}
           </div>
         </CardContent>
       </Card>
-
-      <PetModal
-        open={showEditModal}
-        onOpenChange={setShowEditModal}
-        pet={pet}
-        clientId={clientId}
-      />
-
-      {/* Custom Tag Creation Modal */}
-      <Dialog open={showTagModal} onOpenChange={setShowTagModal}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Create Custom Tag</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <label className="text-sm font-medium">Tag Name</label>
-              <Input
-                placeholder="Enter tag name..."
-                value={newTagName}
-                onChange={(e) => setNewTagName(e.target.value)}
-                className="mt-1"
-              />
-            </div>
-            <div>
-              <label className="text-sm font-medium">Tag Color</label>
-              <div className="flex items-center gap-2 mt-1">
-                <Input
-                  type="color"
-                  value={newTagColor}
-                  onChange={(e) => setNewTagColor(e.target.value)}
-                  className="w-16 h-10 p-1 border rounded"
-                />
-                <div 
-                  className="flex-1 h-10 rounded border flex items-center px-3 text-sm"
-                  style={{ backgroundColor: newTagColor, color: getContrastColor(newTagColor) }}
-                >
-                  {newTagName || "Tag Preview"}
-                </div>
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowTagModal(false)}>
-              Cancel
-            </Button>
-            <Button 
-              onClick={() => {
-                if (newTagName.trim()) {
-                  createTagMutation.mutate({
-                    name: newTagName.trim(),
-                    color: newTagColor,
-                    description: `Custom tag for ${pet.name}`
-                  });
-                }
-              }}
-              disabled={!newTagName.trim() || createTagMutation.isPending}
-            >
-              {createTagMutation.isPending ? "Creating..." : "Create & Add Tag"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
