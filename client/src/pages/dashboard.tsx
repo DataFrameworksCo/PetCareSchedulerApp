@@ -229,33 +229,7 @@ export default function Dashboard() {
           );
 
         case "quick-actions":
-          return (
-            <div className="space-y-3">
-              <Button
-                variant="outline"
-                className="w-full flex items-center space-x-3 justify-start"
-                onClick={() => setClientModalOpen(true)}
-              >
-                <UserPlus size={16} className="text-primary" />
-                <span>Add New Client</span>
-              </Button>
-              <Button
-                variant="outline"
-                className="w-full flex items-center space-x-3 justify-start"
-                onClick={handleNewAppointment}
-              >
-                <CalendarPlus size={16} className="text-green-600" />
-                <span>Schedule Appointment</span>
-              </Button>
-              <Button
-                variant="outline"
-                className="w-full flex items-center space-x-3 justify-start"
-              >
-                <Home size={16} className="text-yellow-600" />
-                <span>Boarding Check-out</span>
-              </Button>
-            </div>
-          );
+          return user ? <DashboardQuickActions userId={user.id} /> : null;
 
         case "calendar":
           return <MiniCalendar appointmentDates={appointmentDates} />;
