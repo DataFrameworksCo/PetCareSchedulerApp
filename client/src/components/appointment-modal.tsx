@@ -116,10 +116,10 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       const { checkInImmediately, ...appointmentData } = data;
       
       // Create the appointment
-      const response = await apiRequest("POST", "/api/appointments", appointmentData);
+      const response: any = await apiRequest("POST", "/api/appointments", appointmentData);
       
       // If checkInImmediately is true, immediately check in the appointment
-      if (checkInImmediately && response.id) {
+      if (checkInImmediately && response?.id) {
         await apiRequest("POST", `/api/appointments/${response.id}/check-in`, { 
           notes: appointmentData.notes || "Walk-in appointment - checked in immediately" 
         });
