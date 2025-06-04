@@ -8,6 +8,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { MoreVertical, Plus, Search, Edit, Trash2, Calendar, CheckCircle, LogIn, LogOut, Clock, DollarSign } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import AppointmentModal from "@/components/appointment-modal";
 import { formatDate, formatTime, getTodayDate } from "@/lib/utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -20,6 +23,15 @@ export default function Appointments() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<string>("all");
+  const [checkInModalOpen, setCheckInModalOpen] = useState(false);
+  const [checkOutModalOpen, setCheckOutModalOpen] = useState(false);
+  const [checkInNotes, setCheckInNotes] = useState("");
+  const [checkOutData, setCheckOutData] = useState({
+    serviceNotes: "",
+    totalAmount: "",
+    paymentMethod: "",
+    paymentStatus: "pending"
+  });
   const { toast } = useToast();
 
   const { data: appointments = [], isLoading } = useQuery<AppointmentWithDetails[]>({
@@ -37,6 +49,51 @@ export default function Appointments() {
     },
   });
 
+  const checkInMutation = useMutation({
+    mutationFn: ({ id, notes }: { id: number; notes?: string }) => 
+      apiRequest("POST", `/api/appointments/${id}/check-in`, { notes }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      toast({ title: "Success", description: "Pet checked in successfully" });
+      setCheckInModalOpen(false);
+      setCheckInNotes("");
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to check in", variant: "destructive" });
+    },
+  });
+
+  const checkOutMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: typeof checkOutData }) => 
+      apiRequest("POST", `/api/appointments/${id}/check-out`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      toast({ title: "Success", description: "Pet checked out successfully" });
+      setCheckOutModalOpen(false);
+      setCheckOutData({
+        serviceNotes: "",
+        totalAmount: "",
+        paymentMethod: "",
+        paymentStatus: "pending"
+      });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to check out", variant: "destructive" });
+    },
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: number; status: string }) => 
+      apiRequest("PUT", `/api/appointments/${id}/status`, { status }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      toast({ title: "Success", description: "Status updated successfully" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to update status", variant: "destructive" });
+    },
+  });
+
   const handleEditAppointment = (appointment: AppointmentWithDetails) => {
     setSelectedAppointment(appointment);
     setAppointmentModalOpen(true);
@@ -46,6 +103,38 @@ export default function Appointments() {
     if (confirm(`Are you sure you want to delete the appointment for ${appointment.client.name}?`)) {
       deleteMutation.mutate(appointment.id);
     }
+  };
+
+  const handleCheckIn = (appointment: AppointmentWithDetails) => {
+    setSelectedAppointment(appointment);
+    setCheckInModalOpen(true);
+  };
+
+  const handleCheckOut = (appointment: AppointmentWithDetails) => {
+    setSelectedAppointment(appointment);
+    setCheckOutModalOpen(true);
+  };
+
+  const handleStatusChange = (appointment: AppointmentWithDetails, newStatus: string) => {
+    statusMutation.mutate({ id: appointment.id, status: newStatus });
+  };
+
+  const getStatusBadge = (status: string) => {
+    const statusConfig = {
+      "scheduled": { variant: "secondary", color: "bg-blue-100 text-blue-800" },
+      "checked-in": { variant: "default", color: "bg-yellow-100 text-yellow-800" },
+      "in-progress": { variant: "default", color: "bg-orange-100 text-orange-800" },
+      "completed": { variant: "default", color: "bg-green-100 text-green-800" },
+      "cancelled": { variant: "destructive", color: "bg-red-100 text-red-800" },
+      "no-show": { variant: "destructive", color: "bg-gray-100 text-gray-800" }
+    };
+    
+    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.scheduled;
+    return (
+      <Badge className={config.color}>
+        {status.charAt(0).toUpperCase() + status.slice(1)}
+      </Badge>
+    );
   };
 
   const handleNewAppointment = () => {
@@ -276,38 +365,75 @@ export default function Appointments() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge className={getTypeColor(appointment.type)}>
+                        <Badge className={appointment.type === "grooming" ? "bg-blue-100 text-blue-800" : "bg-purple-100 text-purple-800"}>
                           {appointment.type === "grooming" ? "Grooming" : "Boarding"}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-sm">{appointment.duration}</TableCell>
                       <TableCell>
-                        <Badge variant="secondary" className={getStatusColor(appointment.status)}>
-                          {appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1)}
-                        </Badge>
+                        {getStatusBadge(appointment.status)}
                       </TableCell>
                       <TableCell className="font-medium">{appointment.price || "—"}</TableCell>
                       <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                              <MoreVertical size={16} />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => handleEditAppointment(appointment)}>
-                              <Edit size={14} className="mr-2" />
-                              Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem 
-                              onClick={() => handleDeleteAppointment(appointment)}
-                              className="text-red-600"
+                        <div className="flex items-center space-x-2">
+                          {/* Status-based action buttons */}
+                          {appointment.status === "scheduled" && (
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              onClick={() => handleCheckIn(appointment)}
+                              className="text-green-700 border-green-200 hover:bg-green-50"
                             >
-                              <Trash2 size={14} className="mr-2" />
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                              <LogIn size={14} className="mr-1" />
+                              Check In
+                            </Button>
+                          )}
+                          
+                          {(appointment.status === "checked-in" || appointment.status === "in-progress") && (
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              onClick={() => handleCheckOut(appointment)}
+                              className="text-blue-700 border-blue-200 hover:bg-blue-50"
+                            >
+                              <LogOut size={14} className="mr-1" />
+                              Check Out
+                            </Button>
+                          )}
+                          
+                          {appointment.status === "checked-in" && (
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              onClick={() => handleStatusChange(appointment, "in-progress")}
+                              className="text-orange-700 border-orange-200 hover:bg-orange-50"
+                            >
+                              <Clock size={14} className="mr-1" />
+                              Start Service
+                            </Button>
+                          )}
+
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                                <MoreVertical size={16} />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => handleEditAppointment(appointment)}>
+                                <Edit size={14} className="mr-2" />
+                                Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuItem 
+                                onClick={() => handleDeleteAppointment(appointment)}
+                                className="text-red-600"
+                              >
+                                <Trash2 size={14} className="mr-2" />
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -323,6 +449,135 @@ export default function Appointments() {
         onOpenChange={handleCloseModal}
         appointment={selectedAppointment}
       />
+
+      {/* Check-in Modal */}
+      <Dialog open={checkInModalOpen} onOpenChange={setCheckInModalOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Check In Pet</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            {selectedAppointment && (
+              <div className="bg-slate-50 p-4 rounded-lg">
+                <h4 className="font-medium text-slate-900">{selectedAppointment.pet.name}</h4>
+                <p className="text-sm text-slate-600">Owner: {selectedAppointment.client.name}</p>
+                <p className="text-sm text-slate-600">Service: {selectedAppointment.type}</p>
+                <p className="text-sm text-slate-600">Time: {formatTime(selectedAppointment.time)}</p>
+              </div>
+            )}
+            <div>
+              <Label htmlFor="check-in-notes">Notes (Optional)</Label>
+              <Textarea
+                id="check-in-notes"
+                placeholder="Any special instructions or observations..."
+                value={checkInNotes}
+                onChange={(e) => setCheckInNotes(e.target.value)}
+                className="mt-1"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCheckInModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => selectedAppointment && checkInMutation.mutate({ 
+                id: selectedAppointment.id, 
+                notes: checkInNotes 
+              })}
+              disabled={checkInMutation.isPending}
+            >
+              {checkInMutation.isPending ? "Checking In..." : "Check In"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Check-out Modal */}
+      <Dialog open={checkOutModalOpen} onOpenChange={setCheckOutModalOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Check Out Pet</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            {selectedAppointment && (
+              <div className="bg-slate-50 p-4 rounded-lg">
+                <h4 className="font-medium text-slate-900">{selectedAppointment.pet.name}</h4>
+                <p className="text-sm text-slate-600">Owner: {selectedAppointment.client.name}</p>
+                <p className="text-sm text-slate-600">Service: {selectedAppointment.type}</p>
+              </div>
+            )}
+            
+            <div>
+              <Label htmlFor="service-notes">Service Notes</Label>
+              <Textarea
+                id="service-notes"
+                placeholder="Describe the services provided, pet's behavior, etc..."
+                value={checkOutData.serviceNotes}
+                onChange={(e) => setCheckOutData(prev => ({ ...prev, serviceNotes: e.target.value }))}
+                className="mt-1"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="total-amount">Total Amount</Label>
+                <Input
+                  id="total-amount"
+                  type="number"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={checkOutData.totalAmount}
+                  onChange={(e) => setCheckOutData(prev => ({ ...prev, totalAmount: e.target.value }))}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="payment-method">Payment Method</Label>
+                <Select value={checkOutData.paymentMethod} onValueChange={(value) => setCheckOutData(prev => ({ ...prev, paymentMethod: value }))}>
+                  <SelectTrigger className="mt-1">
+                    <SelectValue placeholder="Select method" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="cash">Cash</SelectItem>
+                    <SelectItem value="card">Credit/Debit Card</SelectItem>
+                    <SelectItem value="check">Check</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="payment-status">Payment Status</Label>
+              <Select value={checkOutData.paymentStatus} onValueChange={(value) => setCheckOutData(prev => ({ ...prev, paymentStatus: value }))}>
+                <SelectTrigger className="mt-1">
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="paid">Paid</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="partial">Partial Payment</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCheckOutModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => selectedAppointment && checkOutMutation.mutate({ 
+                id: selectedAppointment.id, 
+                data: checkOutData 
+              })}
+              disabled={checkOutMutation.isPending}
+            >
+              {checkOutMutation.isPending ? "Checking Out..." : "Check Out"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
