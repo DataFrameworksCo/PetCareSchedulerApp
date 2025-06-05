@@ -29,6 +29,7 @@ import MobileTouchInterface from "@/components/mobile-touch-interface";
 import { DashboardQuickActions } from "@/components/dashboard-quick-actions";
 import { useSwipeNavigation } from "@/hooks/useSwipeNavigation";
 import { useDashboardLayout } from "@/hooks/useDashboardLayout";
+import { useAuth } from "@/hooks/useAuth";
 import { queryClient } from "@/lib/queryClient";
 import { getTodayDate, formatDate } from "@/lib/utils";
 import { AppointmentWithDetails, Client } from "@shared/schema";
@@ -39,6 +40,8 @@ export default function Dashboard() {
   const [selectedAppointment, setSelectedAppointment] = useState<AppointmentWithDetails | undefined>();
   const [appointmentFilter, setAppointmentFilter] = useState<"all" | "grooming" | "boarding">("all");
   const [customizationPanelOpen, setCustomizationPanelOpen] = useState(false);
+
+  const { user } = useAuth();
 
   const {
     widgets,
