@@ -1202,17 +1202,16 @@ export class DatabaseStorage implements IStorage {
         .reduce((sum, a) => sum + parseFloat(a.totalAmount || '0'), 0);
 
       // Get new clients created on this date
-      const dateStart = new Date(date);
-      const dateEnd = new Date(date);
-      dateEnd.setDate(dateEnd.getDate() + 1);
+      const dateStart = `${date}T00:00:00.000Z`;
+      const dateEnd = `${date}T23:59:59.999Z`;
       
       const newClientsToday = await db
         .select()
         .from(clients)
         .where(
           and(
-            gte(clients.createdAt, dateStart),
-            lte(clients.createdAt, dateEnd)
+            gte(clients.createdAt, new Date(dateStart)),
+            lte(clients.createdAt, new Date(dateEnd))
           )
         );
 
@@ -1290,17 +1289,16 @@ export class DatabaseStorage implements IStorage {
         .reduce((sum, a) => sum + parseFloat(a.appointments.totalAmount || '0'), 0);
 
       // Get new clients created during the week
-      const weekStart = new Date(weekStartDate);
-      const weekEnd = new Date(weekEndDate);
-      weekEnd.setDate(weekEnd.getDate() + 1);
+      const weekStartTimestamp = `${weekStartDate}T00:00:00.000Z`;
+      const weekEndTimestamp = `${weekEndDate}T23:59:59.999Z`;
       
       const newClientsThisWeek = await db
         .select()
         .from(clients)
         .where(
           and(
-            gte(clients.createdAt, weekStart),
-            lte(clients.createdAt, weekEnd)
+            gte(clients.createdAt, new Date(weekStartTimestamp)),
+            lte(clients.createdAt, new Date(weekEndTimestamp))
           )
         );
 
