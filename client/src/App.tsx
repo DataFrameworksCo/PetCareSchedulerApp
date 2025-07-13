@@ -11,6 +11,7 @@ import Clients from "@/pages/clients";
 import Appointments from "@/pages/appointments";
 import Settings from "@/pages/settings";
 import Reports from "@/pages/reports";
+import PeriodicReports from "@/pages/periodic-reports";
 import Accounting from "@/pages/accounting";
 import Login from "@/pages/login";
 import UserManagement from "@/pages/user-management";
@@ -29,7 +30,8 @@ import {
   Search,
   Menu,
   X,
-  DollarSign
+  DollarSign,
+  FileText
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -46,6 +48,7 @@ const mainNavigationItems = [
 const additionalNavigationItems = [
   { path: "/accounting", label: "Accounting", icon: DollarSign },
   { path: "/reports", label: "Reports", icon: ChartBar },
+  { path: "/periodic-reports", label: "Periodic Reports", icon: FileText },
   { path: "/user-management", label: "Users", icon: Users },
   { path: "/settings", label: "Settings", icon: SettingsIcon },
 ];
@@ -225,6 +228,7 @@ function Router() {
             <Route path="/appointments" component={Appointments} />
             <Route path="/accounting" component={Accounting} />
             <Route path="/reports" component={Reports} />
+            <Route path="/periodic-reports" component={PeriodicReports} />
             <Route path="/user-management" component={UserManagement} />
             <Route path="/settings" component={Settings} />
             <Route component={NotFound} />

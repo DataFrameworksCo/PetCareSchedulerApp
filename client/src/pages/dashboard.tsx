@@ -27,6 +27,7 @@ import DashboardWidget from "@/components/dashboard-widget";
 import DashboardCustomizationPanel from "@/components/dashboard-customization-panel";
 import MobileTouchInterface from "@/components/mobile-touch-interface";
 import { DashboardQuickActions } from "@/components/dashboard-quick-actions";
+import { PeriodicReportsWidget } from "@/components/periodic-reports-widget";
 import { useSwipeNavigation } from "@/hooks/useSwipeNavigation";
 import { useDashboardLayout } from "@/hooks/useDashboardLayout";
 import { useAuth } from "@/hooks/useAuth";
@@ -233,6 +234,9 @@ export default function Dashboard() {
 
         case "quick-actions":
           return user ? <DashboardQuickActions userId={user.id} /> : null;
+
+        case "periodic-reports":
+          return <PeriodicReportsWidget />;
 
         case "calendar":
           return <MiniCalendar appointmentDates={appointmentDates} />;

@@ -13,10 +13,11 @@ export const defaultWidgets: DashboardWidget[] = [
   { id: "stats", title: "Statistics Overview", type: "stats", enabled: true, size: "large", order: 0 },
   { id: "schedule", title: "Today's Schedule", type: "schedule", enabled: true, size: "large", order: 1 },
   { id: "quick-actions", title: "Quick Actions", type: "quick-actions", enabled: true, size: "medium", order: 2 },
-  { id: "calendar", title: "Mini Calendar", type: "calendar", enabled: true, size: "medium", order: 3 },
-  { id: "recent-clients", title: "Recent Clients", type: "recent-clients", enabled: true, size: "medium", order: 4 },
-  { id: "notifications", title: "Notifications", type: "notifications", enabled: false, size: "medium", order: 5 },
-  { id: "revenue-chart", title: "Revenue Chart", type: "revenue-chart", enabled: false, size: "large", order: 6 },
+  { id: "periodic-reports", title: "Periodic Reports", type: "periodic-reports", enabled: true, size: "medium", order: 3 },
+  { id: "calendar", title: "Mini Calendar", type: "calendar", enabled: true, size: "medium", order: 4 },
+  { id: "recent-clients", title: "Recent Clients", type: "recent-clients", enabled: true, size: "medium", order: 5 },
+  { id: "notifications", title: "Notifications", type: "notifications", enabled: false, size: "medium", order: 6 },
+  { id: "revenue-chart", title: "Revenue Chart", type: "revenue-chart", enabled: false, size: "large", order: 7 },
 ];
 
 export function useDashboardLayout() {

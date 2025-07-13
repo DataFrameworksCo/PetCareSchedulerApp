@@ -1,4 +1,4 @@
-import { clients, pets, appointments, users, roles, userRoles, reports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction } from "@shared/schema";
+import { clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, gte, lte, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -112,6 +112,17 @@ export interface IStorage {
   updateUserQuickAction(id: number, quickAction: Partial<InsertUserQuickAction>): Promise<UserQuickAction | undefined>;
   deleteUserQuickAction(id: number): Promise<boolean>;
   reorderUserQuickActions(userId: number, actionIds: number[]): Promise<boolean>;
+
+  // Periodic Reports (End of Day/Week)
+  getPeriodicReports(reportType?: string): Promise<PeriodicReport[]>;
+  getPeriodicReport(id: number): Promise<PeriodicReport | undefined>;
+  getPeriodicReportByDate(reportType: string, date: string): Promise<PeriodicReport | undefined>;
+  createPeriodicReport(report: InsertPeriodicReport): Promise<PeriodicReport>;
+  updatePeriodicReport(id: number, report: Partial<InsertPeriodicReport>): Promise<PeriodicReport | undefined>;
+  deletePeriodicReport(id: number): Promise<boolean>;
+  generateEndOfDayReport(date: string, userId?: number): Promise<PeriodicReport>;
+  generateEndOfWeekReport(weekStartDate: string, weekEndDate: string, userId?: number): Promise<PeriodicReport>;
+  finalizePeriodicReport(id: number, userId: number): Promise<PeriodicReport | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1081,6 +1092,259 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       console.error("Error reordering quick actions:", error);
       return false;
+    }
+  }
+
+  // Periodic Reports (End of Day/Week)
+  async getPeriodicReports(reportType?: string): Promise<PeriodicReport[]> {
+    try {
+      let query = db.select().from(periodicReports);
+      
+      if (reportType) {
+        query = query.where(eq(periodicReports.reportType, reportType));
+      }
+      
+      return await query.orderBy(desc(periodicReports.reportDate));
+    } catch (error) {
+      console.error("Error fetching periodic reports:", error);
+      return [];
+    }
+  }
+
+  async getPeriodicReport(id: number): Promise<PeriodicReport | undefined> {
+    try {
+      const [report] = await db
+        .select()
+        .from(periodicReports)
+        .where(eq(periodicReports.id, id));
+      return report;
+    } catch (error) {
+      console.error("Error fetching periodic report:", error);
+      return undefined;
+    }
+  }
+
+  async getPeriodicReportByDate(reportType: string, date: string): Promise<PeriodicReport | undefined> {
+    try {
+      const [report] = await db
+        .select()
+        .from(periodicReports)
+        .where(
+          and(
+            eq(periodicReports.reportType, reportType),
+            eq(periodicReports.reportDate, date)
+          )
+        );
+      return report;
+    } catch (error) {
+      console.error("Error fetching periodic report by date:", error);
+      return undefined;
+    }
+  }
+
+  async createPeriodicReport(insertReport: InsertPeriodicReport): Promise<PeriodicReport> {
+    const [report] = await db
+      .insert(periodicReports)
+      .values(insertReport)
+      .returning();
+    return report;
+  }
+
+  async updatePeriodicReport(id: number, updateData: Partial<InsertPeriodicReport>): Promise<PeriodicReport | undefined> {
+    try {
+      const [report] = await db
+        .update(periodicReports)
+        .set({ ...updateData, updatedAt: new Date() })
+        .where(eq(periodicReports.id, id))
+        .returning();
+      return report;
+    } catch (error) {
+      console.error("Error updating periodic report:", error);
+      return undefined;
+    }
+  }
+
+  async deletePeriodicReport(id: number): Promise<boolean> {
+    try {
+      await db.delete(periodicReports).where(eq(periodicReports.id, id));
+      return true;
+    } catch (error) {
+      console.error("Error deleting periodic report:", error);
+      return false;
+    }
+  }
+
+  async generateEndOfDayReport(date: string, userId?: number): Promise<PeriodicReport> {
+    try {
+      // Check if report already exists for this date
+      const existingReport = await this.getPeriodicReportByDate('end_of_day', date);
+      if (existingReport) {
+        return existingReport;
+      }
+
+      // Get appointments for the day
+      const dayAppointments = await this.getAppointmentsByDate(date);
+      
+      // Calculate metrics
+      const totalAppointments = dayAppointments.length;
+      const completedAppointments = dayAppointments.filter(a => a.status === 'completed').length;
+      const cancelledAppointments = dayAppointments.filter(a => a.status === 'cancelled').length;
+      const noShowAppointments = dayAppointments.filter(a => a.status === 'no_show').length;
+      
+      // Calculate revenue
+      const completedAppts = dayAppointments.filter(a => a.status === 'completed' && a.totalAmount);
+      const totalRevenue = completedAppts.reduce((sum, a) => sum + parseFloat(a.totalAmount || '0'), 0);
+      const groomingRevenue = completedAppts
+        .filter(a => a.serviceType === 'grooming')
+        .reduce((sum, a) => sum + parseFloat(a.totalAmount || '0'), 0);
+      const boardingRevenue = completedAppts
+        .filter(a => a.serviceType === 'boarding')
+        .reduce((sum, a) => sum + parseFloat(a.totalAmount || '0'), 0);
+
+      // Get new clients created on this date
+      const dateStart = new Date(date);
+      const dateEnd = new Date(date);
+      dateEnd.setDate(dateEnd.getDate() + 1);
+      
+      const newClientsToday = await db
+        .select()
+        .from(clients)
+        .where(
+          and(
+            gte(clients.createdAt, dateStart),
+            lte(clients.createdAt, dateEnd)
+          )
+        );
+
+      // Create the report
+      const reportData: InsertPeriodicReport = {
+        reportType: 'end_of_day',
+        reportDate: date,
+        totalAppointments,
+        completedAppointments,
+        cancelledAppointments,
+        noShowAppointments,
+        totalRevenue: totalRevenue.toFixed(2),
+        groomingRevenue: groomingRevenue.toFixed(2),
+        boardingRevenue: boardingRevenue.toFixed(2),
+        newClients: newClientsToday.length,
+        isAutoGenerated: true,
+        createdBy: userId,
+      };
+
+      return await this.createPeriodicReport(reportData);
+    } catch (error) {
+      console.error("Error generating end of day report:", error);
+      throw error;
+    }
+  }
+
+  async generateEndOfWeekReport(weekStartDate: string, weekEndDate: string, userId?: number): Promise<PeriodicReport> {
+    try {
+      // Check if report already exists for this week
+      const existingReport = await db
+        .select()
+        .from(periodicReports)
+        .where(
+          and(
+            eq(periodicReports.reportType, 'end_of_week'),
+            eq(periodicReports.weekStartDate, weekStartDate),
+            eq(periodicReports.weekEndDate, weekEndDate)
+          )
+        );
+      
+      if (existingReport.length > 0) {
+        return existingReport[0];
+      }
+
+      // Get appointments for the week
+      const weekAppointments = await db
+        .select()
+        .from(appointments)
+        .innerJoin(clients, eq(appointments.clientId, clients.id))
+        .innerJoin(pets, eq(appointments.petId, pets.id))
+        .innerJoin(locations, eq(appointments.locationId, locations.id))
+        .where(
+          and(
+            gte(appointments.appointmentDate, weekStartDate),
+            lte(appointments.appointmentDate, weekEndDate)
+          )
+        );
+
+      // Calculate metrics
+      const totalAppointments = weekAppointments.length;
+      const completedAppointments = weekAppointments.filter(a => a.appointments.status === 'completed').length;
+      const cancelledAppointments = weekAppointments.filter(a => a.appointments.status === 'cancelled').length;
+      const noShowAppointments = weekAppointments.filter(a => a.appointments.status === 'no_show').length;
+      
+      // Calculate revenue
+      const completedAppts = weekAppointments.filter(a => 
+        a.appointments.status === 'completed' && a.appointments.totalAmount
+      );
+      const totalRevenue = completedAppts.reduce((sum, a) => sum + parseFloat(a.appointments.totalAmount || '0'), 0);
+      const groomingRevenue = completedAppts
+        .filter(a => a.appointments.serviceType === 'grooming')
+        .reduce((sum, a) => sum + parseFloat(a.appointments.totalAmount || '0'), 0);
+      const boardingRevenue = completedAppts
+        .filter(a => a.appointments.serviceType === 'boarding')
+        .reduce((sum, a) => sum + parseFloat(a.appointments.totalAmount || '0'), 0);
+
+      // Get new clients created during the week
+      const weekStart = new Date(weekStartDate);
+      const weekEnd = new Date(weekEndDate);
+      weekEnd.setDate(weekEnd.getDate() + 1);
+      
+      const newClientsThisWeek = await db
+        .select()
+        .from(clients)
+        .where(
+          and(
+            gte(clients.createdAt, weekStart),
+            lte(clients.createdAt, weekEnd)
+          )
+        );
+
+      // Create the report
+      const reportData: InsertPeriodicReport = {
+        reportType: 'end_of_week',
+        reportDate: weekEndDate, // Use end date as the primary date
+        weekStartDate,
+        weekEndDate,
+        totalAppointments,
+        completedAppointments,
+        cancelledAppointments,
+        noShowAppointments,
+        totalRevenue: totalRevenue.toFixed(2),
+        groomingRevenue: groomingRevenue.toFixed(2),
+        boardingRevenue: boardingRevenue.toFixed(2),
+        newClients: newClientsThisWeek.length,
+        isAutoGenerated: true,
+        createdBy: userId,
+      };
+
+      return await this.createPeriodicReport(reportData);
+    } catch (error) {
+      console.error("Error generating end of week report:", error);
+      throw error;
+    }
+  }
+
+  async finalizePeriodicReport(id: number, userId: number): Promise<PeriodicReport | undefined> {
+    try {
+      const [report] = await db
+        .update(periodicReports)
+        .set({
+          isFinalized: true,
+          finalizedBy: userId,
+          finalizedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(eq(periodicReports.id, id))
+        .returning();
+      return report;
+    } catch (error) {
+      console.error("Error finalizing periodic report:", error);
+      return undefined;
     }
   }
 }
