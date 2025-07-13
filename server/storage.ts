@@ -1201,12 +1201,12 @@ export class DatabaseStorage implements IStorage {
         .filter(a => a.serviceType === 'boarding')
         .reduce((sum, a) => sum + parseFloat(a.totalAmount || '0'), 0);
 
-      // Get new clients created on this date - using simpler approach
+      // Get new clients created on this date - using PostgreSQL compatible approach
       const newClientsToday = await db
         .select()
         .from(clients)
         .where(
-          sql`DATE(${clients.createdAt}) = ${date}`
+          sql`${clients.createdAt}::date = ${date}`
         );
 
       // Create the report
@@ -1250,7 +1250,7 @@ export class DatabaseStorage implements IStorage {
         return existingReport[0];
       }
 
-      // Get appointments for the week - using simpler approach
+      // Get appointments for the week - using PostgreSQL compatible approach
       const weekAppointments = await db
         .select()
         .from(appointments)
@@ -1258,7 +1258,7 @@ export class DatabaseStorage implements IStorage {
         .innerJoin(pets, eq(appointments.petId, pets.id))
         .innerJoin(locations, eq(appointments.locationId, locations.id))
         .where(
-          sql`${appointments.appointmentDate} >= ${weekStartDate} AND ${appointments.appointmentDate} <= ${weekEndDate}`
+          sql`${appointments.appointmentDate}::date >= ${weekStartDate} AND ${appointments.appointmentDate}::date <= ${weekEndDate}`
         );
 
       // Calculate metrics
@@ -1279,12 +1279,12 @@ export class DatabaseStorage implements IStorage {
         .filter(a => a.appointments.serviceType === 'boarding')
         .reduce((sum, a) => sum + parseFloat(a.appointments.totalAmount || '0'), 0);
 
-      // Get new clients created during the week - using simpler approach
+      // Get new clients created during the week - using PostgreSQL compatible approach
       const newClientsThisWeek = await db
         .select()
         .from(clients)
         .where(
-          sql`DATE(${clients.createdAt}) >= ${weekStartDate} AND DATE(${clients.createdAt}) <= ${weekEndDate}`
+          sql`${clients.createdAt}::date >= ${weekStartDate} AND ${clients.createdAt}::date <= ${weekEndDate}`
         );
 
       // Create the report

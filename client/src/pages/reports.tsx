@@ -151,6 +151,126 @@ export default function Reports() {
     },
   });
 
+  // Download handlers for periodic reports
+  const handleDownloadReport = (report: PeriodicReport) => {
+    const printContent = `
+      <html>
+        <head>
+          <title>${report.reportType === 'end_of_day' ? 'End of Day Report' : 'End of Week Report'}</title>
+          <style>
+            body { font-family: Arial, sans-serif; margin: 20px; }
+            .header { text-align: center; margin-bottom: 30px; }
+            .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 30px; }
+            .metric { border: 1px solid #ddd; padding: 15px; text-align: center; }
+            .metric-value { font-size: 24px; font-weight: bold; color: #333; }
+            .metric-label { font-size: 14px; color: #666; margin-top: 5px; }
+            .details { margin-top: 20px; }
+            .detail-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>Purrfectlea Pampered Pets</h1>
+            <h2>${report.reportType === 'end_of_day' ? 'End of Day Report' : 'End of Week Report'}</h2>
+            <p>${report.reportType === 'end_of_day' 
+              ? `Date: ${formatDate(report.date || new Date())}` 
+              : `Week: ${formatDate(report.weekStartDate || new Date())} - ${formatDate(report.weekEndDate || new Date())}`
+            }</p>
+          </div>
+          
+          <div class="metrics">
+            <div class="metric">
+              <div class="metric-value">${report.totalAppointments}</div>
+              <div class="metric-label">Total Appointments</div>
+            </div>
+            <div class="metric">
+              <div class="metric-value">$${report.totalRevenue}</div>
+              <div class="metric-label">Total Revenue</div>
+            </div>
+            <div class="metric">
+              <div class="metric-value">${report.completedAppointments}</div>
+              <div class="metric-label">Completed</div>
+            </div>
+            <div class="metric">
+              <div class="metric-value">${report.newClients}</div>
+              <div class="metric-label">New Clients</div>
+            </div>
+          </div>
+          
+          <div class="details">
+            <div class="detail-row">
+              <span>Cancelled Appointments:</span>
+              <span>${report.cancelledAppointments}</span>
+            </div>
+            <div class="detail-row">
+              <span>No-Show Appointments:</span>
+              <span>${report.noShowAppointments}</span>
+            </div>
+            <div class="detail-row">
+              <span>Grooming Revenue:</span>
+              <span>$${report.groomingRevenue}</span>
+            </div>
+            <div class="detail-row">
+              <span>Boarding Revenue:</span>
+              <span>$${report.boardingRevenue}</span>
+            </div>
+            <div class="detail-row">
+              <span>Report Status:</span>
+              <span>${report.isFinalized ? 'Finalized' : 'Draft'}</span>
+            </div>
+          </div>
+        </body>
+      </html>
+    `;
+
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(printContent);
+      printWindow.document.close();
+      printWindow.print();
+    }
+  };
+
+  const handleExportReport = (report: PeriodicReport, format: 'csv' | 'json') => {
+    const data = {
+      reportType: report.reportType,
+      date: report.reportType === 'end_of_day' ? report.date : `${report.weekStartDate} - ${report.weekEndDate}`,
+      totalAppointments: report.totalAppointments,
+      completedAppointments: report.completedAppointments,
+      cancelledAppointments: report.cancelledAppointments,
+      noShowAppointments: report.noShowAppointments,
+      totalRevenue: report.totalRevenue,
+      groomingRevenue: report.groomingRevenue,
+      boardingRevenue: report.boardingRevenue,
+      newClients: report.newClients,
+      isFinalized: report.isFinalized,
+      createdAt: report.createdAt,
+    };
+
+    if (format === 'csv') {
+      const csvContent = Object.entries(data)
+        .map(([key, value]) => `${key},${value}`)
+        .join('\n');
+      
+      const blob = new Blob([csvContent], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${report.reportType}_report_${report.date || report.weekStartDate}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } else if (format === 'json') {
+      const jsonContent = JSON.stringify(data, null, 2);
+      const blob = new Blob([jsonContent], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${report.reportType}_report_${report.date || report.weekStartDate}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  };
+
   const handleGenerateReport = () => {
     generateReportMutation.mutate({
       filters,
@@ -643,6 +763,22 @@ export default function Reports() {
                       </div>
                       
                       <div className="flex justify-end gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleDownloadReport(report)}
+                        >
+                          <Download className="h-4 w-4 mr-2" />
+                          Download PDF
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleExportReport(report, 'csv')}
+                        >
+                          <Download className="h-4 w-4 mr-2" />
+                          Export CSV
+                        </Button>
                         {!report.isFinalized && (
                           <Button
                             size="sm"
