@@ -426,20 +426,30 @@ export default function FormsBuilder({ onSave, onCancel, editingForm }: FormsBui
             {selectedField ? (
               <>
                 <div>
-                  <Label htmlFor="fieldLabel">Label</Label>
+                  <Label htmlFor="fieldLabel">Field Label</Label>
                   <Input
                     id="fieldLabel"
                     value={selectedField.label}
-                    onChange={(e) => updateField(selectedField.id, { label: e.target.value })}
+                    onChange={(e) => {
+                      const updatedField = { ...selectedField, label: e.target.value };
+                      setSelectedField(updatedField);
+                      updateField(selectedField.id, { label: e.target.value });
+                    }}
+                    placeholder="Enter field label"
                   />
                 </div>
                 
                 <div>
-                  <Label htmlFor="fieldPlaceholder">Placeholder</Label>
+                  <Label htmlFor="fieldPlaceholder">Placeholder Text</Label>
                   <Input
                     id="fieldPlaceholder"
                     value={selectedField.placeholder || ''}
-                    onChange={(e) => updateField(selectedField.id, { placeholder: e.target.value })}
+                    onChange={(e) => {
+                      const updatedField = { ...selectedField, placeholder: e.target.value };
+                      setSelectedField(updatedField);
+                      updateField(selectedField.id, { placeholder: e.target.value });
+                    }}
+                    placeholder="Enter placeholder text"
                   />
                 </div>
 
@@ -447,7 +457,11 @@ export default function FormsBuilder({ onSave, onCancel, editingForm }: FormsBui
                   <Switch
                     id="fieldRequired"
                     checked={selectedField.required}
-                    onCheckedChange={(checked) => updateField(selectedField.id, { required: checked })}
+                    onCheckedChange={(checked) => {
+                      const updatedField = { ...selectedField, required: checked };
+                      setSelectedField(updatedField);
+                      updateField(selectedField.id, { required: checked });
+                    }}
                   />
                   <Label htmlFor="fieldRequired">Required Field</Label>
                 </div>
@@ -463,14 +477,19 @@ export default function FormsBuilder({ onSave, onCancel, editingForm }: FormsBui
                             onChange={(e) => {
                               const newOptions = [...(selectedField.options || [])];
                               newOptions[index] = e.target.value;
+                              const updatedField = { ...selectedField, options: newOptions };
+                              setSelectedField(updatedField);
                               updateField(selectedField.id, { options: newOptions });
                             }}
+                            placeholder={`Option ${index + 1}`}
                           />
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => {
                               const newOptions = selectedField.options?.filter((_, i) => i !== index);
+                              const updatedField = { ...selectedField, options: newOptions };
+                              setSelectedField(updatedField);
                               updateField(selectedField.id, { options: newOptions });
                             }}
                           >
@@ -483,6 +502,8 @@ export default function FormsBuilder({ onSave, onCancel, editingForm }: FormsBui
                         size="sm"
                         onClick={() => {
                           const newOptions = [...(selectedField.options || []), `Option ${(selectedField.options?.length || 0) + 1}`];
+                          const updatedField = { ...selectedField, options: newOptions };
+                          setSelectedField(updatedField);
                           updateField(selectedField.id, { options: newOptions });
                         }}
                       >

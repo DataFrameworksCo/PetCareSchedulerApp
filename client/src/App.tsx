@@ -14,6 +14,7 @@ import Reports from "@/pages/reports";
 import Accounting from "@/pages/accounting";
 import Login from "@/pages/login";
 import UserManagement from "@/pages/user-management";
+import FormsBuilder from "@/pages/forms-builder";
 import NotFound from "@/pages/not-found";
 import UserProfileDropdown from "@/components/user-profile-dropdown";
 import NotificationsDropdown from "@/components/notifications-dropdown";
@@ -30,9 +31,18 @@ import {
   Menu,
   X,
   DollarSign,
-  FileText
+  FileText,
+  ChevronDown,
+  FormInput,
+  MoreHorizontal
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
 import { useState } from "react";
 
 // Main navigation items for mobile bottom bar and desktop top bar
@@ -43,12 +53,13 @@ const mainNavigationItems = [
   { path: "/appointments", label: "Appointments", icon: Clock },
 ];
 
-// Additional items for desktop and mobile menu
-const additionalNavigationItems = [
+// Additional items for dropdown menu
+const otherNavigationItems = [
   { path: "/accounting", label: "Accounting", icon: DollarSign },
   { path: "/reports", label: "Reports", icon: ChartBar },
   { path: "/user-management", label: "Users", icon: Users },
   { path: "/settings", label: "Settings", icon: SettingsIcon },
+  { path: "/forms-builder", label: "Forms Builder", icon: FormInput },
 ];
 
 function Router() {
@@ -110,24 +121,34 @@ function Router() {
                 </Link>
               );
             })}
-            {/* Additional desktop items */}
-            {additionalNavigationItems.map((item) => {
-              const Icon = item.icon;
-              const isItemActive = isActive(item.path);
-              return (
-                <Link key={item.path} href={item.path}>
-                  <div className={cn(
-                    "flex items-center space-x-2 px-4 py-2 rounded-full transition-all duration-200 cursor-pointer",
-                    isItemActive 
-                      ? "bg-white text-blue-600 shadow-sm" 
-                      : "text-slate-600 hover:text-blue-600 hover:bg-white/50"
-                  )}>
-                    <Icon size={18} />
-                    <span className="font-medium">{item.label}</span>
-                  </div>
-                </Link>
-              );
-            })}
+            {/* Other dropdown for additional items */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  className="flex items-center space-x-2 px-4 py-2 rounded-full transition-all duration-200 text-slate-600 hover:text-blue-600 hover:bg-white/50"
+                >
+                  <MoreHorizontal size={18} />
+                  <span className="font-medium">Other</span>
+                  <ChevronDown size={14} />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                {otherNavigationItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <DropdownMenuItem key={item.path} asChild>
+                      <Link href={item.path}>
+                        <div className="flex items-center space-x-2 w-full">
+                          <Icon size={16} />
+                          <span>{item.label}</span>
+                        </div>
+                      </Link>
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
           {/* Right Side */}
@@ -170,7 +191,7 @@ function Router() {
               </div>
               
               {/* Mobile navigation items */}
-              {[...mainNavigationItems, ...additionalNavigationItems].map((item) => {
+              {[...mainNavigationItems, ...otherNavigationItems].map((item) => {
                 const Icon = item.icon;
                 const isItemActive = isActive(item.path);
                 return (
@@ -228,6 +249,7 @@ function Router() {
             <Route path="/reports" component={Reports} />
             <Route path="/user-management" component={UserManagement} />
             <Route path="/settings" component={Settings} />
+            <Route path="/forms-builder" component={FormsBuilder} />
             <Route component={NotFound} />
           </Switch>
         </div>
