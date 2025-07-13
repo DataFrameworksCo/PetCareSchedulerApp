@@ -93,6 +93,19 @@ export default function Reports() {
   const [reportData, setReportData] = useState<any[]>([]);
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
   const [activeTab, setActiveTab] = useState("custom");
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [newReport, setNewReport] = useState({
+    name: '',
+    description: '',
+    reportType: 'appointments',
+    filters: {
+      dateRange: { start: '', end: '' },
+      status: '',
+      serviceType: '',
+      locationId: ''
+    },
+    columns: [] as string[]
+  });
 
   // Custom Reports Query
   const { data: customReports = [], isLoading: customReportsLoading } = useQuery({
@@ -175,6 +188,123 @@ export default function Reports() {
       });
     },
   });
+
+  // Create Custom Report
+  const createCustomReport = useMutation({
+    mutationFn: async (reportData: any) => {
+      return await apiRequest("POST", "/api/reports", reportData);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/reports"] });
+      setShowCreateForm(false);
+      setNewReport({
+        name: '',
+        description: '',
+        reportType: 'appointments',
+        filters: {
+          dateRange: { start: '', end: '' },
+          status: '',
+          serviceType: '',
+          locationId: ''
+        },
+        columns: []
+      });
+      toast({
+        title: "Success",
+        description: "Custom report created successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create custom report",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Execute Custom Report
+  const executeCustomReport = useMutation({
+    mutationFn: async (reportId: number) => {
+      return await apiRequest("POST", `/api/reports/${reportId}/execute`);
+    },
+    onSuccess: (data) => {
+      setReportData(data);
+      toast({
+        title: "Success",
+        description: "Report executed successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to execute report",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Available report columns for different types
+  const getAvailableColumns = (reportType: string) => {
+    switch (reportType) {
+      case 'appointments':
+        return [
+          { value: 'id', label: 'Appointment ID' },
+          { value: 'date', label: 'Date' },
+          { value: 'time', label: 'Time' },
+          { value: 'clientName', label: 'Client Name' },
+          { value: 'petName', label: 'Pet Name' },
+          { value: 'serviceType', label: 'Service Type' },
+          { value: 'status', label: 'Status' },
+          { value: 'totalAmount', label: 'Total Amount' },
+          { value: 'location', label: 'Location' },
+          { value: 'notes', label: 'Notes' }
+        ];
+      case 'clients':
+        return [
+          { value: 'id', label: 'Client ID' },
+          { value: 'name', label: 'Client Name' },
+          { value: 'email', label: 'Email' },
+          { value: 'phone', label: 'Phone' },
+          { value: 'address', label: 'Address' },
+          { value: 'createdAt', label: 'Registration Date' },
+          { value: 'petCount', label: 'Number of Pets' }
+        ];
+      case 'revenue':
+        return [
+          { value: 'date', label: 'Date' },
+          { value: 'totalRevenue', label: 'Total Revenue' },
+          { value: 'groomingRevenue', label: 'Grooming Revenue' },
+          { value: 'boardingRevenue', label: 'Boarding Revenue' },
+          { value: 'appointmentCount', label: 'Appointment Count' },
+          { value: 'avgTransactionValue', label: 'Average Transaction' }
+        ];
+      default:
+        return [];
+    }
+  };
+
+  const handleCreateReport = () => {
+    if (!newReport.name.trim()) {
+      toast({
+        title: "Error",
+        description: "Please enter a report name",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (newReport.columns.length === 0) {
+      toast({
+        title: "Error",
+        description: "Please select at least one column",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    createCustomReport.mutate(newReport);
+  };
 
   // Download handlers
   const downloadPDF = (report: PeriodicReport) => {
@@ -359,12 +489,197 @@ export default function Reports() {
         <TabsContent value="custom" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5" />
-                Custom Reports
-              </CardTitle>
+              <div className="flex justify-between items-center">
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="h-5 w-5" />
+                  Custom Reports
+                </CardTitle>
+                <Button onClick={() => setShowCreateForm(true)}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Create Report
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
+              {showCreateForm && (
+                <Card className="mb-6">
+                  <CardHeader>
+                    <CardTitle>Create New Custom Report</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="reportName">Report Name</Label>
+                        <Input
+                          id="reportName"
+                          value={newReport.name}
+                          onChange={(e) => setNewReport({...newReport, name: e.target.value})}
+                          placeholder="Enter report name"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="reportType">Report Type</Label>
+                        <Select 
+                          value={newReport.reportType} 
+                          onValueChange={(value) => setNewReport({...newReport, reportType: value, columns: []})}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select report type" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="appointments">Appointments</SelectItem>
+                            <SelectItem value="clients">Clients</SelectItem>
+                            <SelectItem value="revenue">Revenue</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <Label htmlFor="reportDescription">Description</Label>
+                      <Input
+                        id="reportDescription"
+                        value={newReport.description}
+                        onChange={(e) => setNewReport({...newReport, description: e.target.value})}
+                        placeholder="Enter report description"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <Label>Date Range</Label>
+                        <div className="flex gap-2">
+                          <Input
+                            type="date"
+                            value={newReport.filters.dateRange.start}
+                            onChange={(e) => setNewReport({
+                              ...newReport,
+                              filters: {
+                                ...newReport.filters,
+                                dateRange: { ...newReport.filters.dateRange, start: e.target.value }
+                              }
+                            })}
+                          />
+                          <Input
+                            type="date"
+                            value={newReport.filters.dateRange.end}
+                            onChange={(e) => setNewReport({
+                              ...newReport,
+                              filters: {
+                                ...newReport.filters,
+                                dateRange: { ...newReport.filters.dateRange, end: e.target.value }
+                              }
+                            })}
+                          />
+                        </div>
+                      </div>
+                      
+                      {newReport.reportType === 'appointments' && (
+                        <div>
+                          <Label>Status Filter</Label>
+                          <Select 
+                            value={newReport.filters.status} 
+                            onValueChange={(value) => setNewReport({
+                              ...newReport,
+                              filters: { ...newReport.filters, status: value }
+                            })}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="All statuses" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="">All statuses</SelectItem>
+                              <SelectItem value="scheduled">Scheduled</SelectItem>
+                              <SelectItem value="confirmed">Confirmed</SelectItem>
+                              <SelectItem value="in_progress">In Progress</SelectItem>
+                              <SelectItem value="completed">Completed</SelectItem>
+                              <SelectItem value="cancelled">Cancelled</SelectItem>
+                              <SelectItem value="no_show">No Show</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      )}
+                    </div>
+
+                    {newReport.reportType === 'appointments' && (
+                      <div>
+                        <Label>Service Type Filter</Label>
+                        <Select 
+                          value={newReport.filters.serviceType} 
+                          onValueChange={(value) => setNewReport({
+                            ...newReport,
+                            filters: { ...newReport.filters, serviceType: value }
+                          })}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="All service types" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="">All service types</SelectItem>
+                            <SelectItem value="grooming">Grooming</SelectItem>
+                            <SelectItem value="boarding">Boarding</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+
+                    <div>
+                      <Label>Select Columns to Include</Label>
+                      <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2">
+                        {getAvailableColumns(newReport.reportType).map((column) => (
+                          <label key={column.value} className="flex items-center space-x-2">
+                            <input
+                              type="checkbox"
+                              checked={newReport.columns.includes(column.value)}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setNewReport({
+                                    ...newReport,
+                                    columns: [...newReport.columns, column.value]
+                                  });
+                                } else {
+                                  setNewReport({
+                                    ...newReport,
+                                    columns: newReport.columns.filter(c => c !== column.value)
+                                  });
+                                }
+                              }}
+                              className="rounded"
+                            />
+                            <span className="text-sm">{column.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end gap-2">
+                      <Button 
+                        variant="outline" 
+                        onClick={() => setShowCreateForm(false)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button 
+                        onClick={handleCreateReport}
+                        disabled={createCustomReport.isPending}
+                      >
+                        {createCustomReport.isPending ? (
+                          <>
+                            <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></div>
+                            Creating...
+                          </>
+                        ) : (
+                          <>
+                            <Plus className="h-4 w-4 mr-2" />
+                            Create Report
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
               {customReportsLoading ? (
                 <div className="text-center py-8">
                   <div className="animate-spin w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full mx-auto"></div>
@@ -373,29 +688,81 @@ export default function Reports() {
               ) : customReports.length === 0 ? (
                 <div className="text-center py-8">
                   <FileText className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-600">No custom reports available yet.</p>
-                  <p className="text-sm text-gray-500 mt-2">Custom report builder coming soon!</p>
+                  <p className="text-gray-600">No custom reports created yet.</p>
+                  <p className="text-sm text-gray-500 mt-2">Click "Create Report" to build your first custom report!</p>
                 </div>
               ) : (
-                <div className="grid gap-4">
+                <div className="space-y-4">
                   {customReports.map((report: Report) => (
                     <div key={report.id} className="border rounded-lg p-4">
                       <div className="flex justify-between items-start">
-                        <div>
-                          <h3 className="font-semibold">{report.name}</h3>
-                          <p className="text-sm text-gray-600">{report.description}</p>
-                          <p className="text-xs text-gray-500 mt-1">
-                            Created by {report.creator.username} on {formatDate(report.createdAt)}
-                          </p>
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-lg">{report.name}</h3>
+                          <p className="text-sm text-gray-600 mt-1">{report.description}</p>
+                          <div className="flex items-center gap-4 mt-2">
+                            <Badge variant="outline">{report.reportType}</Badge>
+                            <span className="text-xs text-gray-500">
+                              Created by {report.creator.username} on {formatDate(report.createdAt)}
+                            </span>
+                          </div>
                         </div>
-                        <Button size="sm" variant="outline">
-                          <Download className="h-4 w-4 mr-2" />
-                          Run Report
-                        </Button>
+                        <div className="flex gap-2">
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => executeCustomReport.mutate(report.id)}
+                            disabled={executeCustomReport.isPending}
+                          >
+                            {executeCustomReport.isPending ? (
+                              <div className="animate-spin w-4 h-4 border-2 border-gray-600 border-t-transparent rounded-full mr-2"></div>
+                            ) : (
+                              <BarChart3 className="h-4 w-4 mr-2" />
+                            )}
+                            Run Report
+                          </Button>
+                          <Button size="sm" variant="outline">
+                            <Download className="h-4 w-4 mr-2" />
+                            Export
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   ))}
                 </div>
+              )}
+
+              {reportData.length > 0 && (
+                <Card className="mt-6">
+                  <CardHeader>
+                    <CardTitle>Report Results</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="overflow-x-auto">
+                      <table className="w-full border-collapse border border-gray-200">
+                        <thead>
+                          <tr className="bg-gray-50">
+                            {Object.keys(reportData[0]).map((key) => (
+                              <th key={key} className="border border-gray-200 p-2 text-left font-semibold">
+                                {key.charAt(0).toUpperCase() + key.slice(1)}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {reportData.map((row, index) => (
+                            <tr key={index} className="hover:bg-gray-50">
+                              {Object.values(row).map((value, cellIndex) => (
+                                <td key={cellIndex} className="border border-gray-200 p-2">
+                                  {String(value)}
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </CardContent>
+                </Card>
               )}
             </CardContent>
           </Card>

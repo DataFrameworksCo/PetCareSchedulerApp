@@ -1259,8 +1259,14 @@ export class DatabaseStorage implements IStorage {
         .innerJoin(locations, eq(appointments.locationId, locations.id));
 
       const weekAppointments = allAppointments.filter(a => {
-        const appointmentDate = new Date(a.appointments.appointmentDate).toISOString().split('T')[0];
-        return appointmentDate >= weekStartDate && appointmentDate <= weekEndDate;
+        if (!a.appointments.appointmentDate) return false;
+        try {
+          const appointmentDate = new Date(a.appointments.appointmentDate).toISOString().split('T')[0];
+          return appointmentDate >= weekStartDate && appointmentDate <= weekEndDate;
+        } catch (error) {
+          console.error('Invalid appointment date:', a.appointments.appointmentDate);
+          return false;
+        }
       });
 
       // Calculate metrics
@@ -1285,8 +1291,13 @@ export class DatabaseStorage implements IStorage {
       const allClients = await db.select().from(clients);
       const newClientsThisWeek = allClients.filter(client => {
         if (!client.createdAt) return false;
-        const clientDate = new Date(client.createdAt).toISOString().split('T')[0];
-        return clientDate >= weekStartDate && clientDate <= weekEndDate;
+        try {
+          const clientDate = new Date(client.createdAt).toISOString().split('T')[0];
+          return clientDate >= weekStartDate && clientDate <= weekEndDate;
+        } catch (error) {
+          console.error('Invalid client date:', client.createdAt);
+          return false;
+        }
       });
 
       // Create the report
