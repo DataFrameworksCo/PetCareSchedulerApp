@@ -24,8 +24,8 @@ export const pets = pgTable("pets", {
 
 export const appointments = pgTable("appointments", {
   id: serial("id").primaryKey(),
-  clientId: integer("client_id").notNull(),
-  petId: integer("pet_id").notNull(),
+  clientId: integer("client_id"), // Made optional for walk-ins
+  petId: integer("pet_id"), // Made optional for walk-ins
   locationId: integer("location_id").notNull().references(() => locations.id),
   type: text("type").notNull(), // 'grooming' or 'boarding'
   date: text("date").notNull(), // ISO date string
@@ -40,6 +40,17 @@ export const appointments = pgTable("appointments", {
   checkedOutAt: timestamp("checked_out_at"),
   serviceNotes: text("service_notes"), // Notes about the actual service performed
   totalAmount: text("total_amount"), // Final amount charged
+  
+  // Walk-in appointment fields
+  isWalkIn: boolean("is_walk_in").default(false),
+  walkInClientName: text("walk_in_client_name"), // Temporary client name for walk-ins
+  walkInPetName: text("walk_in_pet_name"), // Temporary pet name for walk-ins
+  walkInPetBreed: text("walk_in_pet_breed"), // Temporary pet breed for walk-ins
+  walkInContactNumber: text("walk_in_contact_number"), // Temporary contact number for walk-ins
+  
+  // Color coding for appointment visualization
+  color: text("color").default("#3b82f6"), // Default blue color, hex format
+  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -410,8 +421,8 @@ export type Location = typeof locations.$inferSelect;
 // Extended types for API responses
 export type ClientWithPets = Client & { pets: Pet[] };
 export type AppointmentWithDetails = Appointment & {
-  client: Client;
-  pet: Pet;
+  client: Client | null; // Can be null for walk-in appointments
+  pet: Pet | null; // Can be null for walk-in appointments
   location: Location;
 };
 

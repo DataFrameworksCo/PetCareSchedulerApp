@@ -449,9 +449,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/appointments", async (req, res) => {
     try {
       const appointmentData = insertAppointmentSchema.parse(req.body);
+      
+      // Validate walk-in vs regular appointments
+      if (appointmentData.isWalkIn) {
+        if (!appointmentData.walkInClientName || !appointmentData.walkInPetName || !appointmentData.walkInContactNumber) {
+          return res.status(400).json({ message: "Walk-in appointments require client name, pet name, and contact number" });
+        }
+      } else {
+        if (!appointmentData.clientId || !appointmentData.petId) {
+          return res.status(400).json({ message: "Regular appointments require client and pet selection" });
+        }
+      }
+      
       const appointment = await storage.createAppointment(appointmentData);
       res.status(201).json(appointment);
     } catch (error) {
+      console.error("Create appointment error:", error);
       res.status(400).json({ message: "Invalid appointment data" });
     }
   });

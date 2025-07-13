@@ -22,16 +22,23 @@ interface AppointmentModalProps {
 }
 
 const formSchema = insertAppointmentSchema.extend({
-  clientId: z.coerce.number(),
-  petId: z.coerce.number(),
+  clientId: z.coerce.number().optional(),
+  petId: z.coerce.number().optional(),
   locationId: z.coerce.number(),
   checkInImmediately: z.boolean().optional(),
+  isWalkIn: z.boolean().optional(),
+  walkInClientName: z.string().optional(),
+  walkInPetName: z.string().optional(),
+  walkInPetBreed: z.string().optional(),
+  walkInContactNumber: z.string().optional(),
+  color: z.string().optional(),
 });
 
 type FormData = z.infer<typeof formSchema>;
 
 export default function AppointmentModal({ open, onOpenChange, appointment, selectedDate }: AppointmentModalProps) {
   const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
+  const [isWalkIn, setIsWalkIn] = useState(appointment?.isWalkIn || false);
   const { toast } = useToast();
 
   // Fetch closure dates and business hours for validation
@@ -46,8 +53,8 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      clientId: appointment?.clientId || 0,
-      petId: appointment?.petId || 0,
+      clientId: appointment?.clientId || undefined,
+      petId: appointment?.petId || undefined,
       locationId: appointment?.locationId || 1, // Default to first location
       type: appointment?.type || "grooming",
       date: appointment?.date || selectedDate || new Date().toISOString().split('T')[0],
@@ -57,6 +64,12 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       notes: appointment?.notes || "",
       price: appointment?.price || "",
       checkInImmediately: false,
+      isWalkIn: appointment?.isWalkIn || false,
+      walkInClientName: appointment?.walkInClientName || "",
+      walkInPetName: appointment?.walkInPetName || "",
+      walkInPetBreed: appointment?.walkInPetBreed || "",
+      walkInContactNumber: appointment?.walkInContactNumber || "",
+      color: appointment?.color || "#3b82f6",
     },
   });
 
@@ -114,6 +127,26 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
     mutationFn: async (data: FormData) => {
       // Remove checkInImmediately from the appointment data
       const { checkInImmediately, ...appointmentData } = data;
+      
+      // For walk-in appointments, validate that walk-in fields are filled
+      if (appointmentData.isWalkIn) {
+        if (!appointmentData.walkInClientName || !appointmentData.walkInPetName || !appointmentData.walkInContactNumber) {
+          throw new Error("Walk-in appointments require client name, pet name, and contact number");
+        }
+        // Clear regular client/pet IDs for walk-ins
+        appointmentData.clientId = undefined;
+        appointmentData.petId = undefined;
+      } else {
+        // For regular appointments, ensure client and pet are selected
+        if (!appointmentData.clientId || !appointmentData.petId) {
+          throw new Error("Please select both client and pet for regular appointments");
+        }
+        // Clear walk-in fields for regular appointments
+        appointmentData.walkInClientName = undefined;
+        appointmentData.walkInPetName = undefined;
+        appointmentData.walkInPetBreed = undefined;
+        appointmentData.walkInContactNumber = undefined;
+      }
       
       // Create the appointment
       const response: any = await apiRequest("POST", "/api/appointments", appointmentData);
@@ -206,9 +239,128 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
         
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
+            {/* Walk-in Appointment Toggle */}
+            <FormField
+              control={form.control}
+              name="isWalkIn"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={(checked) => {
+                        field.onChange(checked);
+                        setIsWalkIn(checked as boolean);
+                      }}
+                    />
+                  </FormControl>
+                  <div className="space-y-1 leading-none">
+                    <FormLabel className="text-sm font-medium">
+                      Walk-in Appointment
+                    </FormLabel>
+                    <p className="text-xs text-muted-foreground">
+                      Check this for walk-in customers without existing client profiles
+                    </p>
+                  </div>
+                </FormItem>
+              )}
+            />
+
+            {/* Color Picker */}
+            <FormField
+              control={form.control}
+              name="color"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Appointment Color</FormLabel>
+                  <div className="flex items-center space-x-2">
+                    <FormControl>
+                      <Input
+                        type="color"
+                        value={field.value}
+                        onChange={field.onChange}
+                        className="w-16 h-10 rounded border cursor-pointer"
+                      />
+                    </FormControl>
+                    <span className="text-sm text-muted-foreground">
+                      Choose a color for this appointment
+                    </span>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Walk-in Fields */}
+            {isWalkIn && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-blue-50 rounded-lg border-2 border-blue-200">
+                <div className="sm:col-span-2">
+                  <h3 className="text-sm font-medium text-blue-900 mb-2">Walk-in Customer Information</h3>
+                </div>
+                
+                <FormField
+                  control={form.control}
+                  name="walkInClientName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Client Name *</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Enter client name" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="walkInContactNumber"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Contact Number *</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Enter phone number" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="walkInPetName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Pet Name *</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Enter pet name" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="walkInPetBreed"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Pet Breed</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Enter pet breed" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            )}
+
+            {/* Regular Client/Pet Selection (only show if not walk-in) */}
+            {!isWalkIn && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
                 name="clientId"
                 render={({ field }) => (
                   <FormItem>
@@ -291,7 +443,8 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
                   </FormItem>
                 )}
               />
-            </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
