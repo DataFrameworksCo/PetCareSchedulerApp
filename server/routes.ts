@@ -807,9 +807,85 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get today's end of day report - must be before :id route
+  app.get('/api/periodic-reports/today', requireAuth, async (req, res) => {
+    try {
+      const today = new Date().toISOString().split('T')[0];
+      const report = await storage.getPeriodicReportByDate('end_of_day', today);
+      res.json(report);
+    } catch (error) {
+      console.error("Error fetching today's report:", error);
+      res.status(500).json({ message: "Failed to fetch today's report" });
+    }
+  });
+
+  // Get current week's end of week report - must be before :id route
+  app.get('/api/periodic-reports/current-week', requireAuth, async (req, res) => {
+    try {
+      const today = new Date();
+      const dayOfWeek = today.getDay(); // 0 = Sunday, 1 = Monday, etc.
+      const startOfWeek = new Date(today);
+      startOfWeek.setDate(today.getDate() - dayOfWeek);
+      const endOfWeek = new Date(startOfWeek);
+      endOfWeek.setDate(startOfWeek.getDate() + 6);
+      
+      const weekStartDate = startOfWeek.toISOString().split('T')[0];
+      const weekEndDate = endOfWeek.toISOString().split('T')[0];
+      
+      const reports = await storage.getPeriodicReports('end_of_week');
+      const currentWeekReport = reports.find(r => 
+        r.weekStartDate === weekStartDate && r.weekEndDate === weekEndDate
+      );
+      
+      res.json(currentWeekReport || null);
+    } catch (error) {
+      console.error("Error fetching current week's report:", error);
+      res.status(500).json({ message: "Failed to fetch current week's report" });
+    }
+  });
+
+  // Generate End of Day report - must be before :id route
+  app.post('/api/periodic-reports/end-of-day', requireAuth, async (req, res) => {
+    try {
+      const { date } = req.body;
+      const userId = req.session?.userId;
+      
+      if (!date) {
+        return res.status(400).json({ message: "Date is required" });
+      }
+
+      const report = await storage.generateEndOfDayReport(date, userId);
+      res.json(report);
+    } catch (error) {
+      console.error("Error generating end of day report:", error);
+      res.status(500).json({ message: "Failed to generate end of day report" });
+    }
+  });
+
+  // Generate End of Week report - must be before :id route
+  app.post('/api/periodic-reports/end-of-week', requireAuth, async (req, res) => {
+    try {
+      const { weekStartDate, weekEndDate } = req.body;
+      const userId = req.session?.userId;
+      
+      if (!weekStartDate || !weekEndDate) {
+        return res.status(400).json({ message: "Week start and end dates are required" });
+      }
+
+      const report = await storage.generateEndOfWeekReport(weekStartDate, weekEndDate, userId);
+      res.json(report);
+    } catch (error) {
+      console.error("Error generating end of week report:", error);
+      res.status(500).json({ message: "Failed to generate end of week report" });
+    }
+  });
+
   app.get('/api/periodic-reports/:id', requireAuth, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid ID parameter" });
+      }
       const report = await storage.getPeriodicReport(id);
       if (!report) {
         return res.status(404).json({ message: "Report not found" });
@@ -861,41 +937,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Generate End of Day report
-  app.post('/api/periodic-reports/end-of-day', requireAuth, async (req, res) => {
-    try {
-      const { date } = req.body;
-      const userId = req.session?.userId;
-      
-      if (!date) {
-        return res.status(400).json({ message: "Date is required" });
-      }
 
-      const report = await storage.generateEndOfDayReport(date, userId);
-      res.json(report);
-    } catch (error) {
-      console.error("Error generating end of day report:", error);
-      res.status(500).json({ message: "Failed to generate end of day report" });
-    }
-  });
-
-  // Generate End of Week report
-  app.post('/api/periodic-reports/end-of-week', requireAuth, async (req, res) => {
-    try {
-      const { weekStartDate, weekEndDate } = req.body;
-      const userId = req.session?.userId;
-      
-      if (!weekStartDate || !weekEndDate) {
-        return res.status(400).json({ message: "Week start and end dates are required" });
-      }
-
-      const report = await storage.generateEndOfWeekReport(weekStartDate, weekEndDate, userId);
-      res.json(report);
-    } catch (error) {
-      console.error("Error generating end of week report:", error);
-      res.status(500).json({ message: "Failed to generate end of week report" });
-    }
-  });
 
   // Finalize a periodic report
   app.put('/api/periodic-reports/:id/finalize', requireAuth, async (req, res) => {
@@ -918,42 +960,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get today's end of day report
-  app.get('/api/periodic-reports/today', requireAuth, async (req, res) => {
-    try {
-      const today = new Date().toISOString().split('T')[0];
-      const report = await storage.getPeriodicReportByDate('end_of_day', today);
-      res.json(report);
-    } catch (error) {
-      console.error("Error fetching today's report:", error);
-      res.status(500).json({ message: "Failed to fetch today's report" });
-    }
-  });
 
-  // Get current week's end of week report
-  app.get('/api/periodic-reports/current-week', requireAuth, async (req, res) => {
-    try {
-      const today = new Date();
-      const dayOfWeek = today.getDay(); // 0 = Sunday, 1 = Monday, etc.
-      const startOfWeek = new Date(today);
-      startOfWeek.setDate(today.getDate() - dayOfWeek);
-      const endOfWeek = new Date(startOfWeek);
-      endOfWeek.setDate(startOfWeek.getDate() + 6);
-      
-      const weekStartDate = startOfWeek.toISOString().split('T')[0];
-      const weekEndDate = endOfWeek.toISOString().split('T')[0];
-      
-      const reports = await storage.getPeriodicReports('end_of_week');
-      const currentWeekReport = reports.find(r => 
-        r.weekStartDate === weekStartDate && r.weekEndDate === weekEndDate
-      );
-      
-      res.json(currentWeekReport || null);
-    } catch (error) {
-      console.error("Error fetching current week's report:", error);
-      res.status(500).json({ message: "Failed to fetch current week's report" });
-    }
-  });
 
   const httpServer = createServer(app);
   return httpServer;
