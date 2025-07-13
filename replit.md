@@ -119,3 +119,11 @@ The system uses a relational database with the following main entities:
 - **Pull-to-refresh**: Native mobile interactions
 - **Swipe Navigation**: Gesture-based navigation
 - **Responsive Layout**: Adapts to different screen sizes
+
+## Recent Changes
+- **Cleared all sample data** and reset database to clean state for customer deployment
+- **Created fresh admin account** with credentials: username: `admin`, password: `admin123`
+- **Established basic roles** with Administrator (full access) and Staff (limited access) permissions
+- **Implemented field properties editor** with proper field name and placeholder updating
+- **Reorganized navigation** with main items (Dashboard, Calendar, Clients, Appointments) and "Other" dropdown for secondary functions
+- **Created standalone Forms Builder** page with drag-and-drop interface for custom form creation

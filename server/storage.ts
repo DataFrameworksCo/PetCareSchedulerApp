@@ -776,7 +776,7 @@ export class DatabaseStorage implements IStorage {
   // Admin setup
   async initializeAdmin(): Promise<void> {
     // Check if admin user already exists
-    const existingAdmin = await this.getUserByUsername('Admin');
+    const existingAdmin = await this.getUserByUsername('admin');
     if (existingAdmin) return;
 
     // Create admin role with full permissions
@@ -800,11 +800,30 @@ export class DatabaseStorage implements IStorage {
       adminRole = [createdRole];
     }
 
-    // Create admin user
+    // Create basic staff role
+    const staffPermissions: Permissions = {
+      clients: { view: true, create: true, edit: true, delete: false },
+      pets: { view: true, create: true, edit: true, delete: false },
+      appointments: { view: true, create: true, edit: true, delete: false },
+      reports: { view: true, create: false, edit: false, delete: false },
+      users: { view: false, create: false, edit: false, delete: false },
+      settings: { view: false, edit: false }
+    };
+
+    let staffRole = await db.select().from(roles).where(eq(roles.name, 'Staff')).limit(1);
+    if (staffRole.length === 0) {
+      await db.insert(roles).values({
+        name: 'Staff',
+        description: 'Basic staff access',
+        permissions: staffPermissions
+      }).returning();
+    }
+
+    // Create admin user with simple credentials (user should change on first login)
     const adminUser = await this.createUser({
-      username: 'Admin',
-      password: 'Letmein@123',
-      email: 'admin@petgrooming.com',
+      username: 'admin',
+      password: 'admin123',
+      email: 'admin@example.com',
       firstName: 'System',
       lastName: 'Administrator',
       isActive: true
@@ -816,21 +835,16 @@ export class DatabaseStorage implements IStorage {
       await this.assignRoleToUser(adminUser.id, roleId);
     }
 
-    // Create initial tags (only if they don't exist)
-    const initialTags = [
-      { name: "VIP Client", color: "#FFD700", description: "Premium client requiring special attention" },
-      { name: "Aggressive", color: "#FF4444", description: "Requires careful handling" },
-      { name: "Anxious", color: "#FFA500", description: "Nervous pet, needs calming approach" },
-      { name: "Senior Pet", color: "#8B4513", description: "Older pet requiring gentle care" },
-      { name: "Medical Condition", color: "#FF69B4", description: "Has ongoing medical issues" },
-      { name: "Regular Client", color: "#32CD32", description: "Loyal returning customer" }
-    ];
-
-    for (const tagData of initialTags) {
-      const existingTag = await db.select().from(tags).where(eq(tags.name, tagData.name)).limit(1);
-      if (existingTag.length === 0) {
-        await this.createTag(tagData);
-      }
+    // Create a default location
+    const existingLocation = await db.select().from(locations).limit(1);
+    if (existingLocation.length === 0) {
+      await db.insert(locations).values({
+        name: 'Main Location',
+        address: '',
+        phone: '',
+        email: '',
+        isActive: true
+      });
     }
   }
 
