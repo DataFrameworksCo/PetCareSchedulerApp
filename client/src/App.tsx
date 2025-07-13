@@ -18,6 +18,7 @@ import FormsBuilder from "@/pages/forms-builder";
 import NotFound from "@/pages/not-found";
 import UserProfileDropdown from "@/components/user-profile-dropdown";
 import NotificationsDropdown from "@/components/notifications-dropdown";
+import HelpSystem from "@/components/help-system";
 import { cn } from "@/lib/utils";
 import { 
   Calendar as CalendarIcon, 
@@ -254,6 +255,9 @@ function Router() {
           </Switch>
         </div>
       </main>
+      
+      {/* Help System */}
+      <HelpSystem />
     </div>
   );
 }
