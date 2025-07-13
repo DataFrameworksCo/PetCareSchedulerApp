@@ -102,7 +102,7 @@ export function PeriodicReportsWidget() {
             <FileText className="w-5 h-5" />
             Periodic Reports
           </div>
-          <Link href="/periodic-reports">
+          <Link href="/reports">
             <Button variant="ghost" size="sm">
               <ArrowRight className="w-4 h-4" />
             </Button>
@@ -198,7 +198,7 @@ export function PeriodicReportsWidget() {
 
         {/* Action Buttons */}
         <div className="flex gap-2 pt-2">
-          <Link href="/periodic-reports">
+          <Link href="/reports">
             <Button variant="outline" size="sm" className="flex-1">
               View All Reports
             </Button>

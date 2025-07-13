@@ -12,8 +12,9 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { FileText, Download, Filter, Plus, Play, Calendar } from "lucide-react";
+import { FileText, Download, Filter, Plus, Play, Calendar, Clock, DollarSign, Users, TrendingUp, CheckCircle, Edit, RefreshCw } from "lucide-react";
 import { formatDate } from "@/lib/utils";
+import { PeriodicReport, InsertPeriodicReport } from "@shared/schema";
 
 interface ReportFilter {
   dateFrom?: string;
@@ -50,6 +51,11 @@ export default function Reports() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newReportName, setNewReportName] = useState("");
   const [newReportDescription, setNewReportDescription] = useState("");
+  
+  // Periodic reports state
+  const [selectedPeriodicReport, setSelectedPeriodicReport] = useState<PeriodicReport | null>(null);
+  const [isPeriodicEditDialogOpen, setIsPeriodicEditDialogOpen] = useState(false);
+  const [periodicReportFilter, setPeriodicReportFilter] = useState<"all" | "end_of_day" | "end_of_week">("all");
 
   // Available columns for each report type
   const reportColumns = {
@@ -69,6 +75,50 @@ export default function Reports() {
   const { data: reports, isLoading: reportsLoading } = useQuery<Report[]>({
     queryKey: ["/api/reports"],
     enabled: permissions?.reports?.view,
+  });
+
+  // Periodic reports queries
+  const { data: periodicReports = [], isLoading: periodicReportsLoading } = useQuery<PeriodicReport[]>({
+    queryKey: ["/api/periodic-reports"],
+    enabled: permissions?.reports?.view,
+  });
+
+  // Periodic reports mutations
+  const generateDailyReport = useMutation({
+    mutationFn: async (date: string) => {
+      return await apiRequest("POST", "/api/periodic-reports/end-of-day", { date });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/periodic-reports"] });
+    },
+  });
+
+  const generateWeeklyReport = useMutation({
+    mutationFn: async (data: { weekStartDate: string; weekEndDate: string }) => {
+      return await apiRequest("POST", "/api/periodic-reports/end-of-week", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/periodic-reports"] });
+    },
+  });
+
+  const updatePeriodicReport = useMutation({
+    mutationFn: async (data: { id: number; updates: Partial<InsertPeriodicReport> }) => {
+      return await apiRequest("PUT", `/api/periodic-reports/${data.id}`, data.updates);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/periodic-reports"] });
+      setIsPeriodicEditDialogOpen(false);
+    },
+  });
+
+  const finalizePeriodicReport = useMutation({
+    mutationFn: async (id: number) => {
+      return await apiRequest("PUT", `/api/periodic-reports/${id}/finalize`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/periodic-reports"] });
+    },
   });
 
   const generateReportMutation = useMutation({
@@ -221,6 +271,7 @@ export default function Reports() {
         <TabsList>
           <TabsTrigger value="generate">Generate Report</TabsTrigger>
           <TabsTrigger value="saved">Saved Reports</TabsTrigger>
+          <TabsTrigger value="periodic">Periodic Reports</TabsTrigger>
         </TabsList>
 
         <TabsContent value="generate" className="space-y-6">
@@ -435,6 +486,179 @@ export default function Reports() {
                 </Card>
               ))
             )}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="periodic">
+          <div className="space-y-6">
+            {/* Generate New Reports */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Generate New Reports</CardTitle>
+                <CardDescription>Create today's End of Day report or this week's End of Week report</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Button 
+                    onClick={() => generateDailyReport.mutate(new Date().toISOString().split('T')[0])}
+                    disabled={generateDailyReport.isPending}
+                    className="h-24 flex-col"
+                  >
+                    <Calendar className="h-6 w-6 mb-2" />
+                    <div className="text-center">
+                      <div className="font-semibold">End of Day Report</div>
+                      <div className="text-sm opacity-75">Generate today's report</div>
+                    </div>
+                  </Button>
+                  <Button 
+                    onClick={() => {
+                      const today = new Date();
+                      const dayOfWeek = today.getDay();
+                      const startOfWeek = new Date(today);
+                      startOfWeek.setDate(today.getDate() - dayOfWeek);
+                      const endOfWeek = new Date(startOfWeek);
+                      endOfWeek.setDate(startOfWeek.getDate() + 6);
+                      
+                      generateWeeklyReport.mutate({
+                        weekStartDate: startOfWeek.toISOString().split('T')[0],
+                        weekEndDate: endOfWeek.toISOString().split('T')[0],
+                      });
+                    }}
+                    disabled={generateWeeklyReport.isPending}
+                    className="h-24 flex-col"
+                  >
+                    <Calendar className="h-6 w-6 mb-2" />
+                    <div className="text-center">
+                      <div className="font-semibold">End of Week Report</div>
+                      <div className="text-sm opacity-75">Generate this week's report</div>
+                    </div>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Filter Controls */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Filter Reports</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex gap-2">
+                  <Button
+                    variant={periodicReportFilter === "all" ? "default" : "outline"}
+                    onClick={() => setPeriodicReportFilter("all")}
+                  >
+                    All Reports
+                  </Button>
+                  <Button
+                    variant={periodicReportFilter === "end_of_day" ? "default" : "outline"}
+                    onClick={() => setPeriodicReportFilter("end_of_day")}
+                  >
+                    Daily Reports
+                  </Button>
+                  <Button
+                    variant={periodicReportFilter === "end_of_week" ? "default" : "outline"}
+                    onClick={() => setPeriodicReportFilter("end_of_week")}
+                  >
+                    Weekly Reports
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Periodic Reports List */}
+            <div className="grid gap-4">
+              {periodicReportsLoading ? (
+                <div className="text-center py-8">Loading periodic reports...</div>
+              ) : periodicReports?.filter(report => 
+                  periodicReportFilter === "all" || report.reportType === periodicReportFilter
+                ).length === 0 ? (
+                <Card>
+                  <CardContent className="flex flex-col items-center justify-center py-8">
+                    <FileText className="h-12 w-12 text-gray-400 mb-4" />
+                    <p className="text-gray-500 text-center">No periodic reports found</p>
+                    <p className="text-sm text-gray-400 text-center mt-1">
+                      Generate your first End of Day or End of Week report
+                    </p>
+                  </CardContent>
+                </Card>
+              ) : (
+                periodicReports?.filter(report => 
+                  periodicReportFilter === "all" || report.reportType === periodicReportFilter
+                ).map((report) => (
+                  <Card key={report.id}>
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <CardTitle className="text-lg flex items-center gap-2">
+                            {report.reportType === "end_of_day" ? (
+                              <Clock className="h-5 w-5" />
+                            ) : (
+                              <Calendar className="h-5 w-5" />
+                            )}
+                            {report.reportType === "end_of_day" ? "End of Day Report" : "End of Week Report"}
+                          </CardTitle>
+                          <CardDescription>
+                            {report.reportType === "end_of_day" 
+                              ? `For ${formatDate(report.date || new Date())}` 
+                              : `Week of ${formatDate(report.weekStartDate || new Date())} - ${formatDate(report.weekEndDate || new Date())}`
+                            }
+                          </CardDescription>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Badge variant={report.isFinalized ? "default" : "secondary"}>
+                            {report.isFinalized ? "Finalized" : "Draft"}
+                          </Badge>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setSelectedPeriodicReport(report);
+                              setIsPeriodicEditDialogOpen(true);
+                            }}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                        <div className="text-center">
+                          <div className="text-2xl font-bold text-blue-600">{report.totalAppointments}</div>
+                          <div className="text-sm text-gray-500">Total Appointments</div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-2xl font-bold text-green-600">${report.totalRevenue}</div>
+                          <div className="text-sm text-gray-500">Total Revenue</div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-2xl font-bold text-green-600">{report.completedAppointments}</div>
+                          <div className="text-sm text-gray-500">Completed</div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-2xl font-bold text-purple-600">{report.newClients}</div>
+                          <div className="text-sm text-gray-500">New Clients</div>
+                        </div>
+                      </div>
+                      
+                      <div className="flex justify-end gap-2">
+                        {!report.isFinalized && (
+                          <Button
+                            size="sm"
+                            onClick={() => finalizePeriodicReport.mutate(report.id)}
+                            disabled={finalizePeriodicReport.isPending}
+                          >
+                            <CheckCircle className="h-4 w-4 mr-2" />
+                            Finalize Report
+                          </Button>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))
+              )}
+            </div>
           </div>
         </TabsContent>
       </Tabs>
