@@ -1201,13 +1201,13 @@ export class DatabaseStorage implements IStorage {
         .filter(a => a.serviceType === 'boarding')
         .reduce((sum, a) => sum + parseFloat(a.totalAmount || '0'), 0);
 
-      // Get new clients created on this date - using PostgreSQL compatible approach
-      const newClientsToday = await db
-        .select()
-        .from(clients)
-        .where(
-          sql`${clients.createdAt}::date = ${date}`
-        );
+      // Get all clients and filter by date in JavaScript to avoid SQL issues
+      const allClients = await db.select().from(clients);
+      const newClientsToday = allClients.filter(client => {
+        if (!client.createdAt) return false;
+        const clientDate = new Date(client.createdAt).toISOString().split('T')[0];
+        return clientDate === date;
+      });
 
       // Create the report
       const reportData: InsertPeriodicReport = {
@@ -1250,16 +1250,18 @@ export class DatabaseStorage implements IStorage {
         return existingReport[0];
       }
 
-      // Get appointments for the week - using PostgreSQL compatible approach
-      const weekAppointments = await db
+      // Get all appointments and filter by date range in JavaScript
+      const allAppointments = await db
         .select()
         .from(appointments)
         .innerJoin(clients, eq(appointments.clientId, clients.id))
         .innerJoin(pets, eq(appointments.petId, pets.id))
-        .innerJoin(locations, eq(appointments.locationId, locations.id))
-        .where(
-          sql`${appointments.appointmentDate}::date >= ${weekStartDate} AND ${appointments.appointmentDate}::date <= ${weekEndDate}`
-        );
+        .innerJoin(locations, eq(appointments.locationId, locations.id));
+
+      const weekAppointments = allAppointments.filter(a => {
+        const appointmentDate = new Date(a.appointments.appointmentDate).toISOString().split('T')[0];
+        return appointmentDate >= weekStartDate && appointmentDate <= weekEndDate;
+      });
 
       // Calculate metrics
       const totalAppointments = weekAppointments.length;
@@ -1279,13 +1281,13 @@ export class DatabaseStorage implements IStorage {
         .filter(a => a.appointments.serviceType === 'boarding')
         .reduce((sum, a) => sum + parseFloat(a.appointments.totalAmount || '0'), 0);
 
-      // Get new clients created during the week - using PostgreSQL compatible approach
-      const newClientsThisWeek = await db
-        .select()
-        .from(clients)
-        .where(
-          sql`${clients.createdAt}::date >= ${weekStartDate} AND ${clients.createdAt}::date <= ${weekEndDate}`
-        );
+      // Get all clients and filter by date range in JavaScript
+      const allClients = await db.select().from(clients);
+      const newClientsThisWeek = allClients.filter(client => {
+        if (!client.createdAt) return false;
+        const clientDate = new Date(client.createdAt).toISOString().split('T')[0];
+        return clientDate >= weekStartDate && clientDate <= weekEndDate;
+      });
 
       // Create the report
       const reportData: InsertPeriodicReport = {
