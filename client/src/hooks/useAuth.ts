@@ -64,7 +64,7 @@ export function useAuth() {
         credentials: "include",
       });
       
-      if (res.status === 401) {
+      if (res.status === 401 || res.status === 404) {
         return null;
       }
       
