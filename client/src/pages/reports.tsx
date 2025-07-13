@@ -21,8 +21,10 @@ import {
   CheckCircle,
   Plus,
   AlertCircle,
-  BarChart3
+  BarChart3,
+  FormInput
 } from "lucide-react";
+import FormsBuilder from "@/components/forms-builder";
 import { format } from "date-fns";
 
 interface Report {
@@ -100,12 +102,14 @@ export default function Reports() {
     reportType: 'appointments',
     filters: {
       dateRange: { start: '', end: '' },
-      status: '',
-      serviceType: '',
+      status: 'all',
+      serviceType: 'all',
       locationId: ''
     },
     columns: [] as string[]
   });
+  const [showFormsBuilder, setShowFormsBuilder] = useState(false);
+  const [savedForms, setSavedForms] = useState<any[]>([]);
 
   // Custom Reports Query
   const { data: customReports = [], isLoading: customReportsLoading } = useQuery({
@@ -203,8 +207,8 @@ export default function Reports() {
         reportType: 'appointments',
         filters: {
           dateRange: { start: '', end: '' },
-          status: '',
-          serviceType: '',
+          status: 'all',
+          serviceType: 'all',
           locationId: ''
         },
         columns: []
@@ -304,6 +308,15 @@ export default function Reports() {
     }
 
     createCustomReport.mutate(newReport);
+  };
+
+  const handleSaveForm = (form: any) => {
+    setSavedForms(prev => [...prev, form]);
+    setShowFormsBuilder(false);
+    toast({
+      title: "Success",
+      description: "Custom form saved successfully",
+    });
   };
 
   // Download handlers
@@ -481,9 +494,10 @@ export default function Reports() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="custom">Custom Reports</TabsTrigger>
           <TabsTrigger value="periodic">Daily & Weekly Reports</TabsTrigger>
+          <TabsTrigger value="forms">Forms Builder</TabsTrigger>
         </TabsList>
 
         <TabsContent value="custom" className="space-y-6">
@@ -588,7 +602,7 @@ export default function Reports() {
                               <SelectValue placeholder="All statuses" />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="">All statuses</SelectItem>
+                              <SelectItem value="all">All statuses</SelectItem>
                               <SelectItem value="scheduled">Scheduled</SelectItem>
                               <SelectItem value="confirmed">Confirmed</SelectItem>
                               <SelectItem value="in_progress">In Progress</SelectItem>
@@ -615,7 +629,7 @@ export default function Reports() {
                             <SelectValue placeholder="All service types" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="">All service types</SelectItem>
+                            <SelectItem value="all">All service types</SelectItem>
                             <SelectItem value="grooming">Grooming</SelectItem>
                             <SelectItem value="boarding">Boarding</SelectItem>
                           </SelectContent>
@@ -921,6 +935,75 @@ export default function Reports() {
                     </div>
                   ))}
                 </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="forms" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <div className="flex justify-between items-center">
+                <CardTitle className="flex items-center gap-2">
+                  <FormInput className="h-5 w-5" />
+                  Custom Forms Builder
+                </CardTitle>
+                <Button onClick={() => setShowFormsBuilder(true)}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Create Form
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {showFormsBuilder ? (
+                <FormsBuilder
+                  onSave={handleSaveForm}
+                  onCancel={() => setShowFormsBuilder(false)}
+                />
+              ) : (
+                <>
+                  {savedForms.length === 0 ? (
+                    <div className="text-center py-12">
+                      <FormInput className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+                      <p className="text-gray-600 mb-2">No custom forms created yet.</p>
+                      <p className="text-sm text-gray-500 mb-4">
+                        Create drag-and-drop forms for data collection, surveys, feedback, and more.
+                      </p>
+                      <Button onClick={() => setShowFormsBuilder(true)}>
+                        <Plus className="h-4 w-4 mr-2" />
+                        Create Your First Form
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {savedForms.map((form, index) => (
+                        <div key={index} className="border rounded-lg p-4">
+                          <div className="flex justify-between items-start">
+                            <div className="flex-1">
+                              <h3 className="font-semibold text-lg">{form.name}</h3>
+                              <p className="text-sm text-gray-600 mt-1">{form.description}</p>
+                              <div className="flex items-center gap-4 mt-2">
+                                <Badge variant="outline">{form.fields.length} fields</Badge>
+                                <Badge variant={form.settings.requireAuth ? "destructive" : "secondary"}>
+                                  {form.settings.requireAuth ? "Auth Required" : "Public"}
+                                </Badge>
+                              </div>
+                            </div>
+                            <div className="flex gap-2">
+                              <Button size="sm" variant="outline">
+                                <Download className="h-4 w-4 mr-2" />
+                                Export
+                              </Button>
+                              <Button size="sm" variant="outline">
+                                Edit
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
             </CardContent>
           </Card>
