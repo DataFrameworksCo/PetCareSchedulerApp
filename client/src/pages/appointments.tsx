@@ -822,8 +822,18 @@ export default function Appointments() {
           <div className="space-y-4">
             {selectedAppointment && (
               <div className="bg-slate-50 p-4 rounded-lg">
-                <h4 className="font-medium text-slate-900">{selectedAppointment.pet.name}</h4>
-                <p className="text-sm text-slate-600">Owner: {selectedAppointment.client.name}</p>
+                <h4 className="font-medium text-slate-900">
+                  {selectedAppointment.isWalkIn ? 
+                    selectedAppointment.walkInPetName || 'Walk-in Pet' : 
+                    selectedAppointment.pet?.name || 'Unknown Pet'
+                  }
+                </h4>
+                <p className="text-sm text-slate-600">
+                  Owner: {selectedAppointment.isWalkIn ? 
+                    'Walk-in Customer' : 
+                    selectedAppointment.client?.name || 'Unknown Client'
+                  }
+                </p>
                 <p className="text-sm text-slate-600">Service: {selectedAppointment.type}</p>
                 <p className="text-sm text-slate-600">Time: {formatTime(selectedAppointment.time)}</p>
               </div>
@@ -865,8 +875,18 @@ export default function Appointments() {
           <div className="space-y-4">
             {selectedAppointment && (
               <div className="bg-slate-50 p-4 rounded-lg">
-                <h4 className="font-medium text-slate-900">{selectedAppointment.pet.name}</h4>
-                <p className="text-sm text-slate-600">Owner: {selectedAppointment.client.name}</p>
+                <h4 className="font-medium text-slate-900">
+                  {selectedAppointment.isWalkIn ? 
+                    selectedAppointment.walkInPetName || 'Walk-in Pet' : 
+                    selectedAppointment.pet?.name || 'Unknown Pet'
+                  }
+                </h4>
+                <p className="text-sm text-slate-600">
+                  Owner: {selectedAppointment.isWalkIn ? 
+                    'Walk-in Customer' : 
+                    selectedAppointment.client?.name || 'Unknown Client'
+                  }
+                </p>
                 <p className="text-sm text-slate-600">Service: {selectedAppointment.type}</p>
               </div>
             )}
