@@ -93,7 +93,13 @@ function Router() {
   }
 
   if (!isAuthenticated) {
-    return <LoginPage />;
+    return (
+      <Switch>
+        <Route path="/super-admin-login" component={SuperAdminLogin} />
+        <Route path="/super-admin" component={SuperAdminPage} />
+        <Route component={LoginPage} />
+      </Switch>
+    );
   }
 
   return (
@@ -261,8 +267,6 @@ function Router() {
             <Route path="/user-management" component={UserManagement} />
             <Route path="/settings" component={Settings} />
             <Route path="/forms-builder" component={FormsBuilder} />
-            <Route path="/super-admin-login" component={SuperAdminLogin} />
-            <Route path="/super-admin" component={SuperAdminPage} />
             <Route component={NotFound} />
           </Switch>
         </div>

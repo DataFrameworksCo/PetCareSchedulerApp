@@ -263,6 +263,14 @@ export default function LoginPage() {
                       ABC Grooming & Boarding<br />
                       Slug: abc-grooming | Username: admin | Password: admin123
                     </p>
+                    <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                      <a 
+                        href="/super-admin-login" 
+                        className="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 underline"
+                      >
+                        Super Admin Portal
+                      </a>
+                    </div>
                   </div>
                 </TabsContent>
                 
