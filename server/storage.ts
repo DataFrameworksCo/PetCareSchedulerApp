@@ -849,8 +849,8 @@ export class DatabaseStorage implements IStorage {
     return { ...user, userRoles: userRolesData };
   }
 
-  async getUsers(): Promise<User[]> {
-    return await db.select().from(users);
+  async getUsers(organizationId: number): Promise<User[]> {
+    return await db.select().from(users).where(eq(users.organizationId, organizationId));
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {

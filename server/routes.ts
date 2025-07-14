@@ -613,6 +613,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/users", requireAuth, checkPermission("users", "view"), async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
+      console.log("Getting users for organizationId:", organizationId);
       const users = await storage.getUsers(organizationId);
       const usersWithRoles = await Promise.all(
         users.map(async (user) => {
