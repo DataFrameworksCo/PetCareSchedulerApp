@@ -219,6 +219,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
 
   const createMutation = useMutation({
     mutationFn: async (data: FormData) => {
+      console.log("Create mutation called with data:", data);
       // Remove checkInImmediately from the appointment data
       const { checkInImmediately, ...appointmentData } = data;
       
@@ -243,8 +244,12 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
         appointmentData.walkInClientName = undefined;
       }
       
+      console.log("Sending appointment data to API:", appointmentData);
+      
       // Create the appointment
       const response: any = await apiRequest("POST", "/api/appointments", appointmentData);
+      
+      console.log("API response:", response);
       
       // If checkInImmediately is true, immediately check in the appointment
       if (checkInImmediately && response?.id) {
@@ -256,6 +261,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       return response;
     },
     onSuccess: (response, variables) => {
+      console.log("Appointment created successfully:", response);
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
       const message = variables.checkInImmediately 
         ? "Appointment created and checked in successfully" 
@@ -264,8 +270,9 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       onOpenChange(false);
       form.reset();
     },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to create appointment", variant: "destructive" });
+    onError: (error) => {
+      console.error("Create appointment error:", error);
+      toast({ title: "Error", description: `Failed to create appointment: ${error.message}`, variant: "destructive" });
     },
   });
 
@@ -301,6 +308,9 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
   };
 
   const onSubmit = (data: FormData) => {
+    console.log("Form submitted with data:", data);
+    console.log("Form errors:", form.formState.errors);
+    
     // Validate that the selected date is available
     if (isDateUnavailable(data.date)) {
       toast({
@@ -316,6 +326,9 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       ...data,
       isWalkIn: appointmentType === "walkin",
     };
+
+    console.log("Submitting appointment with data:", formData);
+    console.log("Appointment type:", appointmentType);
 
     if (appointment) {
       updateMutation.mutate(formData);
