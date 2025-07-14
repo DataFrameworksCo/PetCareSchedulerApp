@@ -749,14 +749,14 @@ export class DatabaseStorage implements IStorage {
       .values(insertAppointment)
       .returning();
     
-    const result = await this.getAppointment(appointment.id);
+    const result = await this.getAppointment(appointment.id, insertAppointment.organizationId);
     if (!result) {
       throw new Error("Failed to retrieve created appointment");
     }
     return result;
   }
 
-  async updateAppointment(id: number, updateData: Partial<InsertAppointment>): Promise<AppointmentWithDetails | undefined> {
+  async updateAppointment(id: number, updateData: Partial<InsertAppointment>, organizationId: number): Promise<AppointmentWithDetails | undefined> {
     const [appointment] = await db
       .update(appointments)
       .set(updateData)
@@ -765,15 +765,15 @@ export class DatabaseStorage implements IStorage {
     
     if (!appointment) return undefined;
     
-    return await this.getAppointment(id);
+    return await this.getAppointment(id, organizationId);
   }
 
-  async deleteAppointment(id: number): Promise<boolean> {
-    const result = await db.delete(appointments).where(eq(appointments.id, id));
+  async deleteAppointment(id: number, organizationId: number): Promise<boolean> {
+    const result = await db.delete(appointments).where(and(eq(appointments.id, id), eq(appointments.organizationId, organizationId)));
     return (result.rowCount || 0) > 0;
   }
 
-  async checkInAppointment(id: number, notes?: string): Promise<AppointmentWithDetails | undefined> {
+  async checkInAppointment(id: number, notes?: string, organizationId?: number): Promise<AppointmentWithDetails | undefined> {
     const updateData: any = {
       status: "checked-in",
       checkedInAt: new Date(),
@@ -792,7 +792,7 @@ export class DatabaseStorage implements IStorage {
     
     if (!appointment) return undefined;
     
-    return await this.getAppointment(id);
+    return await this.getAppointment(id, organizationId || appointment.organizationId);
   }
 
   async checkOutAppointment(id: number, data: {
@@ -800,7 +800,7 @@ export class DatabaseStorage implements IStorage {
     totalAmount?: string;
     paymentMethod?: string;
     paymentStatus?: string;
-  }): Promise<AppointmentWithDetails | undefined> {
+  }, organizationId?: number): Promise<AppointmentWithDetails | undefined> {
     const updateData: any = {
       status: "completed",
       checkedOutAt: new Date(),
@@ -816,18 +816,21 @@ export class DatabaseStorage implements IStorage {
     
     if (!appointment) return undefined;
     
-    return await this.getAppointment(id);
+    return await this.getAppointment(id, organizationId || appointment.organizationId);
   }
 
-  async updateAppointmentStatus(id: number, status: string): Promise<AppointmentWithDetails | undefined> {
+  async updateAppointmentStatus(id: number, status: string, organizationId: number): Promise<AppointmentWithDetails | undefined> {
     const updateData: any = {
       status,
       updatedAt: new Date()
     };
 
     // Set timestamps based on status
-    if (status === "checked-in" && !await this.getAppointment(id).then(apt => apt?.checkedInAt)) {
-      updateData.checkedInAt = new Date();
+    if (status === "checked-in") {
+      const existing = await this.getAppointment(id, organizationId);
+      if (!existing?.checkedInAt) {
+        updateData.checkedInAt = new Date();
+      }
     } else if (status === "in-progress") {
       // Keep existing check-in time, no checkout time yet
     } else if (status === "completed") {
@@ -842,7 +845,7 @@ export class DatabaseStorage implements IStorage {
     
     if (!appointment) return undefined;
     
-    return await this.getAppointment(id);
+    return await this.getAppointment(id, organizationId);
   }
 
   // Users & Authentication
