@@ -143,3 +143,6 @@ The system uses a relational database with the following main entities:
 - **Added footer attribution** - added "Powered by: The Good Computer Co." footer at the bottom of the application
 - **Fixed appointments page null safety** - resolved errors with walk-in appointments by adding proper null checks for client and pet properties
 - **Enhanced pet modal with tag management** - added comprehensive tag selection interface to pet creation/editing modal with visual tag display, easy removal, and automatic tag synchronization
+- **Fixed "Unknown Tag" issue** - corrected pet tags query URL formatting to properly fetch tag relationship data from API
+- **Removed duplicate empty pet record** - cleaned up database by removing empty pet entry that was causing duplicate tags sections
+- **Massively expanded help system** - created comprehensive in-app documentation with detailed step-by-step guides, troubleshooting section, daily workflows, and professional best practices covering all system features
