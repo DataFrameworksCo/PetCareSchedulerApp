@@ -101,6 +101,9 @@ export const users = pgTable("users", {
   twoFactorEnabled: boolean("two_factor_enabled").default(false),
   twoFactorBackupCodes: jsonb("two_factor_backup_codes"), // Array of backup codes
   twoFactorMethod: text("two_factor_method"), // 'email', 'phone', 'authenticator'
+  phoneNumber: varchar("phone_number", { length: 20 }), // Phone number for SMS 2FA
+  twoFactorVerificationCode: varchar("two_factor_verification_code", { length: 10 }), // Temporary verification code
+  twoFactorCodeExpires: timestamp("two_factor_code_expires"), // When the verification code expires
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
