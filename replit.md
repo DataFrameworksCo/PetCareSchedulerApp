@@ -136,4 +136,7 @@ The system uses a relational database with the following main entities:
 - **Improved appointment system** with color coding, walk-in support, and detailed appointment information display
 - **Added footer attribution** - "Powered by: The Good Computer Co." footer at bottom of application
 - **Fixed authentication loading issues** and null safety problems throughout the application
+- **Implemented subscription tier system** - Added Free, Silver ($59.99/month), and Gold ($79.99/month) plans for new organization signup with Square payment integration
+- **Enhanced organization creation flow** - Added beautiful plan selection interface with monthly/yearly billing options and payment processing
+- **Fixed 2FA settings display** - Resolved issue where Two-Factor Authentication settings were not appearing in Account tab, now properly shows 2FA status and setup options
 - **Maintained comprehensive documentation** covering all system features and workflows

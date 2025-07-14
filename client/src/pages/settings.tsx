@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Bell, Clock, DollarSign, User, Building, Users, LogOut, Moon, Sun, Tag, Plus, Edit, Trash2, MapPin, Settings as SettingsIcon, Shield } from "lucide-react";
+import { Bell, Clock, DollarSign, User, Building, Users, LogOut, Moon, Sun, Tag, Plus, Edit, Trash2, MapPin, Settings as SettingsIcon, Shield, QrCode, Mail, Smartphone, Key } from "lucide-react";
 import BusinessHoursSettings from "@/components/business-hours-settings";
 import { QuickActionsEditor } from "@/components/quick-actions-editor";
 import { TwoFactorSettings } from "@/components/two-factor-settings";
@@ -675,7 +675,134 @@ export default function Settings() {
             </CardContent>
           </Card>
 
-          <TwoFactorSettings />
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Shield className="h-5 w-5 mr-2" />
+                Two-Factor Authentication
+              </CardTitle>
+              <CardDescription>
+                Add an extra layer of security to your account
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className={`w-2 h-2 rounded-full ${user?.twoFactorEnabled ? 'bg-green-500' : 'bg-red-500'}`} />
+                    <span className="font-medium">
+                      {user?.twoFactorEnabled ? 'Enabled' : 'Disabled'}
+                    </span>
+                  </div>
+                  <Badge variant={user?.twoFactorEnabled ? 'default' : 'secondary'}>
+                    {user?.twoFactorEnabled ? 'Active' : 'Inactive'}
+                  </Badge>
+                </div>
+
+                {!user?.twoFactorEnabled ? (
+                  <div className="space-y-4">
+                    <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg">
+                      <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200">
+                        <Shield className="h-4 w-4" />
+                        <span className="font-medium">Enable Two-Factor Authentication</span>
+                      </div>
+                      <p className="text-sm text-amber-700 dark:text-amber-300 mt-1">
+                        Secure your account with an extra layer of protection. Choose your preferred method below.
+                      </p>
+                    </div>
+
+                    <div className="space-y-3">
+                      <h4 className="font-medium">Choose Authentication Method:</h4>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <Button
+                          variant="outline"
+                          className="flex items-center gap-2 h-20 flex-col"
+                          onClick={() => {
+                            toast({
+                              title: "Coming soon",
+                              description: "Authenticator app setup will be available soon",
+                            });
+                          }}
+                        >
+                          <QrCode className="h-6 w-6" />
+                          <span className="text-sm">Authenticator App</span>
+                        </Button>
+                        
+                        <Button
+                          variant="outline"
+                          className="flex items-center gap-2 h-20 flex-col"
+                          onClick={() => {
+                            toast({
+                              title: "Coming soon",
+                              description: "Email 2FA setup will be available soon",
+                            });
+                          }}
+                        >
+                          <Mail className="h-6 w-6" />
+                          <span className="text-sm">Email</span>
+                        </Button>
+                        
+                        <Button
+                          variant="outline"
+                          className="flex items-center gap-2 h-20 flex-col"
+                          onClick={() => {
+                            toast({
+                              title: "Coming soon",
+                              description: "SMS 2FA setup will be available soon",
+                            });
+                          }}
+                        >
+                          <Smartphone className="h-6 w-6" />
+                          <span className="text-sm">SMS</span>
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
+                      <div className="flex items-center gap-2 text-green-800 dark:text-green-200">
+                        <Shield className="h-4 w-4" />
+                        <span className="font-medium">Two-Factor Authentication Enabled</span>
+                      </div>
+                      <p className="text-sm text-green-700 dark:text-green-300 mt-1">
+                        Your account is protected with two-factor authentication.
+                      </p>
+                    </div>
+
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          toast({
+                            title: "Coming soon",
+                            description: "Backup codes will be available soon",
+                          });
+                        }}
+                      >
+                        <Key className="h-4 w-4 mr-2" />
+                        View Backup Codes
+                      </Button>
+                      
+                      <Button
+                        variant="destructive"
+                        onClick={() => {
+                          toast({
+                            title: "Coming soon",
+                            description: "2FA disable will be available soon",
+                          });
+                        }}
+                      >
+                        <Shield className="h-4 w-4 mr-2" />
+                        Disable 2FA
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
 
           <Card>
             <CardHeader>
