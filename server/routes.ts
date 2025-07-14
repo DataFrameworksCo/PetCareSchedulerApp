@@ -61,6 +61,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Admin initialization is handled by the migration script
 
+  // Get organization info by subdomain (public endpoint)
+  app.get("/api/organization-info", async (req, res) => {
+    try {
+      // Extract subdomain from hostname
+      const hostname = req.get('host') || '';
+      const subdomain = hostname.split('.')[0];
+      
+      if (!subdomain || subdomain === 'localhost' || subdomain.includes(':') || subdomain === 'petschedularpro') {
+        return res.status(400).json({ message: "Invalid subdomain" });
+      }
+
+      const organization = await storage.getOrganizationBySubdomain(subdomain);
+      
+      if (!organization) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+
+      // Return only public organization info (no sensitive data)
+      res.json({
+        id: organization.id,
+        name: organization.name,
+        subdomain: organization.subdomain,
+        industry: organization.industry,
+      });
+    } catch (error) {
+      console.error("Get organization info error:", error);
+      res.status(500).json({ message: "Failed to get organization info" });
+    }
+  });
+
   // Multi-tenant authentication routes
   app.post("/api/auth/login", async (req, res) => {
     try {
@@ -74,7 +104,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const hostname = req.get('host') || '';
       const subdomain = hostname.split('.')[0];
       
-      if (!subdomain || subdomain === 'localhost' || subdomain.includes(':')) {
+      if (!subdomain || subdomain === 'localhost' || subdomain.includes(':') || subdomain === 'petschedularpro') {
         return res.status(400).json({ message: "Invalid subdomain" });
       }
 

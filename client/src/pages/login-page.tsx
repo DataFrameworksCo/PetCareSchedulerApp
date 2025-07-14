@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -8,7 +8,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
 import { Building, Shield, Users, Calendar, BarChart3, ChevronDown, Check, Star, Crown } from "lucide-react";
@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { industryTypes, strongPasswordSchema } from "@shared/schema";
 
 const loginSchema = z.object({
+  subdomain: z.string().min(2, "Subdomain is required").optional(),
   username: z.string().min(2, "Username is required"),
   password: z.string().min(6, "Password must be at least 6 characters"),
 });
@@ -35,9 +36,17 @@ export default function LoginPage() {
   const [, navigate] = useLocation();
   const [activeTab, setActiveTab] = useState("login");
 
+  // Get organization info from subdomain
+  const { data: orgInfo, isLoading: isLoadingOrg } = useQuery({
+    queryKey: ["/api/organization-info"],
+    retry: false,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+
   const loginForm = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
+      subdomain: "",
       username: "",
       password: "",
     },
@@ -150,27 +159,43 @@ export default function LoginPage() {
 
   const loginMutation = useMutation({
     mutationFn: async (data: z.infer<typeof loginSchema>) => {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-        credentials: "include",
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "Login failed");
+      // If we have organization info from subdomain, use that
+      // Otherwise, redirect to the subdomain they entered
+      if (orgInfo) {
+        const response = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: data.username,
+            password: data.password
+          }),
+          credentials: "include",
+        });
+        
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.message || "Login failed");
+        }
+        
+        return response.json();
+      } else {
+        // Redirect to subdomain if entered
+        if (data.subdomain) {
+          window.location.href = `https://${data.subdomain}.petschedularpro.app`;
+          return;
+        }
+        throw new Error("Please enter your organization subdomain");
       }
-      
-      return response.json();
     },
-    onSuccess: () => {
-      toast({
-        title: "Login successful",
-        description: "Welcome to Pet Scheduler Pro!",
-      });
-      // Force a page refresh to ensure proper authentication state
-      window.location.href = "/";
+    onSuccess: (data) => {
+      if (data) {
+        toast({
+          title: "Login successful",
+          description: "Welcome to Pet Scheduler Pro!",
+        });
+        // Force a page refresh to ensure proper authentication state
+        window.location.href = "/";
+      }
     },
     onError: (error: any) => {
       toast({
@@ -324,9 +349,14 @@ export default function LoginPage() {
         <div className="w-full max-w-2xl mx-auto">
           <Card className="shadow-2xl bg-white bg-opacity-95 backdrop-blur-sm border border-white border-opacity-50">
             <CardHeader className="text-center">
-              <CardTitle className="text-2xl font-bold text-gray-900">Get Started</CardTitle>
+              <CardTitle className="text-2xl font-bold text-gray-900">
+                {orgInfo ? `${orgInfo.name} Portal` : "Get Started"}
+              </CardTitle>
               <CardDescription className="text-gray-600">
-                Access your company portal or create a new organization
+                {orgInfo 
+                  ? `Log in to your ${orgInfo.name} account`
+                  : "Access your company portal or create a new organization"
+                }
               </CardDescription>
             </CardHeader>
             <CardContent className="px-8 pb-8">
@@ -339,6 +369,31 @@ export default function LoginPage() {
                 <TabsContent value="login" className="space-y-4">
                   <Form {...loginForm}>
                     <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-4">
+                      {!orgInfo && (
+                        <FormField
+                          control={loginForm.control}
+                          name="subdomain"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Organization Subdomain</FormLabel>
+                              <FormControl>
+                                <div className="flex items-center">
+                                  <Input 
+                                    placeholder="your-company" 
+                                    {...field} 
+                                    className="rounded-r-none"
+                                  />
+                                  <span className="bg-gray-100 px-3 py-2 text-sm text-gray-600 border border-l-0 rounded-r-md">
+                                    .petschedularpro.app
+                                  </span>
+                                </div>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      )}
+                      
                       <FormField
                         control={loginForm.control}
                         name="username"
@@ -379,19 +434,35 @@ export default function LoginPage() {
                             </div>
                             Logging in...
                           </div>
+                        ) : orgInfo ? (
+                          `Login to ${orgInfo.name}`
                         ) : (
-                          "Login to Company Portal"
+                          "Go to Organization Portal"
                         )}
                       </Button>
                     </form>
                   </Form>
                   
                   <div className="text-center text-sm text-gray-600 mt-4">
-                    <p>Try with existing organization:</p>
-                    <p className="font-mono bg-gray-100 p-2 rounded text-xs">
-                      ABC Grooming & Boarding<br />
-                      Slug: abc-grooming | Username: admin | Password: ComplexPassword123!
-                    </p>
+                    {orgInfo ? (
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+                        <p className="font-semibold text-blue-900">Organization Portal</p>
+                        <p className="text-blue-700">{orgInfo.name}</p>
+                        <p className="text-xs text-blue-600 mt-1">
+                          {orgInfo.subdomain}.petschedularpro.app
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 mb-4">
+                        <p className="font-semibold text-gray-700">Try with existing organization:</p>
+                        <p className="text-xs text-gray-600 mt-1">
+                          Visit: <span className="font-mono">test.petschedularpro.app</span>
+                        </p>
+                        <p className="text-xs text-gray-600">
+                          Username: admin | Password: ComplexPassword123!
+                        </p>
+                      </div>
+                    )}
                     <div className="mt-4 pt-4 border-t border-gray-200">
                       <a 
                         href="/super-admin-login" 
