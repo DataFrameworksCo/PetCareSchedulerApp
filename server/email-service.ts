@@ -6,7 +6,7 @@ export class EmailService {
 
   constructor() {
     // For development, use a test account or configure with real SMTP
-    this.transporter = nodemailer.createTransporter({
+    this.transporter = nodemailer.createTransport({
       host: 'smtp.gmail.com',
       port: 587,
       secure: false,

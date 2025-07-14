@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertClientSchema, insertPetSchema, insertAppointmentSchema, insertUserSchema, insertRoleSchema, insertReportSchema, insertBusinessHoursSchema, insertClosureDateSchema, insertLocationSchema, insertPeriodicReportSchema, strongPasswordSchema } from "@shared/schema";
+import { emailService } from "./email-service";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import { pool } from "./db";
@@ -277,32 +278,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/auth/2fa/setup", requireAuth, async (req, res) => {
     try {
       const userId = (req.session as any).userId;
-      const { method } = req.body;
+      const { method, phoneNumber } = req.body;
       const user = await storage.getUserById(userId);
       
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
 
-      const secret = speakeasy.generateSecret({
-        name: `Pet Scheduler Pro (${user.username})`,
-        issuer: 'Pet Scheduler Pro',
-      });
-
       let response: any = {
-        secret: secret.base32,
         method: method,
       };
 
       if (method === "authenticator") {
+        const secret = speakeasy.generateSecret({
+          name: `Pet Scheduler Pro (${user.username})`,
+          issuer: 'Pet Scheduler Pro',
+        });
+        
         const qrCodeUrl = await QRCode.toDataURL(secret.otpauth_url);
+        response.secret = secret.base32;
         response.qrCode = qrCodeUrl;
       } else if (method === "email") {
-        // In a real implementation, send email with code
+        if (!user.email) {
+          return res.status(400).json({ message: "No email address on file" });
+        }
+        
+        // Generate a 6-digit code
+        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+        
+        // Store the code temporarily
+        await storage.storeTemporary2FACode(userId, code, expiresAt);
+        
+        // Send email
+        const orgData = await storage.getOrganizationById(user.organizationId);
+        const emailSent = await emailService.send2FACode(user.email, code, orgData?.name || 'Pet Scheduler Pro');
+        
+        if (!emailSent) {
+          return res.status(500).json({ message: "Failed to send verification email" });
+        }
+        
         response.message = "Verification code sent to your email";
       } else if (method === "phone") {
-        // In a real implementation, send SMS with code
+        if (!phoneNumber) {
+          return res.status(400).json({ message: "Phone number is required" });
+        }
+        
+        // Generate a 6-digit code
+        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+        
+        // Store the code temporarily and update phone number
+        await storage.storeTemporary2FACode(userId, code, expiresAt);
+        await storage.updateUserPhone(userId, phoneNumber);
+        
+        // In a real implementation, send SMS here
+        console.log(`SMS 2FA code for ${phoneNumber}: ${code}`);
+        
         response.message = "Verification code sent to your phone";
+        response.phoneNumber = phoneNumber;
       }
 
       res.json(response);
@@ -315,17 +349,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/auth/2fa/verify", requireAuth, async (req, res) => {
     try {
       const userId = (req.session as any).userId;
-      const { token, secret } = req.body;
+      const { token, secret, method } = req.body;
 
-      const verified = speakeasy.totp.verify({
-        secret: secret,
-        encoding: 'base32',
-        token: token,
-        window: 1,
-      });
+      let verified = false;
+      
+      if (method === "authenticator") {
+        verified = speakeasy.totp.verify({
+          secret: secret,
+          encoding: 'base32',
+          token: token,
+          window: 1,
+        });
+      } else if (method === "email" || method === "phone") {
+        verified = await storage.verify2FACode(userId, token);
+      }
 
       if (!verified) {
-        return res.status(400).json({ message: "Invalid token" });
+        return res.status(400).json({ message: "Invalid verification code" });
       }
 
       // Generate backup codes
@@ -334,9 +374,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
 
       // Save 2FA settings
-      await storage.updateUser2FA(userId, secret, true, backupCodes);
+      await storage.updateUser2FA(userId, secret || "", true, backupCodes, method);
 
-      res.json({ backupCodes });
+      res.json({ 
+        message: "2FA enabled successfully",
+        backupCodes: backupCodes 
+      });
     } catch (error) {
       console.error("2FA verify error:", error);
       res.status(500).json({ message: "Failed to verify 2FA" });

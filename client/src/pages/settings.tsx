@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,11 +17,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import BusinessHoursSettings from "@/components/business-hours-settings";
 import { QuickActionsEditor } from "@/components/quick-actions-editor";
 import { TwoFactorSettings } from "@/components/two-factor-settings";
+import { TwoFactorSetup } from "@/components/two-factor-setup";
 import type { Tag as TagType, Location } from "@shared/schema";
 
 export default function Settings() {
   const { user, permissions, logout } = useAuth();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [newTagName, setNewTagName] = useState("");
   const [newTagColor, setNewTagColor] = useState("#6B7280");
@@ -34,6 +36,7 @@ export default function Settings() {
   const [newLocationAddress, setNewLocationAddress] = useState("");
   const [newLocationPhone, setNewLocationPhone] = useState("");
   const [newLocationEmail, setNewLocationEmail] = useState("");
+  const [show2FASetup, setShow2FASetup] = useState(false);
 
   const { data: tags = [], isLoading: tagsLoading } = useQuery<TagType[]>({
     queryKey: ["/api/tags"],
@@ -756,12 +759,7 @@ export default function Settings() {
                         <Button
                           variant="outline"
                           className="flex items-center gap-2 h-20 flex-col"
-                          onClick={() => {
-                            toast({
-                              title: "Coming soon",
-                              description: "Authenticator app setup will be available soon",
-                            });
-                          }}
+                          onClick={() => setShow2FASetup(true)}
                         >
                           <QrCode className="h-6 w-6" />
                           <span className="text-sm">Authenticator App</span>
@@ -770,12 +768,7 @@ export default function Settings() {
                         <Button
                           variant="outline"
                           className="flex items-center gap-2 h-20 flex-col"
-                          onClick={() => {
-                            toast({
-                              title: "Coming soon",
-                              description: "Email 2FA setup will be available soon",
-                            });
-                          }}
+                          onClick={() => setShow2FASetup(true)}
                         >
                           <Mail className="h-6 w-6" />
                           <span className="text-sm">Email</span>
@@ -784,12 +777,7 @@ export default function Settings() {
                         <Button
                           variant="outline"
                           className="flex items-center gap-2 h-20 flex-col"
-                          onClick={() => {
-                            toast({
-                              title: "Coming soon",
-                              description: "SMS 2FA setup will be available soon",
-                            });
-                          }}
+                          onClick={() => setShow2FASetup(true)}
                         >
                           <Smartphone className="h-6 w-6" />
                           <span className="text-sm">SMS</span>
@@ -938,6 +926,23 @@ export default function Settings() {
           </Card>
         </TabsContent>
       </Tabs>
+      
+      {/* 2FA Setup Dialog */}
+      <Dialog open={show2FASetup} onOpenChange={setShow2FASetup}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Set Up Two-Factor Authentication</DialogTitle>
+          </DialogHeader>
+          <div className="flex justify-center">
+            <TwoFactorSetup 
+              onSuccess={() => {
+                setShow2FASetup(false);
+                queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+              }}
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

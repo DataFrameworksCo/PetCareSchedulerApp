@@ -20,9 +20,12 @@ export interface IStorage {
   validateSuperAdminCredentials(username: string, password: string): Promise<any>;
   
   // 2FA
-  updateUser2FA(userId: number, secret: string, enabled: boolean, backupCodes: string[]): Promise<User | undefined>;
+  updateUser2FA(userId: number, secret: string, enabled: boolean, backupCodes: string[], method?: string): Promise<User | undefined>;
   getUser2FASecret(userId: number): Promise<string | null>;
   verifyUser2FA(userId: number, token: string): Promise<boolean>;
+  storeTemporary2FACode(userId: number, code: string, expiresAt: Date): Promise<void>;
+  updateUserPhone(userId: number, phoneNumber: string): Promise<User | undefined>;
+  verify2FACode(userId: number, code: string): Promise<boolean>;
   
   // Helpdesk
   createHelpdeskTicket(ticket: any): Promise<any>;
@@ -361,19 +364,69 @@ export class DatabaseStorage implements IStorage {
   }
   
   // 2FA methods
-  async updateUser2FA(userId: number, secret: string, enabled: boolean, backupCodes: string[]): Promise<User | undefined> {
+  async updateUser2FA(userId: number, secret: string, enabled: boolean, backupCodes: string[], method?: string): Promise<User | undefined> {
+    const updateData: any = {
+      twoFactorSecret: secret,
+      twoFactorEnabled: enabled,
+      twoFactorBackupCodes: backupCodes,
+      updatedAt: new Date()
+    };
+    
+    if (method) {
+      updateData.twoFactorMethod = method;
+    }
+    
+    const [user] = await db
+      .update(users)
+      .set(updateData)
+      .where(eq(users.id, userId))
+      .returning();
+    
+    return user;
+  }
+
+  async storeTemporary2FACode(userId: number, code: string, expiresAt: Date): Promise<void> {
+    await db
+      .update(users)
+      .set({
+        twoFactorVerificationCode: code,
+        twoFactorCodeExpires: expiresAt,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async updateUserPhone(userId: number, phoneNumber: string): Promise<User | undefined> {
     const [user] = await db
       .update(users)
       .set({
-        twoFactorSecret: secret,
-        twoFactorEnabled: enabled,
-        twoFactorBackupCodes: backupCodes,
+        phoneNumber: phoneNumber,
         updatedAt: new Date()
       })
       .where(eq(users.id, userId))
       .returning();
     
     return user;
+  }
+
+  async verify2FACode(userId: number, code: string): Promise<boolean> {
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    
+    if (!user || !user.twoFactorVerificationCode || !user.twoFactorCodeExpires) {
+      return false;
+    }
+    
+    // Check if code is expired
+    if (new Date() > user.twoFactorCodeExpires) {
+      return false;
+    }
+    
+    // Check if code matches
+    return user.twoFactorVerificationCode === code;
   }
   
   async getUser2FASecret(userId: number): Promise<string | null> {
