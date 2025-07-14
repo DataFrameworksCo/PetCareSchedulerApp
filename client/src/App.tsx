@@ -256,6 +256,15 @@ function Router() {
         </div>
       </main>
       
+      {/* Footer */}
+      <footer className="border-t border-slate-200 bg-white/50 backdrop-blur-sm">
+        <div className="container mx-auto px-4 sm:px-6 py-4">
+          <div className="text-center text-sm text-slate-600">
+            Powered by: The Good Computer Co.
+          </div>
+        </div>
+      </footer>
+      
       {/* Help System */}
       <HelpSystem />
     </div>
