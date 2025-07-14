@@ -52,7 +52,18 @@ export default function LoginPage() {
 
   const loginMutation = useMutation({
     mutationFn: async (data: z.infer<typeof loginSchema>) => {
-      const response = await apiRequest("POST", "/api/auth/login", data);
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+        credentials: "include",
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Login failed");
+      }
+      
       return response.json();
     },
     onSuccess: () => {
@@ -60,7 +71,8 @@ export default function LoginPage() {
         title: "Login successful",
         description: "Welcome to Pet Scheduler Pro!",
       });
-      navigate("/");
+      // Force a page refresh to ensure proper authentication state
+      window.location.href = "/";
     },
     onError: (error: any) => {
       toast({
@@ -227,7 +239,16 @@ export default function LoginPage() {
                         className="w-full" 
                         disabled={loginMutation.isPending}
                       >
-                        {loginMutation.isPending ? "Logging in..." : "Login to Company Portal"}
+                        {loginMutation.isPending ? (
+                          <div className="flex items-center justify-center gap-2">
+                            <div className="w-4 h-4 bg-blue-600 rounded-full flex items-center justify-center animate-bounce">
+                              <div className="w-2 h-2 bg-white rounded-full"></div>
+                            </div>
+                            Logging in...
+                          </div>
+                        ) : (
+                          "Login to Company Portal"
+                        )}
                       </Button>
                     </form>
                   </Form>
@@ -309,7 +330,16 @@ export default function LoginPage() {
                         className="w-full" 
                         disabled={createOrgMutation.isPending}
                       >
-                        {createOrgMutation.isPending ? "Creating..." : "Create New Organization"}
+                        {createOrgMutation.isPending ? (
+                          <div className="flex items-center justify-center gap-2">
+                            <div className="w-4 h-4 bg-blue-600 rounded-full flex items-center justify-center animate-bounce">
+                              <div className="w-2 h-2 bg-white rounded-full"></div>
+                            </div>
+                            Creating...
+                          </div>
+                        ) : (
+                          "Create New Organization"
+                        )}
                       </Button>
                     </form>
                   </Form>

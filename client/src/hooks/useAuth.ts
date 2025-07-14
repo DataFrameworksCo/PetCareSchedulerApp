@@ -89,19 +89,29 @@ export function useAuth() {
     refetchOnWindowFocus: false,
     refetchOnMount: true,
     refetchInterval: false,
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 0, // No cache - always fetch fresh
   });
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: { organizationSlug: string; username: string; password: string }) => {
-      return await apiRequest("POST", "/api/auth/login", credentials);
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(credentials),
+        credentials: "include",
+      });
+      
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || "Login failed");
+      }
+      
+      return await res.json();
     },
     onSuccess: () => {
+      // Clear and refetch auth data
       queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
-      // Force refetch to immediately update auth state
       queryClient.refetchQueries({ queryKey: ["/api/auth/me"] });
-      // Ensure we navigate to the root path after login
-      window.location.href = "/";
     },
   });
 
