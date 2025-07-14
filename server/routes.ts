@@ -56,37 +56,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     },
   }));
 
-  // Initialize admin user on startup
-  await storage.initializeAdmin();
+  // Admin initialization is handled by the migration script
 
-  // Authentication routes
+  // Multi-tenant authentication routes
   app.post("/api/auth/login", async (req, res) => {
     try {
-      const { username, password } = req.body;
+      const { organizationSlug, username, password } = req.body;
       
-      if (!username || !password) {
-        return res.status(400).json({ message: "Username and password required" });
+      if (!organizationSlug || !username || !password) {
+        return res.status(400).json({ message: "Organization, username and password required" });
       }
 
-      const user = await storage.getUserByUsername(username);
-      if (!user || !user.isActive) {
+      const result = await storage.validateOrganizationCredentials(organizationSlug, username, password);
+      if (!result) {
         return res.status(401).json({ message: "Invalid credentials" });
       }
 
-      const isValid = await storage.verifyPassword(password, user.password);
-      if (!isValid) {
-        return res.status(401).json({ message: "Invalid credentials" });
-      }
-
-      // Set session
-      (req.session as any).userId = user.id;
+      // Set session with both user and organization
+      (req.session as any).userId = result.user.id;
+      (req.session as any).organizationId = result.organization.id;
       
-      // Return user without password
-      const { password: _, ...userWithoutPassword } = user;
-      res.json(userWithoutPassword);
+      // Return user without password and organization info
+      const { password: _, ...userWithoutPassword } = result.user;
+      res.json({ 
+        user: userWithoutPassword, 
+        organization: result.organization 
+      });
     } catch (error) {
       console.error("Login error:", error);
       res.status(500).json({ message: "Login failed" });
+    }
+  });
+
+  // Organization creation endpoint
+  app.post("/api/organizations", async (req, res) => {
+    try {
+      const { name, slug, adminUsername, adminPassword } = req.body;
+      
+      if (!name || !slug || !adminUsername || !adminPassword) {
+        return res.status(400).json({ message: "All fields required" });
+      }
+
+      // Check if organization slug already exists
+      const existingOrg = await storage.getOrganizationBySlug(slug);
+      if (existingOrg) {
+        return res.status(409).json({ message: "Organization already exists" });
+      }
+
+      const organization = await storage.createOrganization({ name, slug, adminUsername, adminPassword });
+      res.status(201).json({ organization });
+    } catch (error) {
+      console.error("Organization creation error:", error);
+      res.status(500).json({ message: "Failed to create organization" });
     }
   });
 
@@ -102,14 +123,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/auth/me", requireAuth, async (req, res) => {
     try {
-      const user = await storage.getUserById((req.session as any).userId);
+      const userId = (req.session as any).userId;
+      const organizationId = (req.session as any).organizationId;
+      
+      const user = await storage.getUserById(userId);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
+      }
+
+      const organization = await storage.getOrganizationById(organizationId);
+      if (!organization) {
+        return res.status(404).json({ message: "Organization not found" });
       }
       
       const permissions = await storage.getUserPermissions(user.id);
       const { password: _, ...userWithoutPassword } = user;
-      res.json({ user: userWithoutPassword, permissions });
+      res.json({ user: userWithoutPassword, organization, permissions });
     } catch (error) {
       console.error("Get user error:", error);
       res.status(500).json({ message: "Failed to get user" });
@@ -119,7 +148,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // User management routes
   app.get("/api/users", requireAuth, checkPermission("users", "view"), async (req, res) => {
     try {
-      const users = await storage.getUsers();
+      const organizationId = (req.session as any).organizationId;
+      const users = await storage.getUsers(organizationId);
       const usersWithRoles = await Promise.all(
         users.map(async (user) => {
           const { password: _, ...userWithoutPassword } = user;

@@ -3,8 +3,20 @@ import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// Organizations table for multi-tenant support
+export const organizations = pgTable("organizations", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(), // URL-friendly identifier
+  adminUsername: text("admin_username").notNull(),
+  adminPassword: text("admin_password").notNull(), // hashed password
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const clients = pgTable("clients", {
   id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
   name: text("name").notNull(),
   email: text("email").notNull(),
   phone: text("phone").notNull(),
@@ -14,6 +26,7 @@ export const clients = pgTable("clients", {
 
 export const pets = pgTable("pets", {
   id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
   clientId: integer("client_id").notNull(),
   name: text("name").notNull(),
   breed: text("breed").notNull(),
@@ -25,6 +38,7 @@ export const pets = pgTable("pets", {
 
 export const appointments = pgTable("appointments", {
   id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
   clientId: integer("client_id"), // Made optional for walk-ins
   petId: integer("pet_id"), // Made optional for walk-ins
   locationId: integer("location_id").notNull().references(() => locations.id),
@@ -60,7 +74,8 @@ export const appointments = pgTable("appointments", {
 // User management tables
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
-  username: varchar("username", { length: 50 }).notNull().unique(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  username: varchar("username", { length: 50 }).notNull(),
   password: text("password").notNull(), // hashed password
   email: varchar("email", { length: 255 }),
   firstName: varchar("first_name", { length: 100 }),
@@ -72,7 +87,8 @@ export const users = pgTable("users", {
 
 export const roles = pgTable("roles", {
   id: serial("id").primaryKey(),
-  name: varchar("name", { length: 50 }).notNull().unique(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  name: varchar("name", { length: 50 }).notNull(),
   description: text("description"),
   permissions: jsonb("permissions").notNull(), // JSON object with permission flags
   createdAt: timestamp("created_at").defaultNow(),
@@ -98,6 +114,7 @@ export const sessions = pgTable(
 
 export const userQuickActions = pgTable("user_quick_actions", {
   id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
   userId: integer("user_id").notNull().references(() => users.id),
   name: text("name").notNull(),
   icon: text("icon").notNull(),
@@ -113,6 +130,7 @@ export const userQuickActions = pgTable("user_quick_actions", {
 // Reports table for custom reports
 export const reports = pgTable("reports", {
   id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
   name: varchar("name", { length: 255 }).notNull(),
   description: text("description"),
   reportType: varchar("report_type", { length: 50 }).notNull(), // 'appointments', 'clients', 'revenue', 'custom', 'end_of_day', 'end_of_week'
@@ -127,6 +145,7 @@ export const reports = pgTable("reports", {
 // End of Day/Week reports table
 export const periodicReports = pgTable("periodic_reports", {
   id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
   reportType: varchar("report_type", { length: 20 }).notNull(), // 'end_of_day', 'end_of_week'
   reportDate: varchar("report_date", { length: 10 }).notNull(), // Date in YYYY-MM-DD format
   weekStartDate: varchar("week_start_date", { length: 10 }), // Only for weekly reports
@@ -162,7 +181,8 @@ export const periodicReports = pgTable("periodic_reports", {
 // Tags system
 export const tags = pgTable("tags", {
   id: serial("id").primaryKey(),
-  name: varchar("name", { length: 100 }).notNull().unique(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  name: varchar("name", { length: 100 }).notNull(),
   color: varchar("color", { length: 7 }).notNull(), // Hex color code
   description: text("description"),
   createdAt: timestamp("created_at").defaultNow(),
@@ -194,6 +214,7 @@ export const appointmentTags = pgTable("appointment_tags", {
 // Business hours and closures
 export const businessHours = pgTable("business_hours", {
   id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
   dayOfWeek: integer("day_of_week").notNull(), // 0 = Sunday, 1 = Monday, etc.
   openTime: text("open_time"), // null = closed
   closeTime: text("close_time"), // null = closed
@@ -204,7 +225,8 @@ export const businessHours = pgTable("business_hours", {
 
 export const closureDates = pgTable("closure_dates", {
   id: serial("id").primaryKey(),
-  date: text("date").notNull().unique(), // ISO date string
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  date: text("date").notNull(), // ISO date string
   reason: text("reason").notNull(),
   type: text("type").notNull().default("vacation"), // 'vacation', 'holiday', 'maintenance', 'emergency'
   isRecurring: boolean("is_recurring").notNull().default(false),
@@ -214,6 +236,7 @@ export const closureDates = pgTable("closure_dates", {
 
 export const locations = pgTable("locations", {
   id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
   name: text("name").notNull(),
   address: text("address").notNull(),
   phone: text("phone"),
@@ -240,6 +263,7 @@ export const petsRelations = relations(pets, ({ one, many }) => ({
 // Square Payments
 export const payments = pgTable("payments", {
   id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
   appointmentId: integer("appointment_id").references(() => appointments.id),
   squarePaymentId: text("square_payment_id").unique(),
   amount: text("amount").notNull(), // Store as text to avoid precision issues
@@ -255,6 +279,7 @@ export const payments = pgTable("payments", {
 // Square Invoices
 export const invoices = pgTable("invoices", {
   id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
   appointmentId: integer("appointment_id").references(() => appointments.id),
   squareInvoiceId: text("square_invoice_id").unique(),
   invoiceNumber: text("invoice_number").notNull(),

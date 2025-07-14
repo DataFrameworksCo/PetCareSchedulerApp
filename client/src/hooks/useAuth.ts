@@ -8,6 +8,16 @@ export interface User {
   firstName: string | null;
   lastName: string | null;
   isActive: boolean;
+  organizationId: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Organization {
+  id: number;
+  name: string;
+  slug: string;
+  adminUsername: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -51,6 +61,7 @@ export interface Permissions {
 
 export interface AuthData {
   user: User;
+  organization: Organization;
   permissions: Permissions;
 }
 
@@ -82,7 +93,7 @@ export function useAuth() {
   });
 
   const loginMutation = useMutation({
-    mutationFn: async (credentials: { username: string; password: string }) => {
+    mutationFn: async (credentials: { organizationSlug: string; username: string; password: string }) => {
       return await apiRequest("POST", "/api/auth/login", credentials);
     },
     onSuccess: () => {
@@ -109,6 +120,7 @@ export function useAuth() {
 
   return {
     user: authData?.user,
+    organization: authData?.organization,
     permissions: authData?.permissions,
     isLoading,
     isAuthenticated: !!authData?.user,

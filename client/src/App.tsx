@@ -12,7 +12,7 @@ import Appointments from "@/pages/appointments";
 import Settings from "@/pages/settings";
 import Reports from "@/pages/reports";
 import Accounting from "@/pages/accounting";
-import Login from "@/pages/login";
+import LoginPage from "@/pages/login-page";
 import UserManagement from "@/pages/user-management";
 import FormsBuilder from "@/pages/forms-builder";
 import NotFound from "@/pages/not-found";
@@ -64,7 +64,7 @@ const otherNavigationItems = [
 ];
 
 function Router() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, organization } = useAuth();
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -85,7 +85,7 @@ function Router() {
   }
 
   if (!isAuthenticated) {
-    return <Login />;
+    return <LoginPage />;
   }
 
   return (
@@ -99,7 +99,9 @@ function Router() {
               <PawPrint className="text-white" size={16} />
             </div>
             <div>
-              <h1 className="text-lg sm:text-xl font-bold text-slate-800">Purrfectlea Pampered Pets</h1>
+              <h1 className="text-lg sm:text-xl font-bold text-slate-800">
+                {organization?.name || "Pet Scheduler Pro"}
+              </h1>
             </div>
           </div>
 

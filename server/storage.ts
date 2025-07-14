@@ -1,49 +1,55 @@
-import { clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport } from "@shared/schema";
+import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, gte, lte, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 
 export interface IStorage {
+  // Organizations
+  getOrganizationBySlug(slug: string): Promise<Organization | undefined>;
+  getOrganizationById(id: number): Promise<Organization | undefined>;
+  validateOrganizationCredentials(slug: string, username: string, password: string): Promise<{ organization: Organization; user: User } | null>;
+  createOrganization(org: { name: string; slug: string; adminUsername: string; adminPassword: string }): Promise<Organization>;
+  
   // Clients
-  getClients(): Promise<Client[]>;
-  getClient(id: number): Promise<Client | undefined>;
-  getClientWithPets(id: number): Promise<ClientWithPets | undefined>;
+  getClients(organizationId: number): Promise<Client[]>;
+  getClient(id: number, organizationId: number): Promise<Client | undefined>;
+  getClientWithPets(id: number, organizationId: number): Promise<ClientWithPets | undefined>;
   createClient(client: InsertClient): Promise<Client>;
-  updateClient(id: number, client: Partial<InsertClient>): Promise<Client | undefined>;
-  deleteClient(id: number): Promise<boolean>;
+  updateClient(id: number, client: Partial<InsertClient>, organizationId: number): Promise<Client | undefined>;
+  deleteClient(id: number, organizationId: number): Promise<boolean>;
 
   // Pets
-  getPets(): Promise<Pet[]>;
-  getPetsByClientId(clientId: number): Promise<Pet[]>;
-  getPet(id: number): Promise<Pet | undefined>;
+  getPets(organizationId: number): Promise<Pet[]>;
+  getPetsByClientId(clientId: number, organizationId: number): Promise<Pet[]>;
+  getPet(id: number, organizationId: number): Promise<Pet | undefined>;
   createPet(pet: InsertPet): Promise<Pet>;
-  updatePet(id: number, pet: Partial<InsertPet>): Promise<Pet | undefined>;
-  deletePet(id: number): Promise<boolean>;
+  updatePet(id: number, pet: Partial<InsertPet>, organizationId: number): Promise<Pet | undefined>;
+  deletePet(id: number, organizationId: number): Promise<boolean>;
 
   // Appointments
-  getAppointments(): Promise<AppointmentWithDetails[]>;
-  getAppointment(id: number): Promise<AppointmentWithDetails | undefined>;
-  getAppointmentsByDate(date: string): Promise<AppointmentWithDetails[]>;
-  getAppointmentsByClientId(clientId: number): Promise<AppointmentWithDetails[]>;
+  getAppointments(organizationId: number): Promise<AppointmentWithDetails[]>;
+  getAppointment(id: number, organizationId: number): Promise<AppointmentWithDetails | undefined>;
+  getAppointmentsByDate(date: string, organizationId: number): Promise<AppointmentWithDetails[]>;
+  getAppointmentsByClientId(clientId: number, organizationId: number): Promise<AppointmentWithDetails[]>;
   createAppointment(appointment: InsertAppointment): Promise<AppointmentWithDetails>;
-  updateAppointment(id: number, appointment: Partial<InsertAppointment>): Promise<AppointmentWithDetails | undefined>;
-  deleteAppointment(id: number): Promise<boolean>;
+  updateAppointment(id: number, appointment: Partial<InsertAppointment>, organizationId: number): Promise<AppointmentWithDetails | undefined>;
+  deleteAppointment(id: number, organizationId: number): Promise<boolean>;
   
   // Check-in/Check-out functionality
-  checkInAppointment(id: number, notes?: string): Promise<AppointmentWithDetails | undefined>;
-  checkOutAppointment(id: number, data: {
+  checkInAppointment(id: number, organizationId: number, notes?: string): Promise<AppointmentWithDetails | undefined>;
+  checkOutAppointment(id: number, organizationId: number, data: {
     serviceNotes?: string;
     totalAmount?: string;
     paymentMethod?: string;
     paymentStatus?: string;
   }): Promise<AppointmentWithDetails | undefined>;
-  updateAppointmentStatus(id: number, status: string): Promise<AppointmentWithDetails | undefined>;
+  updateAppointmentStatus(id: number, status: string, organizationId: number): Promise<AppointmentWithDetails | undefined>;
 
   // Users & Authentication
   getUserByUsername(username: string): Promise<User | undefined>;
   getUserById(id: number): Promise<User | undefined>;
   getUserWithRoles(id: number): Promise<UserWithRoles | undefined>;
-  getUsers(): Promise<User[]>;
+  getUsers(organizationId: number): Promise<User[]>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: number, user: Partial<InsertUser>): Promise<User | undefined>;
   deleteUser(id: number): Promise<boolean>;
@@ -51,11 +57,11 @@ export interface IStorage {
   hashPassword(password: string): Promise<string>;
 
   // Roles & Permissions
-  getRoles(): Promise<Role[]>;
-  getRole(id: number): Promise<Role | undefined>;
+  getRoles(organizationId: number): Promise<Role[]>;
+  getRole(id: number, organizationId: number): Promise<Role | undefined>;
   createRole(role: InsertRole): Promise<Role>;
-  updateRole(id: number, role: Partial<InsertRole>): Promise<Role | undefined>;
-  deleteRole(id: number): Promise<boolean>;
+  updateRole(id: number, role: Partial<InsertRole>, organizationId: number): Promise<Role | undefined>;
+  deleteRole(id: number, organizationId: number): Promise<boolean>;
   assignRoleToUser(userId: number, roleId: number): Promise<UserRole>;
   removeRoleFromUser(userId: number, roleId: number): Promise<boolean>;
   getUserPermissions(userId: number): Promise<Permissions>;
@@ -74,11 +80,11 @@ export interface IStorage {
   initializeAdmin(): Promise<void>;
 
   // Tags
-  getTags(): Promise<Tag[]>;
-  getTag(id: number): Promise<Tag | undefined>;
+  getTags(organizationId: number): Promise<Tag[]>;
+  getTag(id: number, organizationId: number): Promise<Tag | undefined>;
   createTag(tag: InsertTag): Promise<Tag>;
-  updateTag(id: number, tag: Partial<InsertTag>): Promise<Tag | undefined>;
-  deleteTag(id: number): Promise<boolean>;
+  updateTag(id: number, tag: Partial<InsertTag>, organizationId: number): Promise<Tag | undefined>;
+  deleteTag(id: number, organizationId: number): Promise<boolean>;
 
   // Tag associations
   getClientTags(clientId: number): Promise<(ClientTag & { tag: Tag })[]>;
@@ -92,11 +98,11 @@ export interface IStorage {
   removeAppointmentTag(appointmentId: number, tagId: number): Promise<boolean>;
 
   // Locations
-  getLocations(): Promise<Location[]>;
-  getLocation(id: number): Promise<Location | undefined>;
+  getLocations(organizationId: number): Promise<Location[]>;
+  getLocation(id: number, organizationId: number): Promise<Location | undefined>;
   createLocation(location: InsertLocation): Promise<Location>;
-  updateLocation(id: number, location: Partial<InsertLocation>): Promise<Location | undefined>;
-  deleteLocation(id: number): Promise<boolean>;
+  updateLocation(id: number, location: Partial<InsertLocation>, organizationId: number): Promise<Location | undefined>;
+  deleteLocation(id: number, organizationId: number): Promise<boolean>;
 
   // Business hours and closures
   getBusinessHours(): Promise<BusinessHours[]>;
@@ -126,20 +132,91 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
-  async getClients(): Promise<Client[]> {
-    return await db.select().from(clients);
+  // Organizations
+  async getOrganizationBySlug(slug: string): Promise<Organization | undefined> {
+    const [org] = await db.select().from(organizations).where(eq(organizations.slug, slug));
+    return org || undefined;
   }
 
-  async getClient(id: number): Promise<Client | undefined> {
-    const [client] = await db.select().from(clients).where(eq(clients.id, id));
+  async getOrganizationById(id: number): Promise<Organization | undefined> {
+    const [org] = await db.select().from(organizations).where(eq(organizations.id, id));
+    return org || undefined;
+  }
+
+  async validateOrganizationCredentials(slug: string, username: string, password: string): Promise<{ organization: Organization; user: User } | null> {
+    // First find the organization
+    const org = await this.getOrganizationBySlug(slug);
+    if (!org) return null;
+
+    // Check if this is admin login for this organization
+    if (username === org.adminUsername) {
+      const isValid = await bcrypt.compare(password, org.adminPassword);
+      if (isValid) {
+        // Find or create admin user for this organization
+        let adminUser = await db.select()
+          .from(users)
+          .where(and(eq(users.organizationId, org.id), eq(users.username, username)))
+          .limit(1);
+
+        if (adminUser.length === 0) {
+          // Create admin user if not exists
+          const [newUser] = await db.insert(users).values({
+            organizationId: org.id,
+            username: username,
+            password: org.adminPassword,
+            email: null,
+            firstName: null,
+            lastName: null,
+            isActive: true,
+          }).returning();
+          adminUser = [newUser];
+        }
+
+        return { organization: org, user: adminUser[0] };
+      }
+    }
+
+    // Check regular users in this organization
+    const user = await db.select()
+      .from(users)
+      .where(and(eq(users.organizationId, org.id), eq(users.username, username)))
+      .limit(1);
+
+    if (user.length === 0) return null;
+
+    const isValid = await bcrypt.compare(password, user[0].password);
+    if (isValid) {
+      return { organization: org, user: user[0] };
+    }
+
+    return null;
+  }
+
+  async createOrganization(org: { name: string; slug: string; adminUsername: string; adminPassword: string }): Promise<Organization> {
+    const hashedPassword = await bcrypt.hash(org.adminPassword, 10);
+    const [newOrg] = await db.insert(organizations).values({
+      name: org.name,
+      slug: org.slug,
+      adminUsername: org.adminUsername,
+      adminPassword: hashedPassword,
+    }).returning();
+    return newOrg;
+  }
+
+  async getClients(organizationId: number): Promise<Client[]> {
+    return await db.select().from(clients).where(eq(clients.organizationId, organizationId));
+  }
+
+  async getClient(id: number, organizationId: number): Promise<Client | undefined> {
+    const [client] = await db.select().from(clients).where(and(eq(clients.id, id), eq(clients.organizationId, organizationId)));
     return client || undefined;
   }
 
-  async getClientWithPets(id: number): Promise<ClientWithPets | undefined> {
-    const client = await this.getClient(id);
+  async getClientWithPets(id: number, organizationId: number): Promise<ClientWithPets | undefined> {
+    const client = await this.getClient(id, organizationId);
     if (!client) return undefined;
     
-    const clientPets = await this.getPetsByClientId(id);
+    const clientPets = await this.getPetsByClientId(id, organizationId);
     return { ...client, pets: clientPets };
   }
 
@@ -151,30 +228,30 @@ export class DatabaseStorage implements IStorage {
     return client;
   }
 
-  async updateClient(id: number, updateData: Partial<InsertClient>): Promise<Client | undefined> {
+  async updateClient(id: number, updateData: Partial<InsertClient>, organizationId: number): Promise<Client | undefined> {
     const [client] = await db
       .update(clients)
       .set(updateData)
-      .where(eq(clients.id, id))
+      .where(and(eq(clients.id, id), eq(clients.organizationId, organizationId)))
       .returning();
     return client || undefined;
   }
 
-  async deleteClient(id: number): Promise<boolean> {
-    const result = await db.delete(clients).where(eq(clients.id, id));
+  async deleteClient(id: number, organizationId: number): Promise<boolean> {
+    const result = await db.delete(clients).where(and(eq(clients.id, id), eq(clients.organizationId, organizationId)));
     return (result.rowCount || 0) > 0;
   }
 
-  async getPets(): Promise<Pet[]> {
-    return await db.select().from(pets);
+  async getPets(organizationId: number): Promise<Pet[]> {
+    return await db.select().from(pets).where(eq(pets.organizationId, organizationId));
   }
 
-  async getPetsByClientId(clientId: number): Promise<Pet[]> {
-    return await db.select().from(pets).where(eq(pets.clientId, clientId));
+  async getPetsByClientId(clientId: number, organizationId: number): Promise<Pet[]> {
+    return await db.select().from(pets).where(and(eq(pets.clientId, clientId), eq(pets.organizationId, organizationId)));
   }
 
-  async getPet(id: number): Promise<Pet | undefined> {
-    const [pet] = await db.select().from(pets).where(eq(pets.id, id));
+  async getPet(id: number, organizationId: number): Promise<Pet | undefined> {
+    const [pet] = await db.select().from(pets).where(and(eq(pets.id, id), eq(pets.organizationId, organizationId)));
     return pet || undefined;
   }
 
@@ -186,42 +263,21 @@ export class DatabaseStorage implements IStorage {
     return pet;
   }
 
-  async updatePet(id: number, updateData: Partial<InsertPet>): Promise<Pet | undefined> {
+  async updatePet(id: number, updateData: Partial<InsertPet>, organizationId: number): Promise<Pet | undefined> {
     const [pet] = await db
       .update(pets)
       .set(updateData)
-      .where(eq(pets.id, id))
+      .where(and(eq(pets.id, id), eq(pets.organizationId, organizationId)))
       .returning();
     return pet || undefined;
   }
 
-  async deletePet(id: number): Promise<boolean> {
-    const result = await db.delete(pets).where(eq(pets.id, id));
+  async deletePet(id: number, organizationId: number): Promise<boolean> {
+    const result = await db.delete(pets).where(and(eq(pets.id, id), eq(pets.organizationId, organizationId)));
     return (result.rowCount || 0) > 0;
   }
 
-  async getAppointments(): Promise<AppointmentWithDetails[]> {
-    const result = await db
-      .select({
-        appointment: appointments,
-        client: clients,
-        pet: pets,
-        location: locations,
-      })
-      .from(appointments)
-      .leftJoin(clients, eq(appointments.clientId, clients.id))
-      .leftJoin(pets, eq(appointments.petId, pets.id))
-      .innerJoin(locations, eq(appointments.locationId, locations.id));
-    
-    return result.map(row => ({
-      ...row.appointment,
-      client: row.client,
-      pet: row.pet,
-      location: row.location,
-    }));
-  }
-
-  async getAppointment(id: number): Promise<AppointmentWithDetails | undefined> {
+  async getAppointments(organizationId: number): Promise<AppointmentWithDetails[]> {
     const result = await db
       .select({
         appointment: appointments,
@@ -233,7 +289,29 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(clients, eq(appointments.clientId, clients.id))
       .leftJoin(pets, eq(appointments.petId, pets.id))
       .innerJoin(locations, eq(appointments.locationId, locations.id))
-      .where(eq(appointments.id, id));
+      .where(eq(appointments.organizationId, organizationId));
+    
+    return result.map(row => ({
+      ...row.appointment,
+      client: row.client,
+      pet: row.pet,
+      location: row.location,
+    }));
+  }
+
+  async getAppointment(id: number, organizationId: number): Promise<AppointmentWithDetails | undefined> {
+    const result = await db
+      .select({
+        appointment: appointments,
+        client: clients,
+        pet: pets,
+        location: locations,
+      })
+      .from(appointments)
+      .leftJoin(clients, eq(appointments.clientId, clients.id))
+      .leftJoin(pets, eq(appointments.petId, pets.id))
+      .innerJoin(locations, eq(appointments.locationId, locations.id))
+      .where(and(eq(appointments.id, id), eq(appointments.organizationId, organizationId)));
     
     if (result.length === 0) return undefined;
     
@@ -246,7 +324,7 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async getAppointmentsByDate(date: string): Promise<AppointmentWithDetails[]> {
+  async getAppointmentsByDate(date: string, organizationId: number): Promise<AppointmentWithDetails[]> {
     const result = await db
       .select({
         appointment: appointments,
@@ -258,7 +336,7 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(clients, eq(appointments.clientId, clients.id))
       .leftJoin(pets, eq(appointments.petId, pets.id))
       .innerJoin(locations, eq(appointments.locationId, locations.id))
-      .where(eq(appointments.date, date));
+      .where(and(eq(appointments.date, date), eq(appointments.organizationId, organizationId)));
     
     return result.map(row => ({
       ...row.appointment,
@@ -268,7 +346,7 @@ export class DatabaseStorage implements IStorage {
     }));
   }
 
-  async getAppointmentsByClientId(clientId: number): Promise<AppointmentWithDetails[]> {
+  async getAppointmentsByClientId(clientId: number, organizationId: number): Promise<AppointmentWithDetails[]> {
     const result = await db
       .select({
         appointment: appointments,
@@ -280,7 +358,7 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(clients, eq(appointments.clientId, clients.id))
       .innerJoin(pets, eq(appointments.petId, pets.id))
       .innerJoin(locations, eq(appointments.locationId, locations.id))
-      .where(eq(appointments.clientId, clientId));
+      .where(and(eq(appointments.clientId, clientId), eq(appointments.organizationId, organizationId)));
     
     return result.map(row => ({
       ...row.appointment,
