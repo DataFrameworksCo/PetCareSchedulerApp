@@ -811,17 +811,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Client routes
   app.get("/api/clients", requireAuth, checkPermission("clients", "view"), async (req, res) => {
     try {
-      const clients = await storage.getClients();
+      const organizationId = (req.session as any).organizationId;
+      const clients = await storage.getClients(organizationId);
       res.json(clients);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch clients" });
     }
   });
 
-  app.get("/api/clients/:id", async (req, res) => {
+  app.get("/api/clients/:id", requireAuth, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const client = await storage.getClientWithPets(id);
+      const organizationId = (req.session as any).organizationId;
+      const client = await storage.getClientWithPets(id, organizationId);
       if (!client) {
         return res.status(404).json({ message: "Client not found" });
       }
@@ -831,9 +833,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/clients", async (req, res) => {
+  app.post("/api/clients", requireAuth, checkPermission("clients", "create"), async (req, res) => {
     try {
-      const clientData = insertClientSchema.parse(req.body);
+      const organizationId = (req.session as any).organizationId;
+      const clientDataWithOrg = { ...req.body, organizationId };
+      const clientData = insertClientSchema.parse(clientDataWithOrg);
       const client = await storage.createClient(clientData);
       res.status(201).json(client);
     } catch (error) {
@@ -841,11 +845,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/clients/:id", async (req, res) => {
+  app.put("/api/clients/:id", requireAuth, checkPermission("clients", "edit"), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
       const clientData = insertClientSchema.partial().parse(req.body);
-      const client = await storage.updateClient(id, clientData);
+      const client = await storage.updateClient(id, clientData, organizationId);
       if (!client) {
         return res.status(404).json({ message: "Client not found" });
       }
@@ -855,10 +860,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/clients/:id", async (req, res) => {
+  app.delete("/api/clients/:id", requireAuth, checkPermission("clients", "delete"), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const success = await storage.deleteClient(id);
+      const organizationId = (req.session as any).organizationId;
+      const success = await storage.deleteClient(id, organizationId);
       if (!success) {
         return res.status(404).json({ message: "Client not found" });
       }
@@ -869,28 +875,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Pet routes
-  app.get("/api/pets", async (req, res) => {
+  app.get("/api/pets", requireAuth, async (req, res) => {
     try {
-      const pets = await storage.getPets();
+      const organizationId = (req.session as any).organizationId;
+      const pets = await storage.getPets(organizationId);
       res.json(pets);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch pets" });
     }
   });
 
-  app.get("/api/clients/:clientId/pets", async (req, res) => {
+  app.get("/api/clients/:clientId/pets", requireAuth, async (req, res) => {
     try {
       const clientId = parseInt(req.params.clientId);
-      const pets = await storage.getPetsByClientId(clientId);
+      const organizationId = (req.session as any).organizationId;
+      const pets = await storage.getPetsByClientId(clientId, organizationId);
       res.json(pets);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch pets" });
     }
   });
 
-  app.post("/api/pets", async (req, res) => {
+  app.post("/api/pets", requireAuth, async (req, res) => {
     try {
-      const petData = insertPetSchema.parse(req.body);
+      const organizationId = (req.session as any).organizationId;
+      const petDataWithOrg = { ...req.body, organizationId };
+      const petData = insertPetSchema.parse(petDataWithOrg);
       const pet = await storage.createPet(petData);
       res.status(201).json(pet);
     } catch (error) {
@@ -898,11 +908,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/pets/:id", async (req, res) => {
+  app.put("/api/pets/:id", requireAuth, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
       const petData = insertPetSchema.partial().parse(req.body);
-      const pet = await storage.updatePet(id, petData);
+      const pet = await storage.updatePet(id, petData, organizationId);
       if (!pet) {
         return res.status(404).json({ message: "Pet not found" });
       }
@@ -912,10 +923,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/pets/:id", async (req, res) => {
+  app.delete("/api/pets/:id", requireAuth, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const success = await storage.deletePet(id);
+      const organizationId = (req.session as any).organizationId;
+      const success = await storage.deletePet(id, organizationId);
       if (!success) {
         return res.status(404).json({ message: "Pet not found" });
       }
@@ -926,17 +938,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Appointment routes
-  app.get("/api/appointments", async (req, res) => {
+  app.get("/api/appointments", requireAuth, async (req, res) => {
     try {
       const { date, clientId } = req.query;
+      const organizationId = (req.session as any).organizationId;
       let appointments;
       
       if (date) {
-        appointments = await storage.getAppointmentsByDate(date as string);
+        appointments = await storage.getAppointmentsByDate(date as string, organizationId);
       } else if (clientId) {
-        appointments = await storage.getAppointmentsByClientId(parseInt(clientId as string));
+        appointments = await storage.getAppointmentsByClientId(parseInt(clientId as string), organizationId);
       } else {
-        appointments = await storage.getAppointments();
+        appointments = await storage.getAppointments(organizationId);
       }
       
       res.json(appointments);
@@ -945,10 +958,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/appointments/:id", async (req, res) => {
+  app.get("/api/appointments/:id", requireAuth, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const appointment = await storage.getAppointment(id);
+      const organizationId = (req.session as any).organizationId;
+      const appointment = await storage.getAppointment(id, organizationId);
       if (!appointment) {
         return res.status(404).json({ message: "Appointment not found" });
       }
@@ -958,9 +972,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/appointments", async (req, res) => {
+  app.post("/api/appointments", requireAuth, async (req, res) => {
     try {
-      const appointmentData = insertAppointmentSchema.parse(req.body);
+      const organizationId = (req.session as any).organizationId;
+      const appointmentDataWithOrg = { ...req.body, organizationId };
+      const appointmentData = insertAppointmentSchema.parse(appointmentDataWithOrg);
       
       // Validate walk-in vs regular appointments
       if (appointmentData.isWalkIn) {
@@ -981,11 +997,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/appointments/:id", async (req, res) => {
+  app.put("/api/appointments/:id", requireAuth, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
       const appointmentData = insertAppointmentSchema.partial().parse(req.body);
-      const appointment = await storage.updateAppointment(id, appointmentData);
+      const appointment = await storage.updateAppointment(id, appointmentData, organizationId);
       if (!appointment) {
         return res.status(404).json({ message: "Appointment not found" });
       }
@@ -995,10 +1012,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/appointments/:id", async (req, res) => {
+  app.delete("/api/appointments/:id", requireAuth, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const success = await storage.deleteAppointment(id);
+      const organizationId = (req.session as any).organizationId;
+      const success = await storage.deleteAppointment(id, organizationId);
       if (!success) {
         return res.status(404).json({ message: "Appointment not found" });
       }
@@ -1060,9 +1078,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Tags routes
-  app.get("/api/tags", async (req, res) => {
+  app.get("/api/tags", requireAuth, async (req, res) => {
     try {
-      const tags = await storage.getTags();
+      const organizationId = (req.session as any).organizationId;
+      const tags = await storage.getTags(organizationId);
       res.json(tags);
     } catch (error) {
       console.error("Error fetching tags:", error);
@@ -1070,9 +1089,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/tags", async (req, res) => {
+  app.post("/api/tags", requireAuth, async (req, res) => {
     try {
-      const tag = await storage.createTag(req.body);
+      const organizationId = (req.session as any).organizationId;
+      const tagDataWithOrg = { ...req.body, organizationId };
+      const tag = await storage.createTag(tagDataWithOrg);
       res.status(201).json(tag);
     } catch (error) {
       console.error("Error creating tag:", error);

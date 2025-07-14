@@ -17,6 +17,28 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { insertPetSchema, type Pet, type Tag as TagType } from "@shared/schema";
 
+// Common pet colors
+const PET_COLORS = [
+  "Black",
+  "Brown",
+  "White",
+  "Gray",
+  "Golden",
+  "Cream",
+  "Tan",
+  "Red",
+  "Blue",
+  "Silver",
+  "Chocolate",
+  "Sable",
+  "Brindle",
+  "Merle",
+  "Parti-color",
+  "Tri-color",
+  "Mixed",
+  "Other"
+];
+
 // Common dog breeds list
 const DOG_BREEDS = [
   "Labrador Retriever",
@@ -113,6 +135,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
       name: pet?.name || "",
       breed: pet?.breed || "",
       gender: pet?.gender || "",
+      color: pet?.color || "",
       age: pet?.age || undefined,
       weight: pet?.weight || "",
       specialNotes: pet?.specialNotes || "",
@@ -127,6 +150,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
         name: pet.name,
         breed: pet.breed,
         gender: pet.gender || "",
+        color: pet.color || "",
         age: pet.age || undefined,
         weight: pet.weight || "",
         specialNotes: pet.specialNotes || "",
@@ -142,6 +166,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
         name: "",
         breed: "",
         gender: "",
+        color: "",
         age: undefined,
         weight: "",
         specialNotes: "",
@@ -322,6 +347,31 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
                       <SelectItem value="female_spayed">Female (Spayed)</SelectItem>
                       <SelectItem value="male">Male</SelectItem>
                       <SelectItem value="male_neutered">Male (Neutered)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="color"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Color</FormLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select color" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {PET_COLORS.map((color) => (
+                        <SelectItem key={color} value={color.toLowerCase()}>
+                          {color}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                   <FormMessage />
