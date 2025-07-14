@@ -396,14 +396,6 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <Button 
-                    variant="outline" 
-                    onClick={() => setIsEditing(true)}
-                    className="text-blue-700 border-blue-200 hover:bg-blue-50"
-                  >
-                    <Edit size={14} className="mr-1" />
-                    Edit
-                  </Button>
                   {appointment.status === "checked-in" && (
                     <Button 
                       variant="outline" 
@@ -414,6 +406,14 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
                       Check Out
                     </Button>
                   )}
+                  <Button 
+                    variant="outline" 
+                    onClick={() => setIsEditing(true)}
+                    className="text-blue-700 border-blue-200 hover:bg-blue-50"
+                  >
+                    <Edit size={14} className="mr-1" />
+                    Edit
+                  </Button>
                 </div>
               </div>
 
