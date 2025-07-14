@@ -38,7 +38,7 @@ import {
 
 const createOrgSchema = z.object({
   organizationName: z.string().min(2, "Organization name must be at least 2 characters"),
-  organizationSlug: z.string().min(2, "Organization slug must be at least 2 characters"),
+  organizationSubdomain: z.string().min(2, "Organization subdomain must be at least 2 characters").regex(/^[a-z0-9-]+$/, "Subdomain must contain only lowercase letters, numbers, and hyphens"),
   industryType: z.enum(["grooming", "veterinary", "boarding", "daycare", "all"]),
   adminUsername: z.string().min(3, "Username must be at least 3 characters"),
   adminPassword: strongPasswordSchema,
@@ -126,7 +126,7 @@ export default function CreateOrganization() {
     resolver: zodResolver(createOrgSchema),
     defaultValues: {
       organizationName: "",
-      organizationSlug: "",
+      organizationSubdomain: "",
       industryType: "all",
       adminUsername: "",
       adminPassword: "",
@@ -140,7 +140,17 @@ export default function CreateOrganization() {
 
   const createOrgMutation = useMutation({
     mutationFn: async (data: z.infer<typeof createOrgSchema>) => {
-      const response = await apiRequest("POST", "/api/organizations", data);
+      // Map form fields to API fields
+      const apiData = {
+        name: data.organizationName,
+        subdomain: data.organizationSubdomain,
+        industry: data.industryType,
+        adminUsername: data.adminUsername,
+        adminPassword: data.adminPassword,
+        subscriptionPlan: data.subscriptionPlan,
+        billingCycle: data.billingCycle,
+      };
+      const response = await apiRequest("POST", "/api/organizations", apiData);
       return response.json();
     },
     onSuccess: (result) => {
@@ -170,8 +180,8 @@ export default function CreateOrganization() {
 
   const handleNameChange = (name: string) => {
     form.setValue("organizationName", name);
-    const slug = generateSlug(name);
-    form.setValue("organizationSlug", slug);
+    const subdomain = generateSlug(name);
+    form.setValue("organizationSubdomain", subdomain);
   };
 
   const getPrice = (plan: typeof subscriptionPlans[0]) => {
@@ -294,10 +304,10 @@ export default function CreateOrganization() {
                         
                         <FormField
                           control={form.control}
-                          name="organizationSlug"
+                          name="organizationSubdomain"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Organization Slug</FormLabel>
+                              <FormLabel>Organization Subdomain</FormLabel>
                               <FormControl>
                                 <Input 
                                   placeholder="abc-pet-grooming" 

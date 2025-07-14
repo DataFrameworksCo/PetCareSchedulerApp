@@ -16,14 +16,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { industryTypes, strongPasswordSchema } from "@shared/schema";
 
 const loginSchema = z.object({
-  organizationSlug: z.string().min(2, "Organization slug is required"),
   username: z.string().min(2, "Username is required"),
   password: z.string().min(6, "Password must be at least 6 characters"),
 });
 
 const createOrgSchema = z.object({
   name: z.string().min(2, "Organization name is required"),
-  slug: z.string().min(2, "Organization slug is required").regex(/^[a-z0-9-]+$/, "Slug must contain only lowercase letters, numbers, and hyphens"),
+  subdomain: z.string().min(2, "Subdomain is required").regex(/^[a-z0-9-]+$/, "Subdomain must contain only lowercase letters, numbers, and hyphens"),
   industry: z.string().min(1, "Please select an industry"),
   adminUsername: z.string().min(2, "Admin username is required"),
   adminPassword: strongPasswordSchema,
@@ -39,7 +38,6 @@ export default function LoginPage() {
   const loginForm = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      organizationSlug: "",
       username: "",
       password: "",
     },
@@ -49,7 +47,7 @@ export default function LoginPage() {
     resolver: zodResolver(createOrgSchema),
     defaultValues: {
       name: "",
-      slug: "",
+      subdomain: "",
       industry: "",
       adminUsername: "",
       adminPassword: "",
@@ -200,7 +198,6 @@ export default function LoginPage() {
         });
         setActiveTab("login");
         // Pre-fill the login form with the new organization's details
-        loginForm.setValue("organizationSlug", createOrgForm.getValues().slug);
         loginForm.setValue("username", createOrgForm.getValues().adminUsername);
         createOrgForm.reset();
       }
@@ -241,7 +238,6 @@ export default function LoginPage() {
 
       setActiveTab("login");
       // Pre-fill the login form with the new organization's details
-      loginForm.setValue("organizationSlug", result.organization.slug);
       loginForm.setValue("username", result.organization.adminUsername);
       createOrgForm.reset();
     } catch (error) {
@@ -343,24 +339,6 @@ export default function LoginPage() {
                 <TabsContent value="login" className="space-y-4">
                   <Form {...loginForm}>
                     <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-4">
-                      <FormField
-                        control={loginForm.control}
-                        name="organizationSlug"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Organization Slug</FormLabel>
-                            <FormControl>
-                              <Input 
-                                placeholder="your-company-slug" 
-                                {...field} 
-                                className="lowercase"
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      
                       <FormField
                         control={loginForm.control}
                         name="username"

@@ -7,7 +7,7 @@ import { z } from "zod";
 export const organizations = pgTable("organizations", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
-  slug: text("slug").notNull().unique(), // URL-friendly identifier
+  subdomain: text("subdomain").notNull().unique(), // Subdomain identifier (e.g., 'purrfectleapampered')
   industry: text("industry").notNull().default('grooming'), // 'grooming', 'veterinary', 'boarding', 'daycare'
   adminUsername: text("admin_username").notNull(),
   adminPassword: text("admin_password").notNull(), // hashed password

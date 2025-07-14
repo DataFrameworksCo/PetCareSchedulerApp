@@ -5,10 +5,10 @@ import bcrypt from "bcryptjs";
 
 export interface IStorage {
   // Organizations
-  getOrganizationBySlug(slug: string): Promise<Organization | undefined>;
+  getOrganizationBySubdomain(subdomain: string): Promise<Organization | undefined>;
   getOrganizationById(id: number): Promise<Organization | undefined>;
-  validateOrganizationCredentials(slug: string, username: string, password: string): Promise<{ organization: Organization; user: User } | null>;
-  createOrganization(org: { name: string; slug: string; industry: string; adminUsername: string; adminPassword: string }): Promise<Organization>;
+  validateOrganizationCredentials(subdomain: string, username: string, password: string): Promise<{ organization: Organization; user: User } | null>;
+  createOrganization(org: { name: string; subdomain: string; industry: string; adminUsername: string; adminPassword: string }): Promise<Organization>;
   getAllOrganizations(): Promise<Organization[]>;
   updateOrganizationSubscription(id: number, subscriptionPlan: string, subscriptionStatus: string): Promise<Organization | undefined>;
   deleteOrganization(id: number): Promise<void>;
@@ -166,8 +166,8 @@ export interface IStorage {
 
 export class DatabaseStorage implements IStorage {
   // Organizations
-  async getOrganizationBySlug(slug: string): Promise<Organization | undefined> {
-    const [org] = await db.select().from(organizations).where(eq(organizations.slug, slug));
+  async getOrganizationBySubdomain(subdomain: string): Promise<Organization | undefined> {
+    const [org] = await db.select().from(organizations).where(eq(organizations.subdomain, subdomain));
     return org || undefined;
   }
 
@@ -176,9 +176,9 @@ export class DatabaseStorage implements IStorage {
     return org || undefined;
   }
 
-  async validateOrganizationCredentials(slug: string, username: string, password: string): Promise<{ organization: Organization; user: User } | null> {
+  async validateOrganizationCredentials(subdomain: string, username: string, password: string): Promise<{ organization: Organization; user: User } | null> {
     // First find the organization
-    const org = await this.getOrganizationBySlug(slug);
+    const org = await this.getOrganizationBySubdomain(subdomain);
     if (!org) return null;
 
     // Check if this is admin login for this organization
@@ -227,7 +227,7 @@ export class DatabaseStorage implements IStorage {
 
   async createOrganization(org: { 
     name: string; 
-    slug: string; 
+    subdomain: string; 
     industry: string; 
     adminUsername: string; 
     adminPassword: string;
@@ -237,7 +237,7 @@ export class DatabaseStorage implements IStorage {
     const hashedPassword = await bcrypt.hash(org.adminPassword, 10);
     const [newOrg] = await db.insert(organizations).values({
       name: org.name,
-      slug: org.slug,
+      subdomain: org.subdomain,
       industry: org.industry,
       adminUsername: org.adminUsername,
       adminPassword: hashedPassword,
@@ -251,7 +251,7 @@ export class DatabaseStorage implements IStorage {
       name: `${org.name} - Main Location`,
       address: "123 Main Street",
       phone: "555-123-4567",
-      email: `info@${org.slug}.com`,
+      email: `info@${org.subdomain}.com`,
       isActive: true,
     });
 

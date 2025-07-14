@@ -64,13 +64,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Multi-tenant authentication routes
   app.post("/api/auth/login", async (req, res) => {
     try {
-      const { organizationSlug, username, password } = req.body;
+      const { username, password } = req.body;
       
-      if (!organizationSlug || !username || !password) {
-        return res.status(400).json({ message: "Organization, username and password required" });
+      if (!username || !password) {
+        return res.status(400).json({ message: "Username and password required" });
       }
 
-      const result = await storage.validateOrganizationCredentials(organizationSlug, username, password);
+      // Extract subdomain from hostname
+      const hostname = req.get('host') || '';
+      const subdomain = hostname.split('.')[0];
+      
+      if (!subdomain || subdomain === 'localhost' || subdomain.includes(':')) {
+        return res.status(400).json({ message: "Invalid subdomain" });
+      }
+
+      const result = await storage.validateOrganizationCredentials(subdomain, username, password);
       
       if (!result) {
         return res.status(401).json({ message: "Invalid credentials" });
@@ -95,9 +103,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Organization creation endpoint
   app.post("/api/organizations", async (req, res) => {
     try {
-      const { name, slug, industry, adminUsername, adminPassword, subscriptionPlan = "free", billingCycle = "monthly" } = req.body;
+      const { name, subdomain, industry, adminUsername, adminPassword, subscriptionPlan = "free", billingCycle = "monthly" } = req.body;
       
-      if (!name || !slug || !industry || !adminUsername || !adminPassword) {
+      if (!name || !subdomain || !industry || !adminUsername || !adminPassword) {
         return res.status(400).json({ message: "All fields required" });
       }
 
@@ -110,8 +118,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Check if organization slug already exists
-      const existingOrg = await storage.getOrganizationBySlug(slug);
+      // Check if organization subdomain already exists
+      const existingOrg = await storage.getOrganizationBySubdomain(subdomain);
       if (existingOrg) {
         return res.status(409).json({ message: "Organization already exists" });
       }
@@ -127,7 +135,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         // Store organization data in session for completion after payment
         (req.session as any).pendingOrganization = {
-          name, slug, industry, adminUsername, adminPassword, subscriptionPlan, billingCycle
+          name, subdomain, industry, adminUsername, adminPassword, subscriptionPlan, billingCycle
         };
         
         return res.json({
@@ -135,14 +143,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           amount: amount,
           plan: subscriptionPlan,
           cycle: billingCycle,
-          organizationSlug: slug
+          organizationSubdomain: subdomain
         });
       }
 
       // Free plan - create organization immediately
       const organization = await storage.createOrganization({ 
         name, 
-        slug, 
+        subdomain, 
         industry, 
         adminUsername, 
         adminPassword, 
@@ -171,7 +179,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // In production, you would verify the payment with Square first
       const organization = await storage.createOrganization({
         name: pendingOrg.name,
-        slug: pendingOrg.slug,
+        subdomain: pendingOrg.subdomain,
         industry: pendingOrg.industry,
         adminUsername: pendingOrg.adminUsername,
         adminPassword: pendingOrg.adminPassword,
