@@ -1,4 +1,4 @@
-import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport } from "@shared/schema";
+import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, gte, lte, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -34,6 +34,20 @@ export interface IStorage {
   updateHelpdeskTicket(id: number, updates: any): Promise<any>;
   createHelpdeskMessage(message: any): Promise<any>;
   getHelpdeskMessages(ticketId: number): Promise<any[]>;
+  
+  // Ticket system (for individual organizations)
+  createTicket(ticket: any): Promise<any>;
+  getTickets(organizationId: number): Promise<any[]>;
+  getTicket(id: number, organizationId: number): Promise<any>;
+  updateTicket(id: number, updates: any, organizationId: number): Promise<any>;
+  createTicketResponse(response: any): Promise<any>;
+  getTicketResponses(ticketId: number): Promise<any[]>;
+  
+  // Notifications
+  createNotification(notification: any): Promise<any>;
+  getNotifications(userId?: number, organizationId?: number): Promise<any[]>;
+  markNotificationRead(id: number): Promise<void>;
+  getUnreadNotificationsCount(userId?: number, organizationId?: number): Promise<number>;
   
   // Newsletter
   createNewsletterCampaign(campaign: { title: string; subject: string; content: string; targetOrganizations?: number[]; createdBySuperAdmin: number }): Promise<any>;
@@ -1860,6 +1874,235 @@ export class DatabaseStorage implements IStorage {
       twoFactorMethod: method,
       updatedAt: new Date(),
     }).where(eq(users.id, userId));
+  }
+
+  // Ticket System Implementation
+  async createTicket(ticket: any): Promise<any> {
+    const [newTicket] = await db
+      .insert(tickets)
+      .values(ticket)
+      .returning();
+    return newTicket;
+  }
+
+  async getTickets(organizationId: number): Promise<any[]> {
+    return await db
+      .select()
+      .from(tickets)
+      .where(eq(tickets.organizationId, organizationId))
+      .orderBy(desc(tickets.createdAt));
+  }
+
+  async getTicket(id: number, organizationId: number): Promise<any> {
+    const [ticket] = await db
+      .select()
+      .from(tickets)
+      .where(and(eq(tickets.id, id), eq(tickets.organizationId, organizationId)));
+    return ticket;
+  }
+
+  async updateTicket(id: number, updates: any, organizationId: number): Promise<any> {
+    const [ticket] = await db
+      .update(tickets)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(and(eq(tickets.id, id), eq(tickets.organizationId, organizationId)))
+      .returning();
+    return ticket;
+  }
+
+  async createTicketResponse(response: any): Promise<any> {
+    const [newResponse] = await db
+      .insert(ticketResponses)
+      .values(response)
+      .returning();
+    return newResponse;
+  }
+
+  async getTicketResponses(ticketId: number): Promise<any[]> {
+    return await db
+      .select()
+      .from(ticketResponses)
+      .where(eq(ticketResponses.ticketId, ticketId))
+      .orderBy(asc(ticketResponses.createdAt));
+  }
+
+  // Notifications System
+  async createNotification(notification: any): Promise<any> {
+    const [newNotification] = await db
+      .insert(notifications)
+      .values(notification)
+      .returning();
+    return newNotification;
+  }
+
+  async getNotifications(userId?: number, organizationId?: number): Promise<any[]> {
+    let query = db.select().from(notifications);
+    
+    if (userId) {
+      query = query.where(eq(notifications.userId, userId));
+    }
+    
+    if (organizationId) {
+      query = query.where(eq(notifications.organizationId, organizationId));
+    }
+    
+    return await query.orderBy(desc(notifications.createdAt));
+  }
+
+  async markNotificationRead(id: number): Promise<void> {
+    await db
+      .update(notifications)
+      .set({ read: true })
+      .where(eq(notifications.id, id));
+  }
+
+  async getUnreadNotificationsCount(userId?: number, organizationId?: number): Promise<number> {
+    let query = db
+      .select({ count: sql<number>`COUNT(*)` })
+      .from(notifications)
+      .where(eq(notifications.read, false));
+    
+    if (userId) {
+      query = query.where(eq(notifications.userId, userId));
+    }
+    
+    if (organizationId) {
+      query = query.where(eq(notifications.organizationId, organizationId));
+    }
+    
+    const [result] = await query;
+    return result.count;
+  }
+
+  // Enhanced Helpdesk for Super Admin
+  async createHelpdeskTicket(ticket: any): Promise<any> {
+    const [newTicket] = await db
+      .insert(helpdeskTickets)
+      .values(ticket)
+      .returning();
+    return newTicket;
+  }
+
+  async getHelpdeskTickets(organizationId?: number): Promise<any[]> {
+    let query = db
+      .select({
+        ticket: helpdeskTickets,
+        organization: organizations,
+        user: users,
+      })
+      .from(helpdeskTickets)
+      .leftJoin(organizations, eq(helpdeskTickets.organizationId, organizations.id))
+      .leftJoin(users, eq(helpdeskTickets.userId, users.id));
+    
+    if (organizationId) {
+      query = query.where(eq(helpdeskTickets.organizationId, organizationId));
+    }
+    
+    const results = await query.orderBy(desc(helpdeskTickets.createdAt));
+    
+    return results.map(row => ({
+      ...row.ticket,
+      organization: row.organization,
+      user: row.user,
+    }));
+  }
+
+  async getHelpdeskTicket(id: number): Promise<any> {
+    const [result] = await db
+      .select({
+        ticket: helpdeskTickets,
+        organization: organizations,
+        user: users,
+      })
+      .from(helpdeskTickets)
+      .leftJoin(organizations, eq(helpdeskTickets.organizationId, organizations.id))
+      .leftJoin(users, eq(helpdeskTickets.userId, users.id))
+      .where(eq(helpdeskTickets.id, id));
+    
+    if (!result) return null;
+    
+    return {
+      ...result.ticket,
+      organization: result.organization,
+      user: result.user,
+    };
+  }
+
+  async updateHelpdeskTicket(id: number, updates: any): Promise<any> {
+    const [ticket] = await db
+      .update(helpdeskTickets)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(helpdeskTickets.id, id))
+      .returning();
+    return ticket;
+  }
+
+  async createHelpdeskMessage(message: any): Promise<any> {
+    const [newMessage] = await db
+      .insert(helpdeskMessages)
+      .values(message)
+      .returning();
+    return newMessage;
+  }
+
+  async getHelpdeskMessages(ticketId: number): Promise<any[]> {
+    return await db
+      .select({
+        message: helpdeskMessages,
+        user: users,
+        superAdmin: superAdmins,
+      })
+      .from(helpdeskMessages)
+      .leftJoin(users, eq(helpdeskMessages.userId, users.id))
+      .leftJoin(superAdmins, eq(helpdeskMessages.superAdminId, superAdmins.id))
+      .where(eq(helpdeskMessages.ticketId, ticketId))
+      .orderBy(asc(helpdeskMessages.createdAt));
+  }
+
+  // Enhanced Organization Management
+  async deleteOrganization(id: number): Promise<void> {
+    // Delete all organization data in proper order to avoid foreign key constraints
+    await db.delete(appointments).where(eq(appointments.organizationId, id));
+    await db.delete(pets).where(eq(pets.organizationId, id));
+    await db.delete(clients).where(eq(clients.organizationId, id));
+    await db.delete(users).where(eq(users.organizationId, id));
+    await db.delete(locations).where(eq(locations.organizationId, id));
+    await db.delete(businessHours).where(eq(businessHours.organizationId, id));
+    await db.delete(closureDates).where(eq(closureDates.organizationId, id));
+    await db.delete(reports).where(eq(reports.organizationId, id));
+    await db.delete(periodicReports).where(eq(periodicReports.organizationId, id));
+    await db.delete(tickets).where(eq(tickets.organizationId, id));
+    await db.delete(notifications).where(eq(notifications.organizationId, id));
+    await db.delete(helpdeskTickets).where(eq(helpdeskTickets.organizationId, id));
+    await db.delete(organizations).where(eq(organizations.id, id));
+  }
+
+  async getOrganizationStats(): Promise<any> {
+    const [totalOrgs] = await db
+      .select({ count: sql<number>`COUNT(*)` })
+      .from(organizations);
+    
+    const [activeOrgs] = await db
+      .select({ count: sql<number>`COUNT(*)` })
+      .from(organizations)
+      .where(eq(organizations.subscriptionStatus, 'active'));
+    
+    const [trialOrgs] = await db
+      .select({ count: sql<number>`COUNT(*)` })
+      .from(organizations)
+      .where(eq(organizations.subscriptionStatus, 'trial'));
+    
+    const [openTickets] = await db
+      .select({ count: sql<number>`COUNT(*)` })
+      .from(helpdeskTickets)
+      .where(eq(helpdeskTickets.status, 'open'));
+    
+    return {
+      totalOrganizations: totalOrgs.count,
+      activeOrganizations: activeOrgs.count,
+      trialOrganizations: trialOrgs.count,
+      openTickets: openTickets.count,
+    };
   }
 }
 

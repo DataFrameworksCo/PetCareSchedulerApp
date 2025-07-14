@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertClientSchema, insertPetSchema, insertAppointmentSchema, insertUserSchema, insertRoleSchema, insertReportSchema, insertBusinessHoursSchema, insertClosureDateSchema, insertLocationSchema, insertPeriodicReportSchema, strongPasswordSchema } from "@shared/schema";
+import { insertClientSchema, insertPetSchema, insertAppointmentSchema, insertUserSchema, insertRoleSchema, insertReportSchema, insertBusinessHoursSchema, insertClosureDateSchema, insertLocationSchema, insertPeriodicReportSchema, strongPasswordSchema, insertTicketSchema, insertTicketResponseSchema, insertHelpdeskTicketSchema, insertHelpdeskMessageSchema, insertNotificationSchema } from "@shared/schema";
 import { emailService } from "./email-service";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
@@ -584,6 +584,280 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Update subscription error:", error);
       res.status(500).json({ message: "Failed to update subscription" });
+    }
+  });
+
+  // Enhanced Super Admin Routes
+  app.delete("/api/super-admin/organizations/:id", requireSuperAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteOrganization(parseInt(id));
+      res.json({ message: "Organization deleted successfully" });
+    } catch (error) {
+      console.error("Delete organization error:", error);
+      res.status(500).json({ message: "Failed to delete organization" });
+    }
+  });
+
+  app.get("/api/super-admin/stats", requireSuperAdmin, async (req, res) => {
+    try {
+      const stats = await storage.getOrganizationStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Get stats error:", error);
+      res.status(500).json({ message: "Failed to get stats" });
+    }
+  });
+
+  // Super Admin Ticket Management
+  app.get("/api/super-admin/tickets", requireSuperAdmin, async (req, res) => {
+    try {
+      const tickets = await storage.getHelpdeskTickets();
+      res.json(tickets);
+    } catch (error) {
+      console.error("Get tickets error:", error);
+      res.status(500).json({ message: "Failed to get tickets" });
+    }
+  });
+
+  app.get("/api/super-admin/tickets/:id", requireSuperAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const ticket = await storage.getHelpdeskTicket(parseInt(id));
+      if (!ticket) {
+        return res.status(404).json({ message: "Ticket not found" });
+      }
+      res.json(ticket);
+    } catch (error) {
+      console.error("Get ticket error:", error);
+      res.status(500).json({ message: "Failed to get ticket" });
+    }
+  });
+
+  app.get("/api/super-admin/tickets/:id/messages", requireSuperAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const messages = await storage.getHelpdeskMessages(parseInt(id));
+      res.json(messages);
+    } catch (error) {
+      console.error("Get ticket messages error:", error);
+      res.status(500).json({ message: "Failed to get messages" });
+    }
+  });
+
+  app.post("/api/super-admin/tickets/:id/reply", requireSuperAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { message, status } = req.body;
+      const superAdminId = (req.session as any).superAdminId;
+      
+      // Create the reply message
+      const reply = await storage.createHelpdeskMessage({
+        ticketId: parseInt(id),
+        message,
+        superAdminId,
+        isFromSupport: true,
+        createdAt: new Date(),
+      });
+
+      // Update ticket status if provided
+      if (status) {
+        await storage.updateHelpdeskTicket(parseInt(id), { status });
+      }
+
+      // Get ticket details to create notification
+      const ticket = await storage.getHelpdeskTicket(parseInt(id));
+      if (ticket && ticket.organizationId && ticket.userId) {
+        // Create notification for the user
+        await storage.createNotification({
+          organizationId: ticket.organizationId,
+          userId: ticket.userId,
+          type: 'ticket_reply',
+          title: 'Support Reply',
+          message: `New reply on your ticket: ${ticket.title}`,
+          relatedTicketId: parseInt(id),
+        });
+      }
+
+      res.json(reply);
+    } catch (error) {
+      console.error("Reply to ticket error:", error);
+      res.status(500).json({ message: "Failed to reply to ticket" });
+    }
+  });
+
+  app.put("/api/super-admin/tickets/:id", requireSuperAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      const ticket = await storage.updateHelpdeskTicket(parseInt(id), updates);
+      res.json(ticket);
+    } catch (error) {
+      console.error("Update ticket error:", error);
+      res.status(500).json({ message: "Failed to update ticket" });
+    }
+  });
+
+  // Newsletter Management
+  app.post("/api/super-admin/newsletter", requireSuperAdmin, async (req, res) => {
+    try {
+      const { title, subject, content, targetOrganizations } = req.body;
+      const superAdminId = (req.session as any).superAdminId;
+      
+      const campaign = await storage.createNewsletterCampaign({
+        title,
+        subject,
+        content,
+        targetOrganizations,
+        createdBySuperAdmin: superAdminId,
+      });
+      
+      res.json(campaign);
+    } catch (error) {
+      console.error("Create newsletter error:", error);
+      res.status(500).json({ message: "Failed to create newsletter" });
+    }
+  });
+
+  app.get("/api/super-admin/newsletters", requireSuperAdmin, async (req, res) => {
+    try {
+      const newsletters = await storage.getNewsletterCampaigns();
+      res.json(newsletters);
+    } catch (error) {
+      console.error("Get newsletters error:", error);
+      res.status(500).json({ message: "Failed to get newsletters" });
+    }
+  });
+
+  // Organization-Level Ticket System
+  app.post("/api/tickets", requireAuth, async (req, res) => {
+    try {
+      const { title, description, priority, category } = req.body;
+      const userId = req.session.userId;
+      const organizationId = req.session.organizationId;
+      
+      // Create helpdesk ticket for super admin
+      const ticket = await storage.createHelpdeskTicket({
+        organizationId,
+        userId,
+        title,
+        description,
+        priority: priority || 'medium',
+        category: category || 'general',
+        status: 'open',
+        createdAt: new Date(),
+      });
+      
+      res.json(ticket);
+    } catch (error) {
+      console.error("Create ticket error:", error);
+      res.status(500).json({ message: "Failed to create ticket" });
+    }
+  });
+
+  app.get("/api/tickets", requireAuth, async (req, res) => {
+    try {
+      const organizationId = req.session.organizationId;
+      const tickets = await storage.getHelpdeskTickets(organizationId);
+      res.json(tickets);
+    } catch (error) {
+      console.error("Get tickets error:", error);
+      res.status(500).json({ message: "Failed to get tickets" });
+    }
+  });
+
+  app.get("/api/tickets/:id", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const ticket = await storage.getHelpdeskTicket(parseInt(id));
+      
+      if (!ticket || ticket.organizationId !== req.session.organizationId) {
+        return res.status(404).json({ message: "Ticket not found" });
+      }
+      
+      res.json(ticket);
+    } catch (error) {
+      console.error("Get ticket error:", error);
+      res.status(500).json({ message: "Failed to get ticket" });
+    }
+  });
+
+  app.get("/api/tickets/:id/messages", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const ticket = await storage.getHelpdeskTicket(parseInt(id));
+      
+      if (!ticket || ticket.organizationId !== req.session.organizationId) {
+        return res.status(404).json({ message: "Ticket not found" });
+      }
+      
+      const messages = await storage.getHelpdeskMessages(parseInt(id));
+      res.json(messages);
+    } catch (error) {
+      console.error("Get ticket messages error:", error);
+      res.status(500).json({ message: "Failed to get messages" });
+    }
+  });
+
+  app.post("/api/tickets/:id/reply", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { message } = req.body;
+      const userId = req.session.userId;
+      
+      const ticket = await storage.getHelpdeskTicket(parseInt(id));
+      if (!ticket || ticket.organizationId !== req.session.organizationId) {
+        return res.status(404).json({ message: "Ticket not found" });
+      }
+      
+      const reply = await storage.createHelpdeskMessage({
+        ticketId: parseInt(id),
+        message,
+        userId,
+        isFromSupport: false,
+        createdAt: new Date(),
+      });
+      
+      res.json(reply);
+    } catch (error) {
+      console.error("Reply to ticket error:", error);
+      res.status(500).json({ message: "Failed to reply to ticket" });
+    }
+  });
+
+  // Notifications
+  app.get("/api/notifications", requireAuth, async (req, res) => {
+    try {
+      const userId = req.session.userId;
+      const organizationId = req.session.organizationId;
+      const notifications = await storage.getNotifications(userId, organizationId);
+      res.json(notifications);
+    } catch (error) {
+      console.error("Get notifications error:", error);
+      res.status(500).json({ message: "Failed to get notifications" });
+    }
+  });
+
+  app.put("/api/notifications/:id/read", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.markNotificationRead(parseInt(id));
+      res.json({ message: "Notification marked as read" });
+    } catch (error) {
+      console.error("Mark notification read error:", error);
+      res.status(500).json({ message: "Failed to mark notification as read" });
+    }
+  });
+
+  app.get("/api/notifications/unread-count", requireAuth, async (req, res) => {
+    try {
+      const userId = req.session.userId;
+      const organizationId = req.session.organizationId;
+      const count = await storage.getUnreadNotificationsCount(userId, organizationId);
+      res.json({ count });
+    } catch (error) {
+      console.error("Get unread notifications count error:", error);
+      res.status(500).json({ message: "Failed to get unread notifications count" });
     }
   });
 

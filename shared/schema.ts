@@ -137,6 +137,48 @@ export const sessions = pgTable(
   (table) => [index("IDX_session_expire").on(table.expire)],
 );
 
+// Support tickets system
+export const tickets = pgTable("tickets", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").references(() => organizations.id),
+  userId: integer("user_id").references(() => users.id),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  priority: text("priority").notNull().default("medium"), // 'low', 'medium', 'high', 'urgent'
+  status: text("status").notNull().default("open"), // 'open', 'in_progress', 'resolved', 'closed'
+  category: text("category").notNull().default("general"), // 'general', 'bug', 'feature', 'billing', 'technical'
+  submittedBy: text("submitted_by").notNull(), // Username of submitter
+  assignedTo: text("assigned_to"), // Super admin username
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Ticket responses/conversation thread
+export const ticketResponses = pgTable("ticket_responses", {
+  id: serial("id").primaryKey(),
+  ticketId: integer("ticket_id").notNull().references(() => tickets.id),
+  message: text("message").notNull(),
+  isFromSupport: boolean("is_from_support").notNull().default(false), // true if from super admin
+  authorName: text("author_name").notNull(),
+  authorEmail: text("author_email"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Notifications system
+export const notifications = pgTable("notifications", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").references(() => organizations.id),
+  userId: integer("user_id").references(() => users.id),
+  type: text("type").notNull(), // 'ticket_reply', 'system_update', 'newsletter', 'subscription'
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  read: boolean("read").notNull().default(false),
+  relatedTicketId: integer("related_ticket_id").references(() => tickets.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+
+
 export const userQuickActions = pgTable("user_quick_actions", {
   id: serial("id").primaryKey(),
   organizationId: integer("organization_id").notNull().references(() => organizations.id),
@@ -705,3 +747,23 @@ export type HelpdeskTicket = typeof helpdeskTickets.$inferSelect;
 export const insertHelpdeskMessageSchema = createInsertSchema(helpdeskMessages);
 export type InsertHelpdeskMessage = z.infer<typeof insertHelpdeskMessageSchema>;
 export type HelpdeskMessage = typeof helpdeskMessages.$inferSelect;
+
+export const insertTicketSchema = createInsertSchema(tickets);
+export type InsertTicket = z.infer<typeof insertTicketSchema>;
+export type Ticket = typeof tickets.$inferSelect;
+
+export const insertTicketResponseSchema = createInsertSchema(ticketResponses);
+export type InsertTicketResponse = z.infer<typeof insertTicketResponseSchema>;
+export type TicketResponse = typeof ticketResponses.$inferSelect;
+
+export const insertNotificationSchema = createInsertSchema(notifications);
+export type InsertNotification = z.infer<typeof insertNotificationSchema>;
+export type Notification = typeof notifications.$inferSelect;
+
+export const insertNewsletterSubscriptionSchema = createInsertSchema(newsletterSubscriptions);
+export type InsertNewsletterSubscription = z.infer<typeof insertNewsletterSubscriptionSchema>;
+export type NewsletterSubscription = typeof newsletterSubscriptions.$inferSelect;
+
+export const insertNewsletterCampaignSchema = createInsertSchema(newsletterCampaigns);
+export type InsertNewsletterCampaign = z.infer<typeof insertNewsletterCampaignSchema>;
+export type NewsletterCampaign = typeof newsletterCampaigns.$inferSelect;
