@@ -82,7 +82,7 @@ export interface IStorage {
   getUsers(organizationId: number): Promise<User[]>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: number, user: Partial<InsertUser>): Promise<User | undefined>;
-  deleteUser(id: number): Promise<boolean>;
+  deleteUser(id: number, organizationId: number): Promise<boolean>;
   verifyPassword(plainPassword: string, hashedPassword: string): Promise<boolean>;
   hashPassword(password: string): Promise<string>;
 
@@ -893,8 +893,8 @@ export class DatabaseStorage implements IStorage {
     return user || undefined;
   }
 
-  async deleteUser(id: number): Promise<boolean> {
-    const result = await db.delete(users).where(eq(users.id, id));
+  async deleteUser(id: number, organizationId: number): Promise<boolean> {
+    const result = await db.delete(users).where(and(eq(users.id, id), eq(users.organizationId, organizationId)));
     return (result.rowCount || 0) > 0;
   }
 
@@ -908,12 +908,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Roles & Permissions
-  async getRoles(): Promise<Role[]> {
-    return await db.select().from(roles);
+  async getRoles(organizationId: number): Promise<Role[]> {
+    return await db.select().from(roles).where(eq(roles.organizationId, organizationId));
   }
 
-  async getRole(id: number): Promise<Role | undefined> {
-    const [role] = await db.select().from(roles).where(eq(roles.id, id));
+  async getRole(id: number, organizationId: number): Promise<Role | undefined> {
+    const [role] = await db.select().from(roles).where(and(eq(roles.id, id), eq(roles.organizationId, organizationId)));
     return role || undefined;
   }
 
@@ -925,17 +925,17 @@ export class DatabaseStorage implements IStorage {
     return role;
   }
 
-  async updateRole(id: number, updateData: Partial<InsertRole>): Promise<Role | undefined> {
+  async updateRole(id: number, updateData: Partial<InsertRole>, organizationId: number): Promise<Role | undefined> {
     const [role] = await db
       .update(roles)
       .set(updateData)
-      .where(eq(roles.id, id))
+      .where(and(eq(roles.id, id), eq(roles.organizationId, organizationId)))
       .returning();
     return role || undefined;
   }
 
-  async deleteRole(id: number): Promise<boolean> {
-    const result = await db.delete(roles).where(eq(roles.id, id));
+  async deleteRole(id: number, organizationId: number): Promise<boolean> {
+    const result = await db.delete(roles).where(and(eq(roles.id, id), eq(roles.organizationId, organizationId)));
     return (result.rowCount || 0) > 0;
   }
 

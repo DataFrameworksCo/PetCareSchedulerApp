@@ -669,7 +669,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/users/:id", requireAuth, checkPermission("users", "delete"), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const success = await storage.deleteUser(id);
+      const organizationId = (req.session as any).organizationId;
+      const success = await storage.deleteUser(id, organizationId);
       if (!success) {
         return res.status(404).json({ message: "User not found" });
       }
@@ -683,7 +684,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Role management routes
   app.get("/api/roles", requireAuth, checkPermission("users", "view"), async (req, res) => {
     try {
-      const roles = await storage.getRoles();
+      const organizationId = (req.session as any).organizationId;
+      const roles = await storage.getRoles(organizationId);
       res.json(roles);
     } catch (error) {
       console.error("Get roles error:", error);
@@ -705,8 +707,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/roles/:id", requireAuth, checkPermission("users", "edit"), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
       const roleData = insertRoleSchema.partial().parse(req.body);
-      const role = await storage.updateRole(id, roleData);
+      const role = await storage.updateRole(id, roleData, organizationId);
       if (!role) {
         return res.status(404).json({ message: "Role not found" });
       }
