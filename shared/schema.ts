@@ -17,6 +17,7 @@ export const pets = pgTable("pets", {
   clientId: integer("client_id").notNull(),
   name: text("name").notNull(),
   breed: text("breed").notNull(),
+  gender: text("gender"), // 'male', 'female', 'male_neutered', 'female_spayed'
   age: integer("age"),
   weight: text("weight"),
   specialNotes: text("special_notes"),
@@ -46,6 +47,7 @@ export const appointments = pgTable("appointments", {
   walkInClientName: text("walk_in_client_name"), // Temporary client name for walk-ins
   walkInPetName: text("walk_in_pet_name"), // Temporary pet name for walk-ins
   walkInPetBreed: text("walk_in_pet_breed"), // Temporary pet breed for walk-ins
+  walkInPetGender: text("walk_in_pet_gender"), // Pet gender: 'male', 'female', 'male_neutered', 'female_spayed'
   walkInContactNumber: text("walk_in_contact_number"), // Temporary contact number for walk-ins
   
   // Color coding for appointment visualization

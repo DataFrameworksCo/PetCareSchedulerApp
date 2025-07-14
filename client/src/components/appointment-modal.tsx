@@ -27,9 +27,9 @@ const formSchema = insertAppointmentSchema.extend({
   locationId: z.coerce.number(),
   checkInImmediately: z.boolean().optional(),
   isWalkIn: z.boolean().optional(),
-  walkInClientName: z.string().optional(),
   walkInPetName: z.string().optional(),
   walkInPetBreed: z.string().optional(),
+  walkInPetGender: z.string().optional(),
   walkInContactNumber: z.string().optional(),
   color: z.string().optional(),
 });
@@ -65,9 +65,9 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       price: appointment?.price || "",
       checkInImmediately: false,
       isWalkIn: appointment?.isWalkIn || false,
-      walkInClientName: appointment?.walkInClientName || "",
       walkInPetName: appointment?.walkInPetName || "",
       walkInPetBreed: appointment?.walkInPetBreed || "",
+      walkInPetGender: appointment?.walkInPetGender || "",
       walkInContactNumber: appointment?.walkInContactNumber || "",
       color: appointment?.color || "#3b82f6",
     },
@@ -130,8 +130,8 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       
       // For walk-in appointments, validate that walk-in fields are filled
       if (appointmentData.isWalkIn) {
-        if (!appointmentData.walkInClientName || !appointmentData.walkInPetName || !appointmentData.walkInContactNumber) {
-          throw new Error("Walk-in appointments require client name, pet name, and contact number");
+        if (!appointmentData.walkInPetName || !appointmentData.walkInContactNumber) {
+          throw new Error("Walk-in appointments require pet name and contact number");
         }
         // Clear regular client/pet IDs for walk-ins
         appointmentData.clientId = undefined;
@@ -142,9 +142,9 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
           throw new Error("Please select both client and pet for regular appointments");
         }
         // Clear walk-in fields for regular appointments
-        appointmentData.walkInClientName = undefined;
         appointmentData.walkInPetName = undefined;
         appointmentData.walkInPetBreed = undefined;
+        appointmentData.walkInPetGender = undefined;
         appointmentData.walkInContactNumber = undefined;
       }
       
@@ -295,37 +295,9 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
             {isWalkIn && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-blue-50 rounded-lg border-2 border-blue-200">
                 <div className="sm:col-span-2">
-                  <h3 className="text-sm font-medium text-blue-900 mb-2">Walk-in Customer Information</h3>
+                  <h3 className="text-sm font-medium text-blue-900 mb-2">Walk-in Pet Information</h3>
                 </div>
                 
-                <FormField
-                  control={form.control}
-                  name="walkInClientName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Client Name *</FormLabel>
-                      <FormControl>
-                        <Input {...field} placeholder="Enter client name" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="walkInContactNumber"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Contact Number *</FormLabel>
-                      <FormControl>
-                        <Input {...field} placeholder="Enter phone number" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
                 <FormField
                   control={form.control}
                   name="walkInPetName"
@@ -345,9 +317,47 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
                   name="walkInPetBreed"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Pet Breed</FormLabel>
+                      <FormLabel>Breed</FormLabel>
                       <FormControl>
                         <Input {...field} placeholder="Enter pet breed" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="walkInPetGender"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Gender</FormLabel>
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select gender" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="female">Female</SelectItem>
+                          <SelectItem value="female_spayed">Female (Spayed)</SelectItem>
+                          <SelectItem value="male">Male</SelectItem>
+                          <SelectItem value="male_neutered">Male (Neutered)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="walkInContactNumber"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Contact Phone Number *</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Enter phone number" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

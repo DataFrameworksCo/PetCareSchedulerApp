@@ -128,3 +128,7 @@ The system uses a relational database with the following main entities:
 - **Implemented comprehensive help system** with floating question mark button that opens searchable documentation modal
 - **Created detailed in-application documentation** covering all system features, workflows, and troubleshooting
 - **Help system features**: tabbed interface, search functionality, organized by feature areas (Getting Started, Clients, Appointments, Calendar, Reports, Accounting, Settings, Forms Builder, User Management)
+- **Implemented walk-in appointment functionality** allowing quick scheduling with minimal information (pet name, breed, gender, contact number)
+- **Added gender field to pet profiles** with options: Female, Female (Spayed), Male, Male (Neutered)
+- **Enhanced appointment color coding** with custom color picker for visual organization
+- **Updated database schema** with walk-in specific fields and gender tracking for both regular and walk-in pets

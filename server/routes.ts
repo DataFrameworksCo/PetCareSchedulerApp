@@ -452,8 +452,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Validate walk-in vs regular appointments
       if (appointmentData.isWalkIn) {
-        if (!appointmentData.walkInClientName || !appointmentData.walkInPetName || !appointmentData.walkInContactNumber) {
-          return res.status(400).json({ message: "Walk-in appointments require client name, pet name, and contact number" });
+        if (!appointmentData.walkInPetName || !appointmentData.walkInContactNumber) {
+          return res.status(400).json({ message: "Walk-in appointments require pet name and contact number" });
         }
       } else {
         if (!appointmentData.clientId || !appointmentData.petId) {

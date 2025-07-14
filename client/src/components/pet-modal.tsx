@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -29,6 +30,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
       clientId: clientId,
       name: pet?.name || "",
       breed: pet?.breed || "",
+      gender: pet?.gender || "",
       age: pet?.age || undefined,
       weight: pet?.weight || "",
       specialNotes: pet?.specialNotes || "",
@@ -42,6 +44,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
         clientId: pet.clientId,
         name: pet.name,
         breed: pet.breed,
+        gender: pet.gender || "",
         age: pet.age || undefined,
         weight: pet.weight || "",
         specialNotes: pet.specialNotes || "",
@@ -51,6 +54,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
         clientId: clientId,
         name: "",
         breed: "",
+        gender: "",
         age: undefined,
         weight: "",
         specialNotes: "",
@@ -127,6 +131,30 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
                   <FormControl>
                     <Input placeholder="e.g., Golden Retriever" {...field} />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="gender"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Gender</FormLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select gender" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="female">Female</SelectItem>
+                      <SelectItem value="female_spayed">Female (Spayed)</SelectItem>
+                      <SelectItem value="male">Male</SelectItem>
+                      <SelectItem value="male_neutered">Male (Neutered)</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}

@@ -66,7 +66,7 @@ export default function AppointmentCard({ appointment, onEdit }: AppointmentCard
         <p className="text-lg font-semibold text-slate-900 mt-1">
           {appointment.isWalkIn ? (
             <span className="flex items-center gap-2">
-              {appointment.walkInClientName}
+              Walk-in Customer
               <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
                 Walk-in
               </Badge>
@@ -77,7 +77,7 @@ export default function AppointmentCard({ appointment, onEdit }: AppointmentCard
         </p>
         <p className="text-slate-600">
           {appointment.isWalkIn ? (
-            `${appointment.walkInPetName}${appointment.walkInPetBreed ? ` (${appointment.walkInPetBreed})` : ""}`
+            `${appointment.walkInPetName}${appointment.walkInPetBreed ? ` (${appointment.walkInPetBreed})` : ""}${appointment.walkInPetGender ? ` - ${appointment.walkInPetGender.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}` : ""}`
           ) : (
             appointment.pet ? `${appointment.pet.name} (${appointment.pet.breed})` : "Unknown Pet"
           )}
