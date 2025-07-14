@@ -36,11 +36,31 @@ export default function LoginPage() {
   const [, navigate] = useLocation();
   const [activeTab, setActiveTab] = useState("login");
 
-  // Get organization info from subdomain
+  // Get organization info from subdomain or dev parameter
   const { data: orgInfo, isLoading: isLoadingOrg } = useQuery({
     queryKey: ["/api/organization-info"],
     retry: false,
     staleTime: 5 * 60 * 1000, // 5 minutes
+    queryFn: async () => {
+      // Check for dev parameter for development testing
+      const urlParams = new URLSearchParams(window.location.search);
+      const devSubdomain = urlParams.get('dev_subdomain');
+      
+      let url = "/api/organization-info";
+      if (devSubdomain) {
+        url += `?dev_subdomain=${devSubdomain}`;
+      }
+      
+      const response = await fetch(url, {
+        credentials: "include",
+      });
+      
+      if (!response.ok) {
+        throw new Error("Organization not found");
+      }
+      
+      return response.json();
+    },
   });
 
   const loginForm = useForm<z.infer<typeof loginSchema>>({
@@ -162,7 +182,7 @@ export default function LoginPage() {
       // If we have organization info from subdomain, use that
       // Otherwise, redirect to the subdomain they entered
       if (orgInfo) {
-        const response = await fetch("/api/auth/login", {
+        const response = await fetch("/api/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -179,10 +199,25 @@ export default function LoginPage() {
         
         return response.json();
       } else {
-        // Redirect to subdomain if entered
+        // Use subdomain input for main domain access
         if (data.subdomain) {
-          window.location.href = `https://${data.subdomain}.petschedularpro.app`;
-          return;
+          const response = await fetch("/api/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              subdomain: data.subdomain,
+              username: data.username,
+              password: data.password
+            }),
+            credentials: "include",
+          });
+          
+          if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.message || "Login failed");
+          }
+          
+          return response.json();
         }
         throw new Error("Please enter your organization subdomain");
       }

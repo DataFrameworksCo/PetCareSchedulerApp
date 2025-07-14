@@ -64,12 +64,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get organization info by subdomain (public endpoint)
   app.get("/api/organization-info", async (req, res) => {
     try {
-      // Extract subdomain from hostname
+      // Extract subdomain from hostname or dev parameter
       const hostname = req.get('host') || '';
-      const subdomain = hostname.split('.')[0];
+      let subdomain;
       
-      if (!subdomain || subdomain === 'localhost' || subdomain.includes(':') || subdomain === 'petschedularpro') {
-        return res.status(400).json({ message: "Invalid subdomain" });
+      // Check for dev parameter first (for development environment)
+      if (req.query.dev_subdomain) {
+        subdomain = req.query.dev_subdomain as string;
+      } else {
+        // Extract from hostname for production
+        subdomain = hostname.split('.')[0];
+        
+        if (!subdomain || subdomain === 'localhost' || subdomain.includes(':') || subdomain === 'petschedularpro') {
+          return res.status(404).json({ message: "Organization not found" });
+        }
       }
 
       const organization = await storage.getOrganizationBySubdomain(subdomain);
@@ -91,24 +99,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Multi-tenant authentication routes
-  app.post("/api/auth/login", async (req, res) => {
+  // Unified login endpoint supporting both subdomain detection and manual input
+  app.post("/api/login", async (req, res) => {
     try {
-      const { username, password } = req.body;
+      const { subdomain, username, password } = req.body;
       
       if (!username || !password) {
         return res.status(400).json({ message: "Username and password required" });
       }
 
-      // Extract subdomain from hostname
-      const hostname = req.get('host') || '';
-      const subdomain = hostname.split('.')[0];
+      let targetSubdomain;
       
-      if (!subdomain || subdomain === 'localhost' || subdomain.includes(':') || subdomain === 'petschedularpro') {
-        return res.status(400).json({ message: "Invalid subdomain" });
+      if (subdomain) {
+        // Manual subdomain input (main domain access)
+        targetSubdomain = subdomain;
+      } else {
+        // Auto-detect from hostname (subdomain access)
+        const hostname = req.get('host') || '';
+        targetSubdomain = hostname.split('.')[0];
+        
+        // Check if we're on the main domain or localhost
+        if (!targetSubdomain || targetSubdomain === 'localhost' || targetSubdomain.includes(':') || targetSubdomain === 'petschedularpro') {
+          return res.status(400).json({ message: "Organization subdomain required" });
+        }
       }
 
-      const result = await storage.validateOrganizationCredentials(subdomain, username, password);
+      const result = await storage.validateOrganizationCredentials(targetSubdomain, username, password);
       
       if (!result) {
         return res.status(401).json({ message: "Invalid credentials" });
