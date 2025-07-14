@@ -135,3 +135,4 @@ The system uses a relational database with the following main entities:
 - **Fixed appointment creation issues** by updating location defaults and database query joins to support walk-in appointments
 - **Enhanced calendar appointment details** with comprehensive read-only view showing all appointment information, client/pet details, payment status, notes, and timestamps before editing
 - **Implemented appointment details popup modal** with complete appointment information display and convert-to-client functionality for walk-in appointments
+- **Enhanced calendar appointment blocks** to display pet name along with appointment time for better visual identification

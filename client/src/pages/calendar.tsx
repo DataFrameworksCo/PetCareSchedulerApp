@@ -180,7 +180,13 @@ export default function Calendar() {
                               handleViewAppointmentDetails(appointment);
                             }}
                           >
-                            {formatTime(appointment.time)} - {appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown'}
+                            <div className="font-medium">{formatTime(appointment.time)}</div>
+                            <div className="text-xs opacity-90">
+                              {appointment.isWalkIn ? 
+                                appointment.walkInPetName || 'Walk-in Pet' : 
+                                appointment.pet?.name || 'Unknown Pet'
+                              }
+                            </div>
                           </div>
                         ))}
                         {dayAppointments.length > 3 && (
