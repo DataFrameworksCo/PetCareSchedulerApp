@@ -11,9 +11,79 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { insertAppointmentSchema, type Client, type Pet, type AppointmentWithDetails } from "@shared/schema";
+
+// Common dog breeds list
+const DOG_BREEDS = [
+  "Labrador Retriever",
+  "Golden Retriever",
+  "German Shepherd",
+  "French Bulldog",
+  "Bulldog",
+  "Poodle",
+  "Beagle",
+  "Rottweiler",
+  "German Shorthaired Pointer",
+  "Yorkshire Terrier",
+  "Dachshund",
+  "Siberian Husky",
+  "Boxer",
+  "Great Dane",
+  "Pomeranian",
+  "Boston Terrier",
+  "Australian Shepherd",
+  "Shih Tzu",
+  "Bernese Mountain Dog",
+  "Mastiff",
+  "Chihuahua",
+  "Border Collie",
+  "Cocker Spaniel",
+  "Basset Hound",
+  "Newfoundland",
+  "Saint Bernard",
+  "Bloodhound",
+  "Bull Terrier",
+  "Australian Cattle Dog",
+  "Dalmatian",
+  "Afghan Hound",
+  "Akita",
+  "Alaskan Malamute",
+  "American Staffordshire Terrier",
+  "Bichon Frise",
+  "Brittany",
+  "Cavalier King Charles Spaniel",
+  "Chesapeake Bay Retriever",
+  "Collie",
+  "Doberman Pinscher",
+  "English Springer Spaniel",
+  "Havanese",
+  "Irish Setter",
+  "Jack Russell Terrier",
+  "Maltese",
+  "Miniature Schnauzer",
+  "Papillon",
+  "Pembroke Welsh Corgi",
+  "Portuguese Water Dog",
+  "Pug",
+  "Rhodesian Ridgeback",
+  "Samoyed",
+  "Scottish Terrier",
+  "Shetland Sheepdog",
+  "Staffordshire Bull Terrier",
+  "Standard Schnauzer",
+  "Vizsla",
+  "Weimaraner",
+  "West Highland White Terrier",
+  "Whippet",
+  "Mixed Breed",
+  "Other"
+].sort();
 
 interface AppointmentModalProps {
   open: boolean;
@@ -41,6 +111,7 @@ type FormData = z.infer<typeof formSchema>;
 export default function AppointmentModal({ open, onOpenChange, appointment, selectedDate }: AppointmentModalProps) {
   const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
   const [appointmentType, setAppointmentType] = useState<"client" | "walkin">("client");
+  const [breedOpen, setBreedOpen] = useState(false);
   const { toast } = useToast();
 
   // Fetch closure dates and business hours for validation
@@ -400,9 +471,73 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Pet Breed</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="Enter pet breed" />
-                        </FormControl>
+                        <Popover open={breedOpen} onOpenChange={setBreedOpen}>
+                          <PopoverTrigger asChild>
+                            <FormControl>
+                              <Button
+                                variant="outline"
+                                role="combobox"
+                                aria-expanded={breedOpen}
+                                className="w-full justify-between"
+                              >
+                                {field.value || "Select or type breed..."}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                            </FormControl>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-full p-0">
+                            <Command>
+                              <CommandInput 
+                                placeholder="Search breeds..." 
+                                onValueChange={(value) => {
+                                  if (value && !DOG_BREEDS.includes(value)) {
+                                    field.onChange(value);
+                                  }
+                                }}
+                              />
+                              <CommandList>
+                                <CommandEmpty>
+                                  <div className="p-2">
+                                    <p className="text-sm text-muted-foreground mb-2">No breed found.</p>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => {
+                                        const customBreed = (document.querySelector('[placeholder="Search breeds..."]') as HTMLInputElement)?.value;
+                                        if (customBreed) {
+                                          field.onChange(customBreed);
+                                          setBreedOpen(false);
+                                        }
+                                      }}
+                                    >
+                                      Use custom breed
+                                    </Button>
+                                  </div>
+                                </CommandEmpty>
+                                <CommandGroup>
+                                  {DOG_BREEDS.map((breed) => (
+                                    <CommandItem
+                                      key={breed}
+                                      value={breed}
+                                      onSelect={() => {
+                                        field.onChange(breed);
+                                        setBreedOpen(false);
+                                      }}
+                                    >
+                                      <Check
+                                        className={cn(
+                                          "mr-2 h-4 w-4",
+                                          field.value === breed ? "opacity-100" : "opacity-0"
+                                        )}
+                                      />
+                                      {breed}
+                                    </CommandItem>
+                                  ))}
+                                </CommandGroup>
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
                         <FormMessage />
                       </FormItem>
                     )}
