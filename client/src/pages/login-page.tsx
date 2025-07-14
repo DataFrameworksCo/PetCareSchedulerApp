@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
-import { Building, Shield, Users, Calendar, BarChart3, ChevronDown } from "lucide-react";
+import { Building, Shield, Users, Calendar, BarChart3, ChevronDown, Check, Star, Crown } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { industryTypes } from "@shared/schema";
 
@@ -27,6 +27,8 @@ const createOrgSchema = z.object({
   industry: z.string().min(1, "Please select an industry"),
   adminUsername: z.string().min(2, "Admin username is required"),
   adminPassword: z.string().min(6, "Password must be at least 6 characters"),
+  subscriptionPlan: z.enum(["free", "silver", "gold"]).default("free"),
+  billingCycle: z.enum(["monthly", "yearly"]).default("monthly"),
 });
 
 export default function LoginPage() {
@@ -51,8 +53,102 @@ export default function LoginPage() {
       industry: "",
       adminUsername: "",
       adminPassword: "",
+      subscriptionPlan: "free",
+      billingCycle: "monthly",
     },
   });
+
+  const watchedPlan = createOrgForm.watch("subscriptionPlan");
+  const watchedCycle = createOrgForm.watch("billingCycle");
+
+  const subscriptionPlans = [
+    {
+      id: "free",
+      name: "Free",
+      icon: Users,
+      color: "text-green-600",
+      bgColor: "bg-green-50",
+      borderColor: "border-green-200",
+      monthly: 0,
+      yearly: 0,
+      features: [
+        "Up to 5 users",
+        "Up to 100 clients",
+        "Basic appointment scheduling",
+        "Basic reporting",
+        "Email support"
+      ],
+      limitations: [
+        "No advanced features",
+        "Limited integrations",
+        "Basic customization"
+      ]
+    },
+    {
+      id: "silver",
+      name: "Silver",
+      icon: Star,
+      color: "text-blue-600",
+      bgColor: "bg-blue-50",
+      borderColor: "border-blue-200",
+      monthly: 59.99,
+      yearly: 199,
+      features: [
+        "Up to 20 users",
+        "Up to 500 clients",
+        "Advanced appointment scheduling",
+        "Custom reporting & analytics",
+        "Priority email support",
+        "Multi-location support",
+        "Custom forms builder",
+        "Advanced notifications"
+      ],
+      limitations: [
+        "Limited API access",
+        "Standard integrations"
+      ]
+    },
+    {
+      id: "gold",
+      name: "Gold",
+      icon: Crown,
+      color: "text-amber-600",
+      bgColor: "bg-amber-50",
+      borderColor: "border-amber-200",
+      monthly: 79.99,
+      yearly: 399,
+      features: [
+        "Unlimited users",
+        "Unlimited clients",
+        "Enterprise appointment scheduling",
+        "Custom reporting & analytics",
+        "24/7 phone & email support",
+        "Multi-location support",
+        "Custom forms builder",
+        "Advanced notifications",
+        "API access",
+        "Premium integrations",
+        "White-label options",
+        "Custom branding"
+      ],
+      limitations: []
+    }
+  ];
+
+  const getPrice = (plan: typeof subscriptionPlans[0]) => {
+    if (plan.id === "free") return "Free";
+    const price = watchedCycle === "yearly" ? plan.yearly : plan.monthly;
+    const period = watchedCycle === "yearly" ? "year" : "month";
+    return `$${price}/${period}`;
+  };
+
+  const getSavings = (plan: typeof subscriptionPlans[0]) => {
+    if (plan.id === "free" || watchedCycle === "monthly") return null;
+    const yearlyPrice = plan.yearly;
+    const monthlyPrice = plan.monthly * 12;
+    const savings = monthlyPrice - yearlyPrice;
+    return `Save $${savings}`;
+  };
 
   const loginMutation = useMutation({
     mutationFn: async (data: z.infer<typeof loginSchema>) => {
@@ -367,6 +463,90 @@ export default function LoginPage() {
                           </FormItem>
                         )}
                       />
+
+                      {/* Subscription Plan Selection */}
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between">
+                          <h3 className="text-lg font-semibold">Choose Your Plan</h3>
+                          <div className="flex items-center bg-gray-100 rounded-lg p-1">
+                            <button
+                              type="button"
+                              onClick={() => createOrgForm.setValue("billingCycle", "monthly")}
+                              className={`px-3 py-1 rounded text-sm transition-colors ${
+                                watchedCycle === "monthly" 
+                                  ? "bg-white text-gray-900 shadow-sm" 
+                                  : "text-gray-600 hover:text-gray-900"
+                              }`}
+                            >
+                              Monthly
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => createOrgForm.setValue("billingCycle", "yearly")}
+                              className={`px-3 py-1 rounded text-sm transition-colors ${
+                                watchedCycle === "yearly" 
+                                  ? "bg-white text-gray-900 shadow-sm" 
+                                  : "text-gray-600 hover:text-gray-900"
+                              }`}
+                            >
+                              Yearly
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          {subscriptionPlans.map((plan) => {
+                            const Icon = plan.icon;
+                            const isSelected = watchedPlan === plan.id;
+                            const savings = getSavings(plan);
+                            
+                            return (
+                              <div
+                                key={plan.id}
+                                onClick={() => createOrgForm.setValue("subscriptionPlan", plan.id as any)}
+                                className={`relative cursor-pointer rounded-lg border-2 p-4 transition-all ${
+                                  isSelected 
+                                    ? `${plan.borderColor} ${plan.bgColor}` 
+                                    : "border-gray-200 hover:border-gray-300"
+                                }`}
+                              >
+                                {savings && (
+                                  <div className="absolute -top-2 -right-2 bg-green-500 text-white text-xs px-2 py-1 rounded-full">
+                                    {savings}
+                                  </div>
+                                )}
+                                
+                                <div className="flex items-center gap-3 mb-3">
+                                  <div className={`p-2 rounded-full ${plan.bgColor}`}>
+                                    <Icon className={`h-5 w-5 ${plan.color}`} />
+                                  </div>
+                                  <div>
+                                    <h4 className="font-semibold">{plan.name}</h4>
+                                    <p className="text-sm font-medium">{getPrice(plan)}</p>
+                                  </div>
+                                  {isSelected && (
+                                    <Check className="h-5 w-5 text-green-600 ml-auto" />
+                                  )}
+                                </div>
+
+                                <ul className="space-y-1 text-xs">
+                                  {plan.features.slice(0, 3).map((feature, idx) => (
+                                    <li key={idx} className="flex items-center gap-2">
+                                      <Check className="h-3 w-3 text-green-500 flex-shrink-0" />
+                                      <span>{feature}</span>
+                                    </li>
+                                  ))}
+                                  {plan.features.length > 3 && (
+                                    <li className="text-gray-500">
+                                      +{plan.features.length - 3} more features
+                                    </li>
+                                  )}
+                                </ul>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
                       
                       <Button 
                         type="submit" 
@@ -381,7 +561,9 @@ export default function LoginPage() {
                             Creating...
                           </div>
                         ) : (
-                          "Create New Organization"
+                          watchedPlan === "free" 
+                            ? "Create Free Organization" 
+                            : `Continue to Payment (${getPrice(subscriptionPlans.find(p => p.id === watchedPlan) || subscriptionPlans[0])})`
                         )}
                       </Button>
                     </form>
