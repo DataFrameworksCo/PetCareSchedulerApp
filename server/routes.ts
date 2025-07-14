@@ -765,7 +765,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Reports routes
   app.get("/api/reports", requireAuth, checkPermission("reports", "view"), async (req, res) => {
     try {
-      const reports = await storage.getReports();
+      const organizationId = (req.session as any).organizationId;
+      const reports = await storage.getReports(organizationId);
       res.json(reports);
     } catch (error) {
       console.error("Get reports error:", error);
@@ -775,9 +776,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/reports", requireAuth, checkPermission("reports", "create"), async (req, res) => {
     try {
+      const organizationId = (req.session as any).organizationId;
       const reportData = {
         ...insertReportSchema.parse(req.body),
-        createdBy: (req.session as any).userId
+        createdBy: (req.session as any).userId,
+        organizationId
       };
       const report = await storage.createReport(reportData);
       res.status(201).json(report);
@@ -790,7 +793,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/reports/:id/execute", requireAuth, checkPermission("reports", "view"), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const data = await storage.executeReport(id);
+      const organizationId = (req.session as any).organizationId;
+      const data = await storage.executeReport(id, organizationId);
       res.json(data);
     } catch (error) {
       console.error("Execute report error:", error);
@@ -801,7 +805,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/reports/generate", requireAuth, checkPermission("reports", "view"), async (req, res) => {
     try {
       const { filters, columns, reportType } = req.body;
-      const data = await storage.generateReportData(filters, columns, reportType);
+      const organizationId = (req.session as any).organizationId;
+      const data = await storage.generateReportData(filters, columns, reportType, organizationId);
       res.json(data);
     } catch (error) {
       console.error("Generate report error:", error);
@@ -1027,11 +1032,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Check-in/Check-out routes
-  app.post("/api/appointments/:id/check-in", async (req, res) => {
+  app.post("/api/appointments/:id/check-in", requireAuth, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
       const { notes } = req.body;
-      const appointment = await storage.checkInAppointment(id, notes);
+      const appointment = await storage.checkInAppointment(id, notes, organizationId);
       if (!appointment) {
         return res.status(404).json({ message: "Appointment not found" });
       }
@@ -1042,16 +1048,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/appointments/:id/check-out", async (req, res) => {
+  app.post("/api/appointments/:id/check-out", requireAuth, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
       const { serviceNotes, totalAmount, paymentMethod, paymentStatus } = req.body;
       const appointment = await storage.checkOutAppointment(id, {
         serviceNotes,
         totalAmount,
         paymentMethod,
         paymentStatus
-      });
+      }, organizationId);
       if (!appointment) {
         return res.status(404).json({ message: "Appointment not found" });
       }
@@ -1062,11 +1069,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/appointments/:id/status", async (req, res) => {
+  app.put("/api/appointments/:id/status", requireAuth, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
       const { status } = req.body;
-      const appointment = await storage.updateAppointmentStatus(id, status);
+      const appointment = await storage.updateAppointmentStatus(id, status, organizationId);
       if (!appointment) {
         return res.status(404).json({ message: "Appointment not found" });
       }
@@ -1102,10 +1110,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Pet tag routes
-  app.get("/api/pets/:id/tags", async (req, res) => {
+  app.get("/api/pets/:id/tags", requireAuth, async (req, res) => {
     try {
+      const organizationId = (req.session as any).organizationId;
       console.log(`Fetching tags for pet ID: ${req.params.id}`);
-      const petTags = await storage.getPetTags(parseInt(req.params.id));
+      const petTags = await storage.getPetTags(parseInt(req.params.id), organizationId);
       console.log(`Found ${petTags.length} tags for pet:`, petTags);
       res.json(petTags);
     } catch (error) {
@@ -1114,10 +1123,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/pets/:id/tags", async (req, res) => {
+  app.post("/api/pets/:id/tags", requireAuth, async (req, res) => {
     try {
+      const organizationId = (req.session as any).organizationId;
       console.log(`Adding tag ${req.body.tagId} to pet ${req.params.id}`);
-      const petTag = await storage.addPetTag(parseInt(req.params.id), req.body.tagId);
+      const petTag = await storage.addPetTag(parseInt(req.params.id), req.body.tagId, organizationId);
       console.log(`Added pet tag:`, petTag);
       res.status(201).json(petTag);
     } catch (error) {
@@ -1126,10 +1136,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/pets/:petId/tags/:tagId", async (req, res) => {
+  app.delete("/api/pets/:petId/tags/:tagId", requireAuth, async (req, res) => {
     try {
+      const organizationId = (req.session as any).organizationId;
       console.log(`Removing tag ${req.params.tagId} from pet ${req.params.petId}`);
-      const success = await storage.removePetTag(parseInt(req.params.petId), parseInt(req.params.tagId));
+      const success = await storage.removePetTag(parseInt(req.params.petId), parseInt(req.params.tagId), organizationId);
       console.log(`Remove pet tag result:`, success);
       res.status(204).send();
     } catch (error) {
@@ -1141,7 +1152,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Location routes
   app.get("/api/locations", requireAuth, async (req, res) => {
     try {
-      const locations = await storage.getLocations();
+      const organizationId = (req.session as any).organizationId;
+      const locations = await storage.getLocations(organizationId);
       res.json(locations);
     } catch (error) {
       console.error("Error fetching locations:", error);
@@ -1152,7 +1164,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/locations/:id", requireAuth, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const location = await storage.getLocation(id);
+      const organizationId = (req.session as any).organizationId;
+      const location = await storage.getLocation(id, organizationId);
       if (!location) {
         return res.status(404).json({ message: "Location not found" });
       }
@@ -1164,7 +1177,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/locations", requireAuth, checkPermission("settings", "edit"), async (req, res) => {
     try {
-      const validatedData = insertLocationSchema.parse(req.body);
+      const organizationId = (req.session as any).organizationId;
+      const locationDataWithOrg = { ...req.body, organizationId };
+      const validatedData = insertLocationSchema.parse(locationDataWithOrg);
       const location = await storage.createLocation(validatedData);
       res.status(201).json(location);
     } catch (error) {
@@ -1176,8 +1191,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/locations/:id", requireAuth, checkPermission("settings", "edit"), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
       const validatedData = insertLocationSchema.partial().parse(req.body);
-      const location = await storage.updateLocation(id, validatedData);
+      const location = await storage.updateLocation(id, validatedData, organizationId);
       if (!location) {
         return res.status(404).json({ message: "Location not found" });
       }
@@ -1191,7 +1207,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/locations/:id", requireAuth, checkPermission("settings", "edit"), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const success = await storage.deleteLocation(id);
+      const organizationId = (req.session as any).organizationId;
+      const success = await storage.deleteLocation(id, organizationId);
       if (!success) {
         return res.status(404).json({ message: "Location not found" });
       }
@@ -1205,7 +1222,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Business hours routes
   app.get("/api/business-hours", requireAuth, async (req, res) => {
     try {
-      const businessHours = await storage.getBusinessHours();
+      const organizationId = (req.session as any).organizationId;
+      const businessHours = await storage.getBusinessHours(organizationId);
       res.json(businessHours);
     } catch (error) {
       console.error("Error fetching business hours:", error);
@@ -1216,8 +1234,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/business-hours/:dayOfWeek", requireAuth, checkPermission("settings", "edit"), async (req, res) => {
     try {
       const dayOfWeek = parseInt(req.params.dayOfWeek);
-      const validatedData = insertBusinessHoursSchema.parse(req.body);
-      const businessHours = await storage.updateBusinessHours(dayOfWeek, validatedData);
+      const organizationId = (req.session as any).organizationId;
+      const businessHoursDataWithOrg = { ...req.body, organizationId };
+      const validatedData = insertBusinessHoursSchema.parse(businessHoursDataWithOrg);
+      const businessHours = await storage.updateBusinessHours(dayOfWeek, validatedData, organizationId);
       res.json(businessHours);
     } catch (error) {
       console.error("Error updating business hours:", error);
@@ -1228,7 +1248,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Closure dates routes
   app.get("/api/closure-dates", requireAuth, async (req, res) => {
     try {
-      const closureDates = await storage.getClosureDates();
+      const organizationId = (req.session as any).organizationId;
+      const closureDates = await storage.getClosureDates(organizationId);
       res.json(closureDates);
     } catch (error) {
       console.error("Error fetching closure dates:", error);
@@ -1238,7 +1259,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/closure-dates", requireAuth, checkPermission("settings", "edit"), async (req, res) => {
     try {
-      const validatedData = insertClosureDateSchema.parse(req.body);
+      const organizationId = (req.session as any).organizationId;
+      const closureDateDataWithOrg = { ...req.body, organizationId };
+      const validatedData = insertClosureDateSchema.parse(closureDateDataWithOrg);
       const closureDate = await storage.createClosureDate(validatedData);
       res.status(201).json(closureDate);
     } catch (error) {
@@ -1249,7 +1272,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/closure-dates/:id", requireAuth, checkPermission("settings", "edit"), async (req, res) => {
     try {
-      const success = await storage.deleteClosureDate(parseInt(req.params.id));
+      const organizationId = (req.session as any).organizationId;
+      const success = await storage.deleteClosureDate(parseInt(req.params.id), organizationId);
       if (success) {
         res.status(204).send();
       } else {
@@ -1266,7 +1290,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { date } = req.params;
       const { time } = req.query;
-      const isOpen = await storage.isBusinessOpen(date, time as string);
+      const organizationId = (req.session as any).organizationId;
+      const isOpen = await storage.isBusinessOpen(date, time as string, organizationId);
       res.json({ isOpen });
     } catch (error) {
       console.error("Error checking business hours:", error);
@@ -1278,7 +1303,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/user/:userId/quick-actions', requireAuth, async (req, res) => {
     try {
       const userId = parseInt(req.params.userId);
-      const quickActions = await storage.getUserQuickActions(userId);
+      const organizationId = (req.session as any).organizationId;
+      const quickActions = await storage.getUserQuickActions(userId, organizationId);
       res.json(quickActions);
     } catch (error) {
       console.error("Error fetching user quick actions:", error);
@@ -1289,7 +1315,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/user/:userId/quick-actions', requireAuth, async (req, res) => {
     try {
       const userId = parseInt(req.params.userId);
-      const quickActionData = { ...req.body, userId };
+      const organizationId = (req.session as any).organizationId;
+      const quickActionData = { ...req.body, userId, organizationId };
       const quickAction = await storage.createUserQuickAction(quickActionData);
       res.status(201).json(quickAction);
     } catch (error) {
@@ -1301,7 +1328,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put('/api/quick-actions/:id', requireAuth, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const quickAction = await storage.updateUserQuickAction(id, req.body);
+      const organizationId = (req.session as any).organizationId;
+      const quickAction = await storage.updateUserQuickAction(id, req.body, organizationId);
       if (!quickAction) {
         return res.status(404).json({ message: "Quick action not found" });
       }
@@ -1315,7 +1343,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete('/api/quick-actions/:id', requireAuth, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const success = await storage.deleteUserQuickAction(id);
+      const organizationId = (req.session as any).organizationId;
+      const success = await storage.deleteUserQuickAction(id, organizationId);
       if (!success) {
         return res.status(404).json({ message: "Quick action not found" });
       }
@@ -1329,8 +1358,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put('/api/user/:userId/quick-actions/reorder', requireAuth, async (req, res) => {
     try {
       const userId = parseInt(req.params.userId);
+      const organizationId = (req.session as any).organizationId;
       const { actionIds } = req.body;
-      const success = await storage.reorderUserQuickActions(userId, actionIds);
+      const success = await storage.reorderUserQuickActions(userId, actionIds, organizationId);
       if (!success) {
         return res.status(400).json({ message: "Failed to reorder quick actions" });
       }
@@ -1345,7 +1375,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/periodic-reports', requireAuth, async (req, res) => {
     try {
       const { type } = req.query;
-      const reports = await storage.getPeriodicReports(type as string);
+      const organizationId = (req.session as any).organizationId;
+      const reports = await storage.getPeriodicReports(type as string, organizationId);
       res.json(reports);
     } catch (error) {
       console.error("Error fetching periodic reports:", error);
@@ -1357,7 +1388,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/periodic-reports/today', requireAuth, async (req, res) => {
     try {
       const today = new Date().toISOString().split('T')[0];
-      const report = await storage.getPeriodicReportByDate('end_of_day', today);
+      const organizationId = (req.session as any).organizationId;
+      const report = await storage.getPeriodicReportByDate('end_of_day', today, organizationId);
       res.json(report);
     } catch (error) {
       console.error("Error fetching today's report:", error);
@@ -1378,7 +1410,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const weekStartDate = startOfWeek.toISOString().split('T')[0];
       const weekEndDate = endOfWeek.toISOString().split('T')[0];
       
-      const reports = await storage.getPeriodicReports('end_of_week');
+      const organizationId = (req.session as any).organizationId;
+      const reports = await storage.getPeriodicReports('end_of_week', organizationId);
       const currentWeekReport = reports.find(r => 
         r.weekStartDate === weekStartDate && r.weekEndDate === weekEndDate
       );

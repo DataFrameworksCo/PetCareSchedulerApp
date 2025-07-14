@@ -97,14 +97,14 @@ export interface IStorage {
   getUserPermissions(userId: number): Promise<Permissions>;
 
   // Reports
-  getReports(): Promise<ReportWithCreator[]>;
-  getReport(id: number): Promise<ReportWithCreator | undefined>;
-  getReportsByUser(userId: number): Promise<ReportWithCreator[]>;
+  getReports(organizationId?: number): Promise<ReportWithCreator[]>;
+  getReport(id: number, organizationId?: number): Promise<ReportWithCreator | undefined>;
+  getReportsByUser(userId: number, organizationId?: number): Promise<ReportWithCreator[]>;
   createReport(report: InsertReport): Promise<Report>;
-  updateReport(id: number, report: Partial<InsertReport>): Promise<Report | undefined>;
-  deleteReport(id: number): Promise<boolean>;
-  executeReport(reportId: number): Promise<any[]>;
-  generateReportData(filters: any, columns: string[], reportType: string): Promise<any[]>;
+  updateReport(id: number, report: Partial<InsertReport>, organizationId?: number): Promise<Report | undefined>;
+  deleteReport(id: number, organizationId?: number): Promise<boolean>;
+  executeReport(reportId: number, organizationId?: number): Promise<any[]>;
+  generateReportData(filters: any, columns: string[], reportType: string, organizationId?: number): Promise<any[]>;
 
   // Admin setup
   initializeAdmin(): Promise<void>;
@@ -117,15 +117,15 @@ export interface IStorage {
   deleteTag(id: number, organizationId: number): Promise<boolean>;
 
   // Tag associations
-  getClientTags(clientId: number): Promise<(ClientTag & { tag: Tag })[]>;
-  getPetTags(petId: number): Promise<(PetTag & { tag: Tag })[]>;
-  getAppointmentTags(appointmentId: number): Promise<(AppointmentTag & { tag: Tag })[]>;
-  addClientTag(clientId: number, tagId: number): Promise<ClientTag>;
-  addPetTag(petId: number, tagId: number): Promise<PetTag>;
-  addAppointmentTag(appointmentId: number, tagId: number): Promise<AppointmentTag>;
-  removeClientTag(clientId: number, tagId: number): Promise<boolean>;
-  removePetTag(petId: number, tagId: number): Promise<boolean>;
-  removeAppointmentTag(appointmentId: number, tagId: number): Promise<boolean>;
+  getClientTags(clientId: number, organizationId?: number): Promise<(ClientTag & { tag: Tag })[]>;
+  getPetTags(petId: number, organizationId?: number): Promise<(PetTag & { tag: Tag })[]>;
+  getAppointmentTags(appointmentId: number, organizationId?: number): Promise<(AppointmentTag & { tag: Tag })[]>;
+  addClientTag(clientId: number, tagId: number, organizationId?: number): Promise<ClientTag>;
+  addPetTag(petId: number, tagId: number, organizationId?: number): Promise<PetTag>;
+  addAppointmentTag(appointmentId: number, tagId: number, organizationId?: number): Promise<AppointmentTag>;
+  removeClientTag(clientId: number, tagId: number, organizationId?: number): Promise<boolean>;
+  removePetTag(petId: number, tagId: number, organizationId?: number): Promise<boolean>;
+  removeAppointmentTag(appointmentId: number, tagId: number, organizationId?: number): Promise<boolean>;
 
   // Locations
   getLocations(organizationId: number): Promise<Location[]>;
@@ -135,33 +135,33 @@ export interface IStorage {
   deleteLocation(id: number, organizationId: number): Promise<boolean>;
 
   // Business hours and closures
-  getBusinessHours(): Promise<BusinessHours[]>;
-  updateBusinessHours(dayOfWeek: number, hours: Partial<InsertBusinessHours>): Promise<BusinessHours>;
-  getClosureDates(): Promise<ClosureDate[]>;
+  getBusinessHours(organizationId?: number): Promise<BusinessHours[]>;
+  updateBusinessHours(dayOfWeek: number, hours: Partial<InsertBusinessHours>, organizationId?: number): Promise<BusinessHours>;
+  getClosureDates(organizationId?: number): Promise<ClosureDate[]>;
   createClosureDate(closure: InsertClosureDate): Promise<ClosureDate>;
-  deleteClosureDate(id: number): Promise<boolean>;
-  isBusinessOpen(date: string, time?: string): Promise<boolean>;
+  deleteClosureDate(id: number, organizationId?: number): Promise<boolean>;
+  isBusinessOpen(date: string, time?: string, organizationId?: number): Promise<boolean>;
 
   // User Quick Actions
-  getUserQuickActions(userId: number): Promise<UserQuickAction[]>;
+  getUserQuickActions(userId: number, organizationId?: number): Promise<UserQuickAction[]>;
   createUserQuickAction(quickAction: InsertUserQuickAction): Promise<UserQuickAction>;
-  updateUserQuickAction(id: number, quickAction: Partial<InsertUserQuickAction>): Promise<UserQuickAction | undefined>;
-  deleteUserQuickAction(id: number): Promise<boolean>;
-  reorderUserQuickActions(userId: number, actionIds: number[]): Promise<boolean>;
+  updateUserQuickAction(id: number, quickAction: Partial<InsertUserQuickAction>, organizationId?: number): Promise<UserQuickAction | undefined>;
+  deleteUserQuickAction(id: number, organizationId?: number): Promise<boolean>;
+  reorderUserQuickActions(userId: number, actionIds: number[], organizationId?: number): Promise<boolean>;
 
   // 2FA Methods
   updateUser2FA(userId: number, secret: string, enabled: boolean, backupCodes: string[], method?: string): Promise<void>;
 
   // Periodic Reports (End of Day/Week)
-  getPeriodicReports(reportType?: string): Promise<PeriodicReport[]>;
-  getPeriodicReport(id: number): Promise<PeriodicReport | undefined>;
-  getPeriodicReportByDate(reportType: string, date: string): Promise<PeriodicReport | undefined>;
+  getPeriodicReports(reportType?: string, organizationId?: number): Promise<PeriodicReport[]>;
+  getPeriodicReport(id: number, organizationId?: number): Promise<PeriodicReport | undefined>;
+  getPeriodicReportByDate(reportType: string, date: string, organizationId?: number): Promise<PeriodicReport | undefined>;
   createPeriodicReport(report: InsertPeriodicReport): Promise<PeriodicReport>;
-  updatePeriodicReport(id: number, report: Partial<InsertPeriodicReport>): Promise<PeriodicReport | undefined>;
-  deletePeriodicReport(id: number): Promise<boolean>;
+  updatePeriodicReport(id: number, report: Partial<InsertPeriodicReport>, organizationId?: number): Promise<PeriodicReport | undefined>;
+  deletePeriodicReport(id: number, organizationId?: number): Promise<boolean>;
   generateEndOfDayReport(date: string, userId?: number, organizationId?: number): Promise<PeriodicReport>;
   generateEndOfWeekReport(weekStartDate: string, weekEndDate: string, userId?: number, organizationId?: number): Promise<PeriodicReport>;
-  finalizePeriodicReport(id: number, userId: number): Promise<PeriodicReport | undefined>;
+  finalizePeriodicReport(id: number, userId: number, organizationId?: number): Promise<PeriodicReport | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
