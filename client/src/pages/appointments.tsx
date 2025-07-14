@@ -420,6 +420,33 @@ export default function Appointments() {
     }
   };
 
+  const getPetColorStyling = (appointment: AppointmentWithDetails) => {
+    const petColor = appointment.pet?.color || (appointment.isWalkIn ? 'mixed' : 'mixed');
+    
+    switch (petColor.toLowerCase()) {
+      case 'black':
+        return 'border-l-4 border-l-gray-800 bg-gray-50';
+      case 'brown':
+        return 'border-l-4 border-l-amber-600 bg-amber-50';
+      case 'white':
+        return 'border-l-4 border-l-slate-400 bg-slate-50';
+      case 'gray':
+        return 'border-l-4 border-l-slate-500 bg-slate-50';
+      case 'golden':
+        return 'border-l-4 border-l-yellow-500 bg-yellow-50';
+      case 'cream':
+        return 'border-l-4 border-l-yellow-200 bg-yellow-50';
+      case 'red':
+        return 'border-l-4 border-l-red-500 bg-red-50';
+      case 'blue':
+        return 'border-l-4 border-l-blue-500 bg-blue-50';
+      case 'mixed':
+        return 'border-l-4 border-l-purple-400 bg-purple-50';
+      default:
+        return 'border-l-4 border-l-slate-300 bg-slate-50';
+    }
+  };
+
   // Calculate stats
   const todayAppointments = appointments.filter(apt => apt.date === getTodayDate()).length;
   const upcomingAppointments = appointments.filter(apt => 
@@ -572,7 +599,7 @@ export default function Appointments() {
                 </TableHeader>
                 <TableBody>
                   {sortedCurrentAppointments.map((appointment) => (
-                    <TableRow key={appointment.id} className="hover:bg-slate-50">
+                    <TableRow key={appointment.id} className={`hover:opacity-90 ${getPetColorStyling(appointment)}`}>
                       <TableCell>
                         <div>
                           <div className="font-medium">{formatDate(appointment.date)}</div>
@@ -718,7 +745,7 @@ export default function Appointments() {
                 </TableHeader>
                 <TableBody>
                   {sortedPastAppointments.map((appointment) => (
-                    <TableRow key={appointment.id} className="hover:bg-slate-50">
+                    <TableRow key={appointment.id} className={`hover:opacity-90 ${getPetColorStyling(appointment)}`}>
                       <TableCell>
                         <div>
                           <div className="font-medium">{formatDate(appointment.date)}</div>
