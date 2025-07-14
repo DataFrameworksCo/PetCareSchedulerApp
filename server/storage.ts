@@ -145,6 +145,9 @@ export interface IStorage {
   deleteUserQuickAction(id: number): Promise<boolean>;
   reorderUserQuickActions(userId: number, actionIds: number[]): Promise<boolean>;
 
+  // 2FA Methods
+  updateUser2FA(userId: number, secret: string, enabled: boolean, backupCodes: string[], method?: string): Promise<void>;
+
   // Periodic Reports (End of Day/Week)
   getPeriodicReports(reportType?: string): Promise<PeriodicReport[]>;
   getPeriodicReport(id: number): Promise<PeriodicReport | undefined>;
@@ -1683,6 +1686,17 @@ export class DatabaseStorage implements IStorage {
       console.error("Error finalizing periodic report:", error);
       return undefined;
     }
+  }
+
+  // 2FA Methods
+  async updateUser2FA(userId: number, secret: string, enabled: boolean, backupCodes: string[], method?: string): Promise<void> {
+    await db.update(users).set({
+      twoFactorSecret: secret,
+      twoFactorEnabled: enabled,
+      twoFactorBackupCodes: backupCodes,
+      twoFactorMethod: method,
+      updatedAt: new Date(),
+    }).where(eq(users.id, userId));
   }
 }
 

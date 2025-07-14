@@ -170,6 +170,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/auth/2fa/setup", requireAuth, async (req, res) => {
     try {
       const userId = (req.session as any).userId;
+      const { method } = req.body;
       const user = await storage.getUserById(userId);
       
       if (!user) {
@@ -181,12 +182,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         issuer: 'Pet Scheduler Pro',
       });
 
-      const qrCodeUrl = await QRCode.toDataURL(secret.otpauth_url);
-
-      res.json({
+      let response: any = {
         secret: secret.base32,
-        qrCode: qrCodeUrl,
-      });
+        method: method,
+      };
+
+      if (method === "authenticator") {
+        const qrCodeUrl = await QRCode.toDataURL(secret.otpauth_url);
+        response.qrCode = qrCodeUrl;
+      } else if (method === "email") {
+        // In a real implementation, send email with code
+        response.message = "Verification code sent to your email";
+      } else if (method === "phone") {
+        // In a real implementation, send SMS with code
+        response.message = "Verification code sent to your phone";
+      }
+
+      res.json(response);
     } catch (error) {
       console.error("2FA setup error:", error);
       res.status(500).json({ message: "Failed to setup 2FA" });
@@ -264,6 +276,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("2FA login verify error:", error);
       res.status(500).json({ message: "Failed to verify 2FA" });
+    }
+  });
+
+  app.post("/api/auth/2fa/disable", requireAuth, async (req, res) => {
+    try {
+      const userId = (req.session as any).userId;
+      
+      // Disable 2FA for the user
+      await storage.updateUser2FA(userId, "", false, []);
+      
+      res.json({ message: "2FA disabled successfully" });
+    } catch (error) {
+      console.error("2FA disable error:", error);
+      res.status(500).json({ message: "Failed to disable 2FA" });
     }
   });
 

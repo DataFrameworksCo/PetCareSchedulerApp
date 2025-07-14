@@ -12,9 +12,10 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Bell, Clock, DollarSign, User, Building, Users, LogOut, Moon, Sun, Tag, Plus, Edit, Trash2, MapPin, Settings as SettingsIcon } from "lucide-react";
+import { Bell, Clock, DollarSign, User, Building, Users, LogOut, Moon, Sun, Tag, Plus, Edit, Trash2, MapPin, Settings as SettingsIcon, Shield } from "lucide-react";
 import BusinessHoursSettings from "@/components/business-hours-settings";
 import { QuickActionsEditor } from "@/components/quick-actions-editor";
+import { TwoFactorSettings } from "@/components/two-factor-settings";
 import type { Tag as TagType, Location } from "@shared/schema";
 
 export default function Settings() {
@@ -671,13 +672,23 @@ export default function Settings() {
                 <Label>Full Name</Label>
                 <Input value={`${user?.firstName || ""} ${user?.lastName || ""}`.trim() || "Not set"} disabled />
               </div>
-              <Separator />
-              <div className="pt-4">
-                <Button variant="destructive" onClick={handleLogout}>
-                  <LogOut className="h-4 w-4 mr-2" />
-                  Log Out
-                </Button>
-              </div>
+            </CardContent>
+          </Card>
+
+          <TwoFactorSettings />
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-destructive">Danger Zone</CardTitle>
+              <CardDescription>
+                Irreversible actions that will affect your account
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button variant="destructive" onClick={() => logout()}>
+                <LogOut className="h-4 w-4 mr-2" />
+                Log Out
+              </Button>
             </CardContent>
           </Card>
         </TabsContent>
