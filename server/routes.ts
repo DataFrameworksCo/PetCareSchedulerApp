@@ -146,6 +146,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put("/api/auth/theme", requireAuth, async (req, res) => {
+    try {
+      const userId = (req.session as any).userId;
+      const { themePreference } = req.body;
+      
+      const user = await storage.updateUserTheme(userId, themePreference);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const { password: _, ...userWithoutPassword } = user;
+      res.json({ user: userWithoutPassword });
+    } catch (error) {
+      console.error("Update theme error:", error);
+      res.status(500).json({ message: "Failed to update theme" });
+    }
+  });
+
   // User management routes
   app.get("/api/users", requireAuth, checkPermission("users", "view"), async (req, res) => {
     try {

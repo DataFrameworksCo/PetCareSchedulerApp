@@ -81,6 +81,7 @@ export const users = pgTable("users", {
   firstName: varchar("first_name", { length: 100 }),
   lastName: varchar("last_name", { length: 100 }),
   isActive: boolean("is_active").default(true),
+  themePreference: text("theme_preference").default("light"), // User's preferred theme
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

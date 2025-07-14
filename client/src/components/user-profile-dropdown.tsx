@@ -7,12 +7,10 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/useAuth";
+import { ThemeSelector } from "@/components/theme-selector";
 import { useTheme, themes } from "@/components/theme-provider";
 import { useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
@@ -62,31 +60,9 @@ export default function UserProfileDropdown() {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
-            <Palette className="mr-2 h-4 w-4" />
-            <span>Theme</span>
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
-            {themes.map((themeOption) => (
-              <DropdownMenuItem
-                key={themeOption.value}
-                onClick={() => setTheme(themeOption.value as any)}
-                className="flex items-center justify-between"
-              >
-                <div className="flex flex-col">
-                  <span className="text-sm">{themeOption.label}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {themeOption.description}
-                  </span>
-                </div>
-                {theme === themeOption.value && (
-                  <Check className="h-4 w-4" />
-                )}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
+        <div className="p-1">
+          <ThemeSelector />
+        </div>
 
         <DropdownMenuItem onClick={handleNavigateToSettings}>
           <Settings className="mr-2 h-4 w-4" />

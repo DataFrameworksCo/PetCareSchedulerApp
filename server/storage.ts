@@ -528,6 +528,18 @@ export class DatabaseStorage implements IStorage {
     return user || undefined;
   }
 
+  async updateUserTheme(id: number, themePreference: string): Promise<User | undefined> {
+    const [user] = await db
+      .update(users)
+      .set({
+        themePreference,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, id))
+      .returning();
+    return user || undefined;
+  }
+
   async deleteUser(id: number): Promise<boolean> {
     const result = await db.delete(users).where(eq(users.id, id));
     return (result.rowCount || 0) > 0;
