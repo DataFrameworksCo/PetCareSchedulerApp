@@ -134,7 +134,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
     defaultValues: {
       clientId: appointment?.clientId || undefined,
       petId: appointment?.petId || undefined,
-      locationId: appointment?.locationId || 3, // Default to Main Location
+      locationId: appointment?.locationId || 1, // Will be updated when locations load
       type: appointment?.type || "grooming",
       date: appointment?.date || selectedDate || new Date().toISOString().split('T')[0],
       time: appointment?.time || "09:00",
@@ -187,7 +187,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       form.reset({
         clientId: undefined,
         petId: undefined,
-        locationId: 3, // Default to Main Location
+        locationId: 1, // Will be updated when locations load
         type: "grooming",
         date: selectedDate,
         time: "09:00",
@@ -222,6 +222,13 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
     queryKey: ["/api/locations"],
     enabled: open,
   });
+
+  // Update location when locations are loaded
+  useEffect(() => {
+    if (locations.length > 0 && !appointment) {
+      form.setValue("locationId", locations[0].id);
+    }
+  }, [locations, appointment, form]);
 
   const createMutation = useMutation({
     mutationFn: async (data: FormData) => {

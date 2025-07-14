@@ -244,6 +244,35 @@ export class DatabaseStorage implements IStorage {
       subscriptionPlan: org.subscriptionPlan || "free",
       subscriptionStatus: org.subscriptionStatus || "active",
     }).returning();
+
+    // Create default location for new organization
+    await db.insert(locations).values({
+      organizationId: newOrg.id,
+      name: `${org.name} - Main Location`,
+      address: "123 Main Street",
+      phone: "555-123-4567",
+      email: `info@${org.slug}.com`,
+      isActive: true,
+    });
+
+    // Create default business hours (Monday to Friday 9-5, Saturday 9-2, Sunday closed)
+    const defaultBusinessHours = [
+      { dayOfWeek: 0, isOpen: false, openTime: "09:00", closeTime: "17:00" }, // Sunday
+      { dayOfWeek: 1, isOpen: true, openTime: "09:00", closeTime: "17:00" },  // Monday
+      { dayOfWeek: 2, isOpen: true, openTime: "09:00", closeTime: "17:00" },  // Tuesday
+      { dayOfWeek: 3, isOpen: true, openTime: "09:00", closeTime: "17:00" },  // Wednesday
+      { dayOfWeek: 4, isOpen: true, openTime: "09:00", closeTime: "17:00" },  // Thursday
+      { dayOfWeek: 5, isOpen: true, openTime: "09:00", closeTime: "17:00" },  // Friday
+      { dayOfWeek: 6, isOpen: true, openTime: "09:00", closeTime: "14:00" },  // Saturday
+    ];
+
+    await db.insert(businessHours).values(
+      defaultBusinessHours.map(hours => ({
+        ...hours,
+        organizationId: newOrg.id,
+      }))
+    );
+
     return newOrg;
   }
   
