@@ -94,10 +94,14 @@ export function useAuth() {
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: { organizationSlug: string; username: string; password: string }) => {
-      const res = await fetch("/api/auth/login", {
+      const res = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(credentials),
+        body: JSON.stringify({ 
+          subdomain: credentials.organizationSlug,
+          username: credentials.username,
+          password: credentials.password 
+        }),
         credentials: "include",
       });
       
