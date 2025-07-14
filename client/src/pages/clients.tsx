@@ -153,13 +153,7 @@ export default function Clients() {
     return appointments.filter(apt => apt.clientId === clientId);
   };
 
-  // Helper functions for tags
-  const getPetTags = (petId: number) => {
-    return useQuery({
-      queryKey: ["/api/pets", petId, "tags"],
-      enabled: !!petId,
-    });
-  };
+
 
   const toggleClientExpanded = (clientId: number) => {
     setExpandedClients(prev => {
