@@ -808,7 +808,16 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
+              <Button 
+                type="submit" 
+                disabled={createMutation.isPending || updateMutation.isPending}
+                onClick={() => {
+                  console.log("Create Appointment button clicked");
+                  console.log("Form is valid:", form.formState.isValid);
+                  console.log("Form errors:", form.formState.errors);
+                  console.log("Form values:", form.getValues());
+                }}
+              >
                 {createMutation.isPending || updateMutation.isPending
                   ? "Saving..."
                   : appointment
