@@ -38,6 +38,8 @@ export default function Appointments() {
     queryKey: ["/api/appointments"],
   });
 
+
+
   const deleteMutation = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/appointments/${id}`),
     onSuccess: () => {
@@ -345,29 +347,35 @@ export default function Appointments() {
     appointment.status === "completed" || appointment.status === "cancelled"
   );
 
+
+
   // Filter current appointments
   const filteredCurrentAppointments = currentAppointments.filter(appointment => {
-    const matchesSearch = 
+    const matchesSearch = searchTerm === "" || 
       (appointment.client?.name?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
       (appointment.pet?.name?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
       (appointment.pet?.breed?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
-      (appointment.walkinPetName?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
-      (appointment.walkinPetBreed?.toLowerCase().includes(searchTerm.toLowerCase()) || false);
+      (appointment.walkInPetName?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
+      (appointment.walkInPetBreed?.toLowerCase().includes(searchTerm.toLowerCase()) || false);
     
     const matchesStatus = statusFilter === "all" || appointment.status === statusFilter;
     const matchesType = typeFilter === "all" || appointment.type === typeFilter;
     
+
+    
     return matchesSearch && matchesStatus && matchesType;
   });
 
+
+
   // Filter past appointments
   const filteredPastAppointments = pastAppointments.filter(appointment => {
-    const matchesSearch = 
+    const matchesSearch = searchTerm === "" ||
       (appointment.client?.name?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
       (appointment.pet?.name?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
       (appointment.pet?.breed?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
-      (appointment.walkinPetName?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
-      (appointment.walkinPetBreed?.toLowerCase().includes(searchTerm.toLowerCase()) || false);
+      (appointment.walkInPetName?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
+      (appointment.walkInPetBreed?.toLowerCase().includes(searchTerm.toLowerCase()) || false);
     
     const matchesStatus = statusFilter === "all" || appointment.status === statusFilter;
     const matchesType = typeFilter === "all" || appointment.type === typeFilter;
@@ -734,13 +742,13 @@ export default function Appointments() {
                         <div>
                           <div className="font-medium">
                             {appointment.isWalkIn ? 
-                              appointment.walkinPetName || 'Walk-in Pet' : 
+                              appointment.walkInPetName || 'Walk-in Pet' : 
                               appointment.pet?.name || 'Unknown Pet'
                             }
                           </div>
                           <div className="text-sm text-slate-600">
                             {appointment.isWalkIn ? 
-                              appointment.walkinPetBreed || 'Not specified' : 
+                              appointment.walkInPetBreed || 'Not specified' : 
                               appointment.pet?.breed || 'Not specified'
                             }
                           </div>
