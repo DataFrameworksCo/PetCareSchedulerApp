@@ -138,3 +138,4 @@ The system uses a relational database with the following main entities:
 - **Enhanced calendar appointment blocks** to display pet name along with appointment time for better visual identification
 - **Redesigned appointment modal with tabs** - auto-detects walk-in vs client appointments when editing and shows appropriate interface without manual selection
 - **Improved appointment editing workflow** - automatically switches to correct tab (client or walk-in) based on appointment type when editing existing appointments
+- **Updated tab terminology** - changed from "Walk-in Appointment" to "Walk in or Phone Appt" for better clarity

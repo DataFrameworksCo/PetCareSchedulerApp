@@ -280,7 +280,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
             }}>
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="client">Client Appointment</TabsTrigger>
-                <TabsTrigger value="walkin">Walk-in Appointment</TabsTrigger>
+                <TabsTrigger value="walkin">Walk in or Phone Appt</TabsTrigger>
               </TabsList>
               
               <TabsContent value="client" className="space-y-4">
