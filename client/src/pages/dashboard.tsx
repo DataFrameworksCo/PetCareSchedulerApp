@@ -462,6 +462,7 @@ export default function Dashboard() {
         onOpenChange={handleCloseAppointmentModal}
         appointment={selectedAppointment}
         selectedDate={today}
+        mode="view"
       />
 
       <ClientModal

@@ -13,11 +13,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Check, ChevronsUpDown, Edit, LogOut, Clock, MapPin, Phone, User, Heart, DollarSign, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { insertAppointmentSchema, type Client, type Pet, type AppointmentWithDetails } from "@shared/schema";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatTime } from "@/lib/utils";
+import CheckoutModal from "./checkout-modal";
 
 // Common dog breeds list
 const DOG_BREEDS = [
@@ -90,6 +94,7 @@ interface AppointmentModalProps {
   onOpenChange: (open: boolean) => void;
   appointment?: AppointmentWithDetails;
   selectedDate?: string;
+  mode?: "view" | "edit";
 }
 
 const formSchema = insertAppointmentSchema.extend({
@@ -113,10 +118,12 @@ const formSchema = insertAppointmentSchema.extend({
 
 type FormData = z.infer<typeof formSchema>;
 
-export default function AppointmentModal({ open, onOpenChange, appointment, selectedDate }: AppointmentModalProps) {
+export default function AppointmentModal({ open, onOpenChange, appointment, selectedDate, mode = "edit" }: AppointmentModalProps) {
   const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
   const [appointmentType, setAppointmentType] = useState<"client" | "walkin">("client");
   const [breedOpen, setBreedOpen] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
   const { toast } = useToast();
 
   // Fetch closure dates and business hours for validation
@@ -346,16 +353,215 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
 
   const filteredPets = allPets.filter(pet => pet.clientId === selectedClientId);
 
+  // Check if we should show edit mode or view mode
+  const shouldShowEdit = mode === "edit" || !appointment || isEditing;
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[95vh] overflow-y-auto mx-4 my-2">
-        <DialogHeader>
-          <DialogTitle className="text-lg sm:text-xl">
-            {appointment ? "Edit Appointment" : "Schedule New Appointment"}
-          </DialogTitle>
-        </DialogHeader>
-        
-        <Form {...form}>
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-2xl max-h-[95vh] overflow-y-auto mx-4 my-2">
+          <DialogHeader>
+            <DialogTitle className="text-lg sm:text-xl">
+              {shouldShowEdit ? (appointment ? "Edit Appointment" : "Schedule New Appointment") : "Appointment Details"}
+            </DialogTitle>
+          </DialogHeader>
+          
+          {!shouldShowEdit && appointment ? (
+            // View Mode - Show appointment details with action buttons
+            <div className="space-y-6">
+              {/* Appointment Header */}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div 
+                    className="w-4 h-4 rounded-full" 
+                    style={{ backgroundColor: appointment.color || "#3b82f6" }}
+                  />
+                  <div>
+                    <span className="text-2xl font-bold">{formatTime(appointment.time)}</span>
+                    <Badge className="ml-3 bg-purple-100 text-purple-800 border-purple-200">
+                      {appointment.type === "grooming" ? "Grooming" : "Boarding"}
+                    </Badge>
+                    <Badge 
+                      variant="outline" 
+                      className={`ml-2 ${
+                        appointment.status === "checked-in" ? "bg-orange-50 text-orange-700 border-orange-200" :
+                        appointment.status === "completed" ? "bg-green-50 text-green-700 border-green-200" :
+                        "bg-blue-50 text-blue-700 border-blue-200"
+                      }`}
+                    >
+                      {appointment.status === "checked-in" ? "Checked In" : 
+                       appointment.status === "completed" ? "Completed" :
+                       "Scheduled"}
+                    </Badge>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button 
+                    variant="outline" 
+                    onClick={() => setIsEditing(true)}
+                    className="text-blue-700 border-blue-200 hover:bg-blue-50"
+                  >
+                    <Edit size={14} className="mr-1" />
+                    Edit
+                  </Button>
+                  {appointment.status === "checked-in" && (
+                    <Button 
+                      variant="outline" 
+                      onClick={() => setCheckoutModalOpen(true)}
+                      className="text-green-700 border-green-200 hover:bg-green-50"
+                    >
+                      <LogOut size={14} className="mr-1" />
+                      Check Out
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {/* Client Information */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Phone size={16} />
+                    Client Information
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-sm text-slate-600">Name</p>
+                      <p className="font-medium">
+                        {appointment.client?.name || appointment.walkInClientName || "Walk-in Customer"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-600">Phone</p>
+                      <p className="font-medium">
+                        {appointment.client?.phone || appointment.walkInContactNumber || "N/A"}
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Pet Information */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Heart size={16} />
+                    Pet Information
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-sm text-slate-600">Name</p>
+                      <p className="font-medium">
+                        {appointment.pet?.name || appointment.walkInPetName || "N/A"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-600">Breed</p>
+                      <p className="font-medium">
+                        {appointment.pet?.breed || appointment.walkInPetBreed || "N/A"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-600">Gender</p>
+                      <p className="font-medium">
+                        {appointment.pet?.gender?.replace("_", " ") || appointment.walkInPetGender?.replace("_", " ") || "N/A"}
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Appointment Details */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Clock size={16} />
+                    Appointment Details
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-3 gap-4">
+                    <div>
+                      <p className="text-sm text-slate-600">Date</p>
+                      <p className="font-medium">{new Date(appointment.date).toLocaleDateString()}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-600">Duration</p>
+                      <p className="font-medium">{appointment.duration}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-600">Location</p>
+                      <p className="font-medium">{appointment.location?.name || "Main Location"}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Payment Information */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <DollarSign size={16} />
+                    Payment Information
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-3 gap-4">
+                    <div>
+                      <p className="text-sm text-slate-600">Price</p>
+                      <p className="font-medium">${appointment.price}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-600">Payment Status</p>
+                      <p className="font-medium">{appointment.paymentStatus || "Pending"}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-600">Payment Method</p>
+                      <p className="font-medium">{appointment.paymentMethod || "Not set"}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Activity Log */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <FileText size={16} />
+                    Activity Log
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2">
+                    {appointment.checkedInAt && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+                        <span>Checked in at {new Date(appointment.checkedInAt).toLocaleString()}</span>
+                      </div>
+                    )}
+                    {appointment.checkedOutAt && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                        <span>Checked out at {new Date(appointment.checkedOutAt).toLocaleString()}</span>
+                      </div>
+                    )}
+                    {appointment.serviceNotes && (
+                      <div className="mt-4">
+                        <p className="text-sm text-slate-600">Service Notes</p>
+                        <p className="text-sm bg-slate-50 p-2 rounded">{appointment.serviceNotes}</p>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          ) : (
+            // Edit Mode - Show form
+            <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
             {/* Appointment Type Tabs */}
             <Tabs value={appointmentType} onValueChange={(value: "client" | "walkin") => {
@@ -818,7 +1024,16 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
             </div>
           </form>
         </Form>
-      </DialogContent>
-    </Dialog>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Checkout Modal */}
+      <CheckoutModal
+        open={checkoutModalOpen}
+        onOpenChange={setCheckoutModalOpen}
+        appointment={appointment}
+      />
+    </>
   );
 }
