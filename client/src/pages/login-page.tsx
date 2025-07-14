@@ -315,7 +315,7 @@ export default function LoginPage() {
         </div>
 
         {/* Login Form Section */}
-        <div className="w-full max-w-md mx-auto">
+        <div className="w-full max-w-2xl mx-auto">
           <Card className="shadow-xl">
             <CardHeader className="text-center">
               <CardTitle className="text-2xl font-bold">Get Started</CardTitle>
@@ -323,7 +323,7 @@ export default function LoginPage() {
                 Access your company portal or create a new organization
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="px-8 pb-8">
               <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                 <TabsList className="grid w-full grid-cols-2">
                   <TabsTrigger value="login">Login to Portal</TabsTrigger>
@@ -510,17 +510,23 @@ export default function LoginPage() {
                       />
 
                       {/* Subscription Plan Selection */}
-                      <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                          <h3 className="text-lg font-semibold">Choose Your Plan</h3>
-                          <div className="flex items-center bg-gray-100 rounded-lg p-1">
+                      <div className="space-y-6">
+                        <div className="text-center">
+                          <h3 className="text-xl font-semibold mb-2">Choose Your Plan</h3>
+                          <p className="text-gray-600 dark:text-gray-400 text-sm">
+                            Start with the perfect plan for your business needs
+                          </p>
+                        </div>
+
+                        <div className="flex items-center justify-center">
+                          <div className="flex items-center bg-gray-100 dark:bg-gray-800 rounded-lg p-1">
                             <button
                               type="button"
                               onClick={() => createOrgForm.setValue("billingCycle", "monthly")}
-                              className={`px-3 py-1 rounded text-sm transition-colors ${
+                              className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
                                 watchedCycle === "monthly" 
-                                  ? "bg-white text-gray-900 shadow-sm" 
-                                  : "text-gray-600 hover:text-gray-900"
+                                  ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 shadow-sm" 
+                                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
                               }`}
                             >
                               Monthly
@@ -528,18 +534,19 @@ export default function LoginPage() {
                             <button
                               type="button"
                               onClick={() => createOrgForm.setValue("billingCycle", "yearly")}
-                              className={`px-3 py-1 rounded text-sm transition-colors ${
+                              className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
                                 watchedCycle === "yearly" 
-                                  ? "bg-white text-gray-900 shadow-sm" 
-                                  : "text-gray-600 hover:text-gray-900"
+                                  ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 shadow-sm" 
+                                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
                               }`}
                             >
                               Yearly
+                              <span className="ml-1 text-xs text-green-600 dark:text-green-400">Save 20%</span>
                             </button>
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                           {subscriptionPlans.map((plan) => {
                             const Icon = plan.icon;
                             const isSelected = watchedPlan === plan.id;
@@ -549,44 +556,49 @@ export default function LoginPage() {
                               <div
                                 key={plan.id}
                                 onClick={() => createOrgForm.setValue("subscriptionPlan", plan.id as any)}
-                                className={`relative cursor-pointer rounded-lg border-2 p-4 transition-all ${
+                                className={`relative cursor-pointer rounded-xl border-2 p-6 transition-all hover:shadow-lg ${
                                   isSelected 
-                                    ? `${plan.borderColor} ${plan.bgColor}` 
-                                    : "border-gray-200 hover:border-gray-300"
+                                    ? `${plan.borderColor} ${plan.bgColor} shadow-lg` 
+                                    : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600"
                                 }`}
                               >
                                 {savings && (
-                                  <div className="absolute -top-2 -right-2 bg-green-500 text-white text-xs px-2 py-1 rounded-full">
+                                  <div className="absolute -top-3 -right-3 bg-green-500 text-white text-xs font-semibold px-3 py-1 rounded-full">
                                     {savings}
                                   </div>
                                 )}
                                 
-                                <div className="flex items-center gap-3 mb-3">
-                                  <div className={`p-2 rounded-full ${plan.bgColor}`}>
-                                    <Icon className={`h-5 w-5 ${plan.color}`} />
+                                <div className="text-center mb-4">
+                                  <div className={`inline-flex p-3 rounded-full ${plan.bgColor} mb-3`}>
+                                    <Icon className={`h-6 w-6 ${plan.color}`} />
                                   </div>
-                                  <div>
-                                    <h4 className="font-semibold">{plan.name}</h4>
-                                    <p className="text-sm font-medium">{getPrice(plan)}</p>
+                                  <h4 className="font-bold text-lg">{plan.name}</h4>
+                                  <div className="mt-2">
+                                    <span className="text-2xl font-bold">{getPrice(plan)}</span>
+                                    {plan.id !== "free" && (
+                                      <span className="text-gray-500 dark:text-gray-400 text-sm">
+                                        /{watchedCycle === "monthly" ? "month" : "year"}
+                                      </span>
+                                    )}
                                   </div>
-                                  {isSelected && (
-                                    <Check className="h-5 w-5 text-green-600 ml-auto" />
-                                  )}
                                 </div>
 
-                                <ul className="space-y-1 text-xs">
-                                  {plan.features.slice(0, 3).map((feature, idx) => (
-                                    <li key={idx} className="flex items-center gap-2">
-                                      <Check className="h-3 w-3 text-green-500 flex-shrink-0" />
+                                <ul className="space-y-3 text-sm">
+                                  {plan.features.map((feature, idx) => (
+                                    <li key={idx} className="flex items-start gap-3">
+                                      <Check className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" />
                                       <span>{feature}</span>
                                     </li>
                                   ))}
-                                  {plan.features.length > 3 && (
-                                    <li className="text-gray-500">
-                                      +{plan.features.length - 3} more features
-                                    </li>
-                                  )}
                                 </ul>
+
+                                {isSelected && (
+                                  <div className="absolute top-4 right-4">
+                                    <div className="bg-green-500 text-white rounded-full p-1">
+                                      <Check className="h-4 w-4" />
+                                    </div>
+                                  </div>
+                                )}
                               </div>
                             );
                           })}
@@ -595,20 +607,20 @@ export default function LoginPage() {
                       
                       <Button 
                         type="submit" 
-                        className="w-full" 
+                        className="w-full h-12 text-base font-semibold" 
                         disabled={createOrgMutation.isPending}
                       >
                         {createOrgMutation.isPending ? (
                           <div className="flex items-center justify-center gap-2">
-                            <div className="w-4 h-4 bg-blue-600 rounded-full flex items-center justify-center animate-bounce">
-                              <div className="w-2 h-2 bg-white rounded-full"></div>
+                            <div className="w-5 h-5 bg-white rounded-full flex items-center justify-center animate-bounce">
+                              <div className="w-2 h-2 bg-blue-600 rounded-full"></div>
                             </div>
-                            Creating...
+                            Creating Organization...
                           </div>
                         ) : (
                           watchedPlan === "free" 
                             ? "Create Free Organization" 
-                            : `Continue to Payment (${getPrice(subscriptionPlans.find(p => p.id === watchedPlan) || subscriptionPlans[0])})`
+                            : `Continue to Payment • ${getPrice(subscriptionPlans.find(p => p.id === watchedPlan) || subscriptionPlans[0])}`
                         )}
                       </Button>
                     </form>
