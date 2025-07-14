@@ -142,3 +142,4 @@ The system uses a relational database with the following main entities:
 - **Added searchable breed dropdown** - implemented comprehensive dog breed selection with search functionality for walk-in appointments and client pet management
 - **Added footer attribution** - added "Powered by: The Good Computer Co." footer at the bottom of the application
 - **Fixed appointments page null safety** - resolved errors with walk-in appointments by adding proper null checks for client and pet properties
+- **Enhanced pet modal with tag management** - added comprehensive tag selection interface to pet creation/editing modal with visual tag display, easy removal, and automatic tag synchronization

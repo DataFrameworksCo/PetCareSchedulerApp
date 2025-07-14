@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -10,11 +10,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Check, ChevronsUpDown, Tag, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { insertPetSchema, type Pet } from "@shared/schema";
+import { insertPetSchema, type Pet, type Tag as TagType } from "@shared/schema";
 
 // Common dog breeds list
 const DOG_BREEDS = [
@@ -94,6 +95,16 @@ type FormData = typeof insertPetSchema._type;
 export default function PetModal({ open, onOpenChange, pet, clientId }: PetModalProps) {
   const { toast } = useToast();
   const [breedOpen, setBreedOpen] = useState(false);
+  const [selectedTags, setSelectedTags] = useState<number[]>([]);
+
+  const { data: allTags = [] } = useQuery<TagType[]>({
+    queryKey: ["/api/tags"],
+  });
+
+  const { data: petTags = [] } = useQuery({
+    queryKey: ["/api/pets", pet?.id, "tags"],
+    enabled: !!pet?.id,
+  });
 
   const form = useForm<FormData>({
     resolver: zodResolver(insertPetSchema),
@@ -120,6 +131,11 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
         weight: pet.weight || "",
         specialNotes: pet.specialNotes || "",
       });
+      // Set selected tags for existing pet
+      const assignedTagIds = Array.isArray(petTags) 
+        ? petTags.map((pt: any) => pt.tag?.id || pt.tagId).filter(Boolean)
+        : [];
+      setSelectedTags(assignedTagIds);
     } else {
       form.reset({
         clientId: clientId,
@@ -130,12 +146,22 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
         weight: "",
         specialNotes: "",
       });
+      setSelectedTags([]);
     }
-  }, [pet, clientId, form]);
+  }, [pet, clientId, form, petTags]);
 
   const createMutation = useMutation({
-    mutationFn: (data: FormData) => apiRequest("POST", "/api/pets", data),
-    onSuccess: () => {
+    mutationFn: async (data: FormData) => {
+      const response = await apiRequest("POST", "/api/pets", data);
+      return response;
+    },
+    onSuccess: async (newPet) => {
+      // Add tags to the new pet
+      if (selectedTags.length > 0) {
+        for (const tagId of selectedTags) {
+          await apiRequest("POST", `/api/pets/${newPet.id}/tags`, { tagId });
+        }
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/pets"] });
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       toast({ title: "Success", description: "Pet added successfully" });
@@ -148,10 +174,32 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
   });
 
   const updateMutation = useMutation({
-    mutationFn: (data: FormData) => apiRequest("PUT", `/api/pets/${pet?.id}`, data),
+    mutationFn: async (data: FormData) => {
+      const response = await apiRequest("PUT", `/api/pets/${pet?.id}`, data);
+      
+      // Update tags - remove old ones and add new ones
+      const currentTagIds = Array.isArray(petTags) 
+        ? petTags.map((pt: any) => pt.tag?.id || pt.tagId).filter(Boolean)
+        : [];
+      
+      // Remove tags that are no longer selected
+      const tagsToRemove = currentTagIds.filter((tagId: number) => !selectedTags.includes(tagId));
+      for (const tagId of tagsToRemove) {
+        await apiRequest("DELETE", `/api/pets/${pet?.id}/tags/${tagId}`);
+      }
+      
+      // Add new tags
+      const tagsToAdd = selectedTags.filter(tagId => !currentTagIds.includes(tagId));
+      for (const tagId of tagsToAdd) {
+        await apiRequest("POST", `/api/pets/${pet?.id}/tags`, { tagId });
+      }
+      
+      return response;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/pets"] });
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/pets", pet?.id, "tags"] });
       toast({ title: "Success", description: "Pet updated successfully" });
       onOpenChange(false);
     },
@@ -336,6 +384,72 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
                 </FormItem>
               )}
             />
+
+            {/* Tags Section */}
+            <div>
+              <FormLabel className="text-sm font-medium mb-3 block">Tags</FormLabel>
+              <div className="space-y-3">
+                {/* Selected Tags */}
+                {selectedTags.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {selectedTags.map((tagId) => {
+                      const tag = allTags.find(t => t.id === tagId);
+                      return tag ? (
+                        <Badge
+                          key={tagId}
+                          variant="secondary"
+                          className="flex items-center gap-1"
+                          style={{ backgroundColor: tag.color, color: '#fff' }}
+                        >
+                          {tag.name}
+                          <X
+                            size={12}
+                            className="cursor-pointer hover:bg-black/20 rounded-full p-0.5"
+                            onClick={() => setSelectedTags(prev => prev.filter(id => id !== tagId))}
+                          />
+                        </Badge>
+                      ) : null;
+                    })}
+                  </div>
+                )}
+
+                {/* Add Tag Dropdown */}
+                <Select
+                  value=""
+                  onValueChange={(value) => {
+                    const tagId = parseInt(value);
+                    if (!selectedTags.includes(tagId)) {
+                      setSelectedTags(prev => [...prev, tagId]);
+                    }
+                  }}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Add a tag..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {allTags
+                      .filter(tag => !selectedTags.includes(tag.id))
+                      .map((tag) => (
+                        <SelectItem key={tag.id} value={tag.id.toString()}>
+                          <div className="flex items-center gap-2">
+                            <div
+                              className="w-3 h-3 rounded-full"
+                              style={{ backgroundColor: tag.color }}
+                            />
+                            {tag.name}
+                          </div>
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+
+                {allTags.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    No tags available. Create tags in Settings to organize your pets.
+                  </p>
+                )}
+              </div>
+            </div>
 
             <div className="flex items-center justify-end space-x-3 pt-4 border-t border-slate-200">
               <Button
