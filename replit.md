@@ -144,8 +144,9 @@ The system uses a relational database with the following main entities:
 - **Updated login page** - Simplified Create Organization tab to redirect to dedicated creation page
 - **Enhanced password security** - Implemented strong password requirements (12+ characters, uppercase, special character) across all forms with validation
 - **Updated test credentials** - Test organization now uses ComplexPassword123! to meet security requirements
-- **Implemented subdomain-based portal access** - Transitioned from slug-based URLs (/org/slug) to subdomain-based access (subdomain.domain.com) for improved multi-tenant architecture
+- **Implemented subdomain-based portal access** - Transitioned from slug-based URLs (/org/slug) to subdomain-based access (subdomain.petschedularpro.app) for improved multi-tenant architecture
 - **Updated authentication system** - Login now extracts subdomain from hostname instead of requiring manual slug input, providing seamless organization portal access
 - **Migrated database schema** - Updated organizations table to use subdomain field instead of slug, maintaining backward compatibility with existing data
 - **Enhanced user experience** - Simplified login form by removing organization slug field requirement, authentication now automatically detects portal from subdomain
+- **Active organization portals** - Current subdomains: test.petschedularpro.app, purrfectlea-pampered-pets.petschedularpro.app, seths.petschedularpro.app, abc-grooming.petschedularpro.app
 - **Maintained comprehensive documentation** covering all system features and workflows
