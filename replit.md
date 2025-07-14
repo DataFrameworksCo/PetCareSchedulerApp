@@ -148,5 +148,5 @@ The system uses a relational database with the following main entities:
 - **Updated authentication system** - Login now extracts subdomain from hostname instead of requiring manual slug input, providing seamless organization portal access
 - **Migrated database schema** - Updated organizations table to use subdomain field instead of slug, maintaining backward compatibility with existing data
 - **Enhanced user experience** - Simplified login form by removing organization slug field requirement, authentication now automatically detects portal from subdomain
-- **Active organization portals** - Current subdomains: test.petschedularpro.app, purrfectlea-pampered-pets.petschedularpro.app, seths.petschedularpro.app, abc-grooming.petschedularpro.app
+- **Active organization portals** - Current subdomains: test.petschedularpro.app, purrfectleapampered.petschedularpro.app, seths.petschedularpro.app, abc-grooming.petschedularpro.app
 - **Maintained comprehensive documentation** covering all system features and workflows

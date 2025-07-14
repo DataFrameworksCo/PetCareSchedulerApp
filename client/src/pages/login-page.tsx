@@ -459,7 +459,7 @@ export default function LoginPage() {
                           <p>Visit: <span className="font-mono">test.petschedularpro.app</span></p>
                           <p>Username: admin | Password: ComplexPassword123!</p>
                           <hr className="my-2" />
-                          <p>Visit: <span className="font-mono">purrfectlea-pampered-pets.petschedularpro.app</span></p>
+                          <p>Visit: <span className="font-mono">purrfectleapampered.petschedularpro.app</span></p>
                           <p>Username: logan.donald | Password: admin123</p>
                         </div>
                       </div>
