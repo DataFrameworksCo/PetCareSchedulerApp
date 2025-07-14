@@ -34,7 +34,7 @@ interface Report {
   filters: any;
   columns: string[];
   createdAt: string;
-  creator: {
+  createdByUser: {
     username: string;
   };
 }
@@ -706,7 +706,7 @@ export default function Reports() {
                           <div className="flex items-center gap-4 mt-2">
                             <Badge variant="outline">{report.reportType}</Badge>
                             <span className="text-xs text-gray-500">
-                              Created by {report.creator.username} on {formatDate(report.createdAt)}
+                              Created by {report.createdByUser.username} on {formatDate(report.createdAt)}
                             </span>
                           </div>
                         </div>
