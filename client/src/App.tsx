@@ -16,6 +16,7 @@ import LoginPage from "@/pages/login-page";
 import CreateOrganization from "@/pages/create-organization";
 import UserManagement from "@/pages/user-management";
 import FormsBuilder from "@/pages/forms-builder";
+import HelpPage from "@/pages/help-page";
 import NotFound from "@/pages/not-found";
 import SuperAdminLogin from "@/pages/super-admin-login";
 import SuperAdminPage from "@/pages/super-admin";
@@ -39,7 +40,8 @@ import {
   FileText,
   ChevronDown,
   FormInput,
-  MoreHorizontal
+  MoreHorizontal,
+  HelpCircle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { 
@@ -65,6 +67,7 @@ const otherNavigationItems = [
   { path: "/user-management", label: "Users", icon: Users },
   { path: "/settings", label: "Settings", icon: SettingsIcon },
   { path: "/forms-builder", label: "Forms Builder", icon: FormInput },
+  { path: "/help", label: "Help", icon: HelpCircle },
 ];
 
 function Router() {
@@ -269,6 +272,7 @@ function Router() {
             <Route path="/user-management" component={UserManagement} />
             <Route path="/settings" component={Settings} />
             <Route path="/forms-builder" component={FormsBuilder} />
+            <Route path="/help" component={HelpPage} />
             <Route component={NotFound} />
           </Switch>
         </div>
