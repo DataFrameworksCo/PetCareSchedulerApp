@@ -635,7 +635,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/users", requireAuth, checkPermission("users", "create"), async (req, res) => {
     try {
       const { roleId, ...userData } = req.body;
-      const parsedUserData = insertUserSchema.parse(userData);
+      const organizationId = (req.session as any).organizationId;
+      
+      // Ensure organizationId is set from session
+      const userDataWithOrg = { ...userData, organizationId };
+      const parsedUserData = insertUserSchema.parse(userDataWithOrg);
       const user = await storage.createUser(parsedUserData);
       
       // Assign role if provided
@@ -654,7 +658,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/users/:id", requireAuth, checkPermission("users", "edit"), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
       const userData = req.body;
+      
+      // First check if user exists in this organization
+      const existingUser = await storage.getUserById(id);
+      if (!existingUser || existingUser.organizationId !== organizationId) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
       const user = await storage.updateUser(id, userData);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
