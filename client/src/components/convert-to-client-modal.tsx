@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -27,16 +27,35 @@ export default function ConvertToClientModal({
   const [formData, setFormData] = useState({
     clientName: '',
     clientEmail: '',
-    clientPhone: appointment?.walkInContactNumber || '',
+    clientPhone: '',
     clientAddress: '',
     clientNotes: '',
-    petName: appointment?.walkInPetName || '',
-    petBreed: appointment?.walkInPetBreed || '',
-    petGender: appointment?.walkInPetGender || '',
+    petName: '',
+    petBreed: '',
+    petGender: '',
     petAge: '',
     petWeight: '',
     petSpecialNotes: '',
   });
+
+  // Pre-populate form with appointment data when modal opens
+  useEffect(() => {
+    if (appointment && open) {
+      setFormData({
+        clientName: appointment.walkInClientName || '',
+        clientEmail: '',
+        clientPhone: appointment.walkInContactNumber || '',
+        clientAddress: '',
+        clientNotes: appointment.notes ? `From appointment: ${appointment.notes}` : '',
+        petName: appointment.walkInPetName || '',
+        petBreed: appointment.walkInPetBreed || '',
+        petGender: appointment.walkInPetGender || '',
+        petAge: '',
+        petWeight: '',
+        petSpecialNotes: appointment.serviceNotes ? `From appointment: ${appointment.serviceNotes}` : '',
+      });
+    }
+  }, [appointment, open]);
 
   const convertMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
@@ -104,12 +123,12 @@ export default function ConvertToClientModal({
     setFormData({
       clientName: '',
       clientEmail: '',
-      clientPhone: appointment?.walkInContactNumber || '',
+      clientPhone: '',
       clientAddress: '',
       clientNotes: '',
-      petName: appointment?.walkInPetName || '',
-      petBreed: appointment?.walkInPetBreed || '',
-      petGender: appointment?.walkInPetGender || '',
+      petName: '',
+      petBreed: '',
+      petGender: '',
       petAge: '',
       petWeight: '',
       petSpecialNotes: '',
@@ -146,7 +165,8 @@ export default function ConvertToClientModal({
         <DialogHeader>
           <DialogTitle>Convert Walk-in to Registered Client</DialogTitle>
           <DialogDescription>
-            Create a new client profile and pet record for this walk-in customer
+            Create a new client profile and pet record for this walk-in customer. 
+            Information from the appointment has been pre-filled where available.
           </DialogDescription>
         </DialogHeader>
 
@@ -210,6 +230,11 @@ export default function ConvertToClientModal({
                 placeholder="Any notes about the client"
                 rows={3}
               />
+              {appointment?.notes && (
+                <p className="text-xs text-slate-500 mt-1">
+                  Note: Appointment notes have been pre-filled above
+                </p>
+              )}
             </div>
           </div>
 
@@ -290,6 +315,11 @@ export default function ConvertToClientModal({
                 placeholder="Any special notes about the pet (medical conditions, behavior, etc.)"
                 rows={3}
               />
+              {appointment?.serviceNotes && (
+                <p className="text-xs text-slate-500 mt-1">
+                  Note: Service notes from appointment have been pre-filled above
+                </p>
+              )}
             </div>
           </div>
 
