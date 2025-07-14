@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -8,9 +8,79 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { insertPetSchema, type Pet } from "@shared/schema";
+
+// Common dog breeds list
+const DOG_BREEDS = [
+  "Labrador Retriever",
+  "Golden Retriever",
+  "German Shepherd",
+  "French Bulldog",
+  "Bulldog",
+  "Poodle",
+  "Beagle",
+  "Rottweiler",
+  "German Shorthaired Pointer",
+  "Yorkshire Terrier",
+  "Dachshund",
+  "Siberian Husky",
+  "Boxer",
+  "Great Dane",
+  "Pomeranian",
+  "Boston Terrier",
+  "Australian Shepherd",
+  "Shih Tzu",
+  "Bernese Mountain Dog",
+  "Mastiff",
+  "Chihuahua",
+  "Border Collie",
+  "Cocker Spaniel",
+  "Basset Hound",
+  "Newfoundland",
+  "Saint Bernard",
+  "Bloodhound",
+  "Bull Terrier",
+  "Australian Cattle Dog",
+  "Dalmatian",
+  "Afghan Hound",
+  "Akita",
+  "Alaskan Malamute",
+  "American Staffordshire Terrier",
+  "Bichon Frise",
+  "Brittany",
+  "Cavalier King Charles Spaniel",
+  "Chesapeake Bay Retriever",
+  "Collie",
+  "Doberman Pinscher",
+  "English Springer Spaniel",
+  "Havanese",
+  "Irish Setter",
+  "Jack Russell Terrier",
+  "Maltese",
+  "Miniature Schnauzer",
+  "Papillon",
+  "Pembroke Welsh Corgi",
+  "Portuguese Water Dog",
+  "Pug",
+  "Rhodesian Ridgeback",
+  "Samoyed",
+  "Scottish Terrier",
+  "Shetland Sheepdog",
+  "Staffordshire Bull Terrier",
+  "Standard Schnauzer",
+  "Vizsla",
+  "Weimaraner",
+  "West Highland White Terrier",
+  "Whippet",
+  "Mixed Breed",
+  "Other"
+].sort();
 
 interface PetModalProps {
   open: boolean;
@@ -23,6 +93,7 @@ type FormData = typeof insertPetSchema._type;
 
 export default function PetModal({ open, onOpenChange, pet, clientId }: PetModalProps) {
   const { toast } = useToast();
+  const [breedOpen, setBreedOpen] = useState(false);
 
   const form = useForm<FormData>({
     resolver: zodResolver(insertPetSchema),
@@ -128,9 +199,59 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Breed</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g., Golden Retriever" {...field} />
-                  </FormControl>
+                  <Popover open={breedOpen} onOpenChange={setBreedOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          className={cn(
+                            "w-full justify-between",
+                            !field.value && "text-muted-foreground"
+                          )}
+                        >
+                          {field.value || "Select breed..."}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0">
+                      <Command>
+                        <CommandInput placeholder="Search breeds..." />
+                        <CommandList>
+                          <CommandEmpty>No breed found.</CommandEmpty>
+                          <CommandGroup>
+                            {DOG_BREEDS.map((breed) => (
+                              <CommandItem
+                                key={breed}
+                                value={breed}
+                                onSelect={() => {
+                                  if (breed === "Other") {
+                                    // Allow custom input for "Other"
+                                    const customBreed = prompt("Enter custom breed:");
+                                    if (customBreed) {
+                                      field.onChange(customBreed);
+                                    }
+                                  } else {
+                                    field.onChange(breed);
+                                  }
+                                  setBreedOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    field.value === breed ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                {breed}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                   <FormMessage />
                 </FormItem>
               )}

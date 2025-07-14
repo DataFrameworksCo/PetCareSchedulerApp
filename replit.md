@@ -139,5 +139,6 @@ The system uses a relational database with the following main entities:
 - **Redesigned appointment modal with tabs** - auto-detects walk-in vs client appointments when editing and shows appropriate interface without manual selection
 - **Improved appointment editing workflow** - automatically switches to correct tab (client or walk-in) based on appointment type when editing existing appointments
 - **Updated tab terminology** - changed from "Walk-in Appointment" to "Walk in or Phone Appt" for better clarity
-- **Added searchable breed dropdown** - implemented comprehensive dog breed selection with search functionality for walk-in appointments
+- **Added searchable breed dropdown** - implemented comprehensive dog breed selection with search functionality for walk-in appointments and client pet management
 - **Added footer attribution** - added "Powered by: The Good Computer Co." footer at the bottom of the application
+- **Fixed appointments page null safety** - resolved errors with walk-in appointments by adding proper null checks for client and pet properties

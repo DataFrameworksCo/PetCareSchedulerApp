@@ -347,9 +347,11 @@ export default function Appointments() {
   // Filter current appointments
   const filteredCurrentAppointments = currentAppointments.filter(appointment => {
     const matchesSearch = 
-      appointment.client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      appointment.pet.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      appointment.pet.breed.toLowerCase().includes(searchTerm.toLowerCase());
+      (appointment.client?.name?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
+      (appointment.pet?.name?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
+      (appointment.pet?.breed?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
+      (appointment.walkinPetName?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
+      (appointment.walkinPetBreed?.toLowerCase().includes(searchTerm.toLowerCase()) || false);
     
     const matchesStatus = statusFilter === "all" || appointment.status === statusFilter;
     const matchesType = typeFilter === "all" || appointment.type === typeFilter;
@@ -360,9 +362,11 @@ export default function Appointments() {
   // Filter past appointments
   const filteredPastAppointments = pastAppointments.filter(appointment => {
     const matchesSearch = 
-      appointment.client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      appointment.pet.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      appointment.pet.breed.toLowerCase().includes(searchTerm.toLowerCase());
+      (appointment.client?.name?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
+      (appointment.pet?.name?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
+      (appointment.pet?.breed?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
+      (appointment.walkinPetName?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
+      (appointment.walkinPetBreed?.toLowerCase().includes(searchTerm.toLowerCase()) || false);
     
     const matchesStatus = statusFilter === "all" || appointment.status === statusFilter;
     const matchesType = typeFilter === "all" || appointment.type === typeFilter;
