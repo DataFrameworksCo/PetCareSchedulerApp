@@ -225,7 +225,7 @@ export default function HelpSystem() {
       </Button>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] h-[600px] p-0 m-2">
+        <DialogContent className="max-w-4xl h-[400px] p-0 m-4">
           <DialogHeader className="p-3 pb-0 flex-shrink-0">
             <DialogTitle className="text-lg font-bold text-center">
               Help & Documentation
