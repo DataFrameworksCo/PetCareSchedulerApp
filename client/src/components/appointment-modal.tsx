@@ -104,6 +104,11 @@ const formSchema = insertAppointmentSchema.extend({
   walkInContactNumber: z.string().optional(),
   walkInClientName: z.string().optional(),
   color: z.string().optional(),
+}).omit({
+  organizationId: true,
+  id: true,
+  createdAt: true,
+  updatedAt: true,
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -125,6 +130,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
+    mode: "onChange",
     defaultValues: {
       clientId: appointment?.clientId || undefined,
       petId: appointment?.petId || undefined,
@@ -809,13 +815,16 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
                 Cancel
               </Button>
               <Button 
-                type="submit" 
+                type="button" 
                 disabled={createMutation.isPending || updateMutation.isPending}
                 onClick={() => {
                   console.log("Create Appointment button clicked");
                   console.log("Form is valid:", form.formState.isValid);
                   console.log("Form errors:", form.formState.errors);
                   console.log("Form values:", form.getValues());
+                  
+                  // Force submit the form
+                  form.handleSubmit(onSubmit)();
                 }}
               >
                 {createMutation.isPending || updateMutation.isPending
