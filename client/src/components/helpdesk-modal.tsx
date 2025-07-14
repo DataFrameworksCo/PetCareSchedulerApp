@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { HelpCircle, Plus, MessageSquare, AlertCircle } from "lucide-react";
+import { Headphones, Plus, MessageSquare, AlertCircle } from "lucide-react";
 
 const ticketSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -296,7 +296,7 @@ export function HelpdeskButton() {
         onClick={() => setIsOpen(true)}
         className="fixed bottom-4 right-4 rounded-full w-12 h-12 shadow-lg bg-blue-600 hover:bg-blue-700 text-white border-0 z-50"
       >
-        <HelpCircle className="h-5 w-5" />
+        <Headphones className="h-5 w-5" />
       </Button>
       
       <HelpdeskModal isOpen={isOpen} onClose={() => setIsOpen(false)} />
