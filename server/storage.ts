@@ -1585,12 +1585,20 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Periodic Reports (End of Day/Week)
-  async getPeriodicReports(reportType?: string): Promise<PeriodicReport[]> {
+  async getPeriodicReports(reportType?: string, organizationId?: number): Promise<PeriodicReport[]> {
     try {
       let query = db.select().from(periodicReports);
       
+      const conditions = [];
       if (reportType) {
-        query = query.where(eq(periodicReports.reportType, reportType));
+        conditions.push(eq(periodicReports.reportType, reportType));
+      }
+      if (organizationId) {
+        conditions.push(eq(periodicReports.organizationId, organizationId));
+      }
+      
+      if (conditions.length > 0) {
+        query = query.where(and(...conditions));
       }
       
       return await query.orderBy(desc(periodicReports.reportDate));
@@ -1613,17 +1621,24 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getPeriodicReportByDate(reportType: string, date: string): Promise<PeriodicReport | undefined> {
+  async getPeriodicReportByDate(reportType: string, date: string, organizationId?: number): Promise<PeriodicReport | undefined> {
     try {
+      let whereCondition = and(
+        eq(periodicReports.reportType, reportType),
+        eq(periodicReports.reportDate, date)
+      );
+      
+      if (organizationId) {
+        whereCondition = and(
+          whereCondition,
+          eq(periodicReports.organizationId, organizationId)
+        );
+      }
+      
       const [report] = await db
         .select()
         .from(periodicReports)
-        .where(
-          and(
-            eq(periodicReports.reportType, reportType),
-            eq(periodicReports.reportDate, date)
-          )
-        );
+        .where(whereCondition);
       return report;
     } catch (error) {
       console.error("Error fetching periodic report by date:", error);
@@ -1665,14 +1680,14 @@ export class DatabaseStorage implements IStorage {
 
   async generateEndOfDayReport(date: string, userId?: number, organizationId?: number): Promise<PeriodicReport> {
     try {
-      // Check if report already exists for this date
-      const existingReport = await this.getPeriodicReportByDate('end_of_day', date);
+      // Check if report already exists for this date and organization
+      const existingReport = await this.getPeriodicReportByDate('end_of_day', date, organizationId);
       if (existingReport) {
         return existingReport;
       }
 
       // Get appointments for the day
-      const dayAppointments = await this.getAppointmentsByDate(date, organizationId || 1);
+      const dayAppointments = await this.getAppointmentsByDate(date, organizationId);
       
       // Calculate metrics
       const totalAppointments = dayAppointments.length;
@@ -1692,7 +1707,7 @@ export class DatabaseStorage implements IStorage {
 
       // Get all clients and filter by date in JavaScript to avoid SQL issues
       const allClients = await db.select().from(clients)
-        .where(eq(clients.organizationId, organizationId || 1));
+        .where(eq(clients.organizationId, organizationId));
       const newClientsToday = allClients.filter(client => {
         if (!client.createdAt) return false;
         const clientDate = new Date(client.createdAt).toISOString().split('T')[0];
@@ -1703,7 +1718,7 @@ export class DatabaseStorage implements IStorage {
       const reportData: InsertPeriodicReport = {
         reportType: 'end_of_day',
         reportDate: date,
-        organizationId: 1, // Default organization ID
+        organizationId: organizationId,
         totalAppointments,
         completedAppointments,
         cancelledAppointments,

@@ -1481,8 +1481,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/periodic-reports/end-of-day', requireAuth, async (req, res) => {
     try {
       const { date } = req.body;
-      const userId = req.user.id;
-      const organizationId = req.user.organizationId;
+      const userId = (req.session as any).userId;
+      const organizationId = (req.session as any).organizationId;
       
       if (!date) {
         return res.status(400).json({ message: "Date is required" });
@@ -1500,8 +1500,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/periodic-reports/end-of-week', requireAuth, async (req, res) => {
     try {
       const { weekStartDate, weekEndDate } = req.body;
-      const userId = req.user.id;
-      const organizationId = req.user.organizationId;
+      const userId = (req.session as any).userId;
+      const organizationId = (req.session as any).organizationId;
       
       if (!weekStartDate || !weekEndDate) {
         return res.status(400).json({ message: "Week start and end dates are required" });
