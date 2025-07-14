@@ -23,6 +23,7 @@ import AppointmentCard from "@/components/appointment-card";
 import MiniCalendar from "@/components/mini-calendar";
 import AppointmentModal from "@/components/appointment-modal";
 import ClientModal from "@/components/client-modal";
+import CheckoutModal from "@/components/checkout-modal";
 import DashboardWidget from "@/components/dashboard-widget";
 import DashboardCustomizationPanel from "@/components/dashboard-customization-panel";
 import MobileTouchInterface from "@/components/mobile-touch-interface";
@@ -38,6 +39,7 @@ import { AppointmentWithDetails, Client } from "@shared/schema";
 export default function Dashboard() {
   const [appointmentModalOpen, setAppointmentModalOpen] = useState(false);
   const [clientModalOpen, setClientModalOpen] = useState(false);
+  const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState<AppointmentWithDetails | undefined>();
   const [appointmentFilter, setAppointmentFilter] = useState<"all" | "grooming" | "boarding">("all");
   const [customizationPanelOpen, setCustomizationPanelOpen] = useState(false);
@@ -113,6 +115,11 @@ export default function Dashboard() {
     if (!open) {
       setSelectedAppointment(undefined);
     }
+  };
+
+  const handleCheckoutAppointment = (appointment: AppointmentWithDetails) => {
+    setSelectedAppointment(appointment);
+    setCheckoutModalOpen(true);
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
@@ -225,6 +232,7 @@ export default function Dashboard() {
                       key={appointment.id}
                       appointment={appointment}
                       onEdit={handleEditAppointment}
+                      onCheckout={handleCheckoutAppointment}
                     />
                   ))}
                 </div>
@@ -459,6 +467,12 @@ export default function Dashboard() {
       <ClientModal
         open={clientModalOpen}
         onOpenChange={setClientModalOpen}
+      />
+
+      <CheckoutModal
+        open={checkoutModalOpen}
+        onOpenChange={setCheckoutModalOpen}
+        appointment={selectedAppointment}
       />
     </div>
   );

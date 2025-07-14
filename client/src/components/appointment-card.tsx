@@ -1,4 +1,4 @@
-import { MoreVertical } from "lucide-react";
+import { MoreVertical, Check } from "lucide-react";
 import { formatTime } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -7,9 +7,10 @@ import { AppointmentWithDetails } from "@shared/schema";
 interface AppointmentCardProps {
   appointment: AppointmentWithDetails;
   onEdit?: (appointment: AppointmentWithDetails) => void;
+  onCheckout?: (appointment: AppointmentWithDetails) => void;
 }
 
-export default function AppointmentCard({ appointment, onEdit }: AppointmentCardProps) {
+export default function AppointmentCard({ appointment, onEdit, onCheckout }: AppointmentCardProps) {
   const getTypeColor = (type: string) => {
     switch (type) {
       case "grooming":
@@ -25,12 +26,33 @@ export default function AppointmentCard({ appointment, onEdit }: AppointmentCard
     switch (status) {
       case "scheduled":
         return "border-primary";
+      case "checked-in":
+        return "border-orange-500";
+      case "in-progress":
+        return "border-blue-500";
       case "completed":
         return "border-green-600";
       case "cancelled":
         return "border-red-600";
       default:
         return "border-slate-200";
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "scheduled":
+        return <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">Scheduled</Badge>;
+      case "checked-in":
+        return <Badge variant="outline" className="bg-orange-50 text-orange-700 border-orange-200">Checked In</Badge>;
+      case "in-progress":
+        return <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">In Progress</Badge>;
+      case "completed":
+        return <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">Completed</Badge>;
+      case "cancelled":
+        return <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">Cancelled</Badge>;
+      default:
+        return <Badge variant="outline">{status}</Badge>;
     }
   };
 
@@ -51,17 +73,31 @@ export default function AppointmentCard({ appointment, onEdit }: AppointmentCard
             <Badge className={`${getTypeColor(appointment.type)} w-fit text-xs sm:text-sm`}>
               {appointment.type === "grooming" ? "Grooming" : "Boarding"}
             </Badge>
+            {getStatusBadge(appointment.status)}
           </div>
-          {onEdit && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-slate-400 hover:text-slate-600"
-              onClick={() => onEdit(appointment)}
-            >
-              <MoreVertical size={16} />
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            {onCheckout && (appointment.status === "checked-in" || appointment.status === "in-progress") && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-green-600 hover:text-green-700 border-green-200 hover:border-green-300"
+                onClick={() => onCheckout(appointment)}
+              >
+                <Check size={16} className="mr-1" />
+                Checkout
+              </Button>
+            )}
+            {onEdit && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-slate-400 hover:text-slate-600"
+                onClick={() => onEdit(appointment)}
+              >
+                <MoreVertical size={16} />
+              </Button>
+            )}
+          </div>
         </div>
         <p className="text-lg font-semibold text-slate-900 mt-1">
           {appointment.isWalkIn ? (
