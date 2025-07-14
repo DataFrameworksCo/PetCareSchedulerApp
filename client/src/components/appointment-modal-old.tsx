@@ -1,0 +1,666 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { insertAppointmentSchema, type Client, type Pet, type AppointmentWithDetails } from "@shared/schema";
+
+interface AppointmentModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  appointment?: AppointmentWithDetails;
+  selectedDate?: string;
+}
+
+const formSchema = insertAppointmentSchema.extend({
+  clientId: z.coerce.number().optional(),
+  petId: z.coerce.number().optional(),
+  locationId: z.coerce.number(),
+  checkInImmediately: z.boolean().optional(),
+  isWalkIn: z.boolean().optional(),
+  walkInPetName: z.string().optional(),
+  walkInPetBreed: z.string().optional(),
+  walkInPetGender: z.string().optional(),
+  walkInContactNumber: z.string().optional(),
+  color: z.string().optional(),
+});
+
+type FormData = z.infer<typeof formSchema>;
+
+export default function AppointmentModal({ open, onOpenChange, appointment, selectedDate }: AppointmentModalProps) {
+  const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
+  const [appointmentType, setAppointmentType] = useState<"client" | "walkin">("client");
+  const { toast } = useToast();
+
+  // Fetch closure dates and business hours for validation
+  const { data: closureDates = [] } = useQuery({
+    queryKey: ["/api/closure-dates"],
+  });
+
+  const { data: businessHours = [] } = useQuery({
+    queryKey: ["/api/business-hours"],
+  });
+
+  const form = useForm<FormData>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      clientId: appointment?.clientId || undefined,
+      petId: appointment?.petId || undefined,
+      locationId: appointment?.locationId || 2, // Default to Main Location
+      type: appointment?.type || "grooming",
+      date: appointment?.date || selectedDate || new Date().toISOString().split('T')[0],
+      time: appointment?.time || "09:00",
+      duration: appointment?.duration || "1 hour",
+      status: appointment?.status || "scheduled",
+      notes: appointment?.notes || "",
+      price: appointment?.price || "",
+      checkInImmediately: false,
+      isWalkIn: appointment?.isWalkIn || false,
+      walkInPetName: appointment?.walkInPetName || "",
+      walkInPetBreed: appointment?.walkInPetBreed || "",
+      walkInPetGender: appointment?.walkInPetGender || "",
+      walkInContactNumber: appointment?.walkInContactNumber || "",
+      color: appointment?.color || "#3b82f6",
+    },
+  });
+
+  // Reset form when appointment changes and auto-detect appointment type
+  useEffect(() => {
+    if (appointment) {
+      // Auto-detect appointment type based on existing data
+      const isWalkIn = appointment.isWalkIn || (!appointment.clientId && !appointment.petId);
+      setAppointmentType(isWalkIn ? "walkin" : "client");
+      
+      form.reset({
+        clientId: appointment.clientId || undefined,
+        petId: appointment.petId || undefined,
+        locationId: appointment.locationId,
+        type: appointment.type,
+        date: appointment.date,
+        time: appointment.time,
+        duration: appointment.duration,
+        status: appointment.status,
+        notes: appointment.notes || "",
+        price: appointment.price || "",
+        checkInImmediately: false,
+        isWalkIn: isWalkIn,
+        walkInPetName: appointment.walkInPetName || "",
+        walkInPetBreed: appointment.walkInPetBreed || "",
+        walkInPetGender: appointment.walkInPetGender || "",
+        walkInContactNumber: appointment.walkInContactNumber || "",
+        color: appointment.color || "#3b82f6",
+      });
+      setSelectedClientId(appointment.clientId);
+    } else if (selectedDate) {
+      // New appointment - default to client type
+      setAppointmentType("client");
+      form.reset({
+        clientId: undefined,
+        petId: undefined,
+        locationId: 2, // Default to Main Location
+        type: "grooming",
+        date: selectedDate,
+        time: "09:00",
+        duration: "1 hour",
+        status: "scheduled",
+        notes: "",
+        price: "",
+        checkInImmediately: false,
+        isWalkIn: false,
+        walkInPetName: "",
+        walkInPetBreed: "",
+        walkInPetGender: "",
+        walkInContactNumber: "",
+        color: "#3b82f6",
+      });
+      setSelectedClientId(null);
+    }
+  }, [appointment, selectedDate, form]);
+
+  const { data: clients = [] } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
+    enabled: open,
+  });
+
+  const { data: allPets = [] } = useQuery<Pet[]>({
+    queryKey: ["/api/pets"],
+    enabled: open,
+  });
+
+  const { data: locations = [] } = useQuery({
+    queryKey: ["/api/locations"],
+    enabled: open,
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: FormData) => {
+      // Remove checkInImmediately from the appointment data
+      const { checkInImmediately, ...appointmentData } = data;
+      
+      // For walk-in appointments, validate that walk-in fields are filled
+      if (appointmentData.isWalkIn) {
+        if (!appointmentData.walkInPetName || !appointmentData.walkInContactNumber) {
+          throw new Error("Walk-in appointments require pet name and contact number");
+        }
+        // Clear regular client/pet IDs for walk-ins
+        appointmentData.clientId = undefined;
+        appointmentData.petId = undefined;
+      } else {
+        // For regular appointments, ensure client and pet are selected
+        if (!appointmentData.clientId || !appointmentData.petId) {
+          throw new Error("Please select both client and pet for regular appointments");
+        }
+        // Clear walk-in fields for regular appointments
+        appointmentData.walkInPetName = undefined;
+        appointmentData.walkInPetBreed = undefined;
+        appointmentData.walkInPetGender = undefined;
+        appointmentData.walkInContactNumber = undefined;
+      }
+      
+      // Create the appointment
+      const response: any = await apiRequest("POST", "/api/appointments", appointmentData);
+      
+      // If checkInImmediately is true, immediately check in the appointment
+      if (checkInImmediately && response?.id) {
+        await apiRequest("POST", `/api/appointments/${response.id}/check-in`, { 
+          notes: appointmentData.notes || "Walk-in appointment - checked in immediately" 
+        });
+      }
+      
+      return response;
+    },
+    onSuccess: (response, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      const message = variables.checkInImmediately 
+        ? "Appointment created and checked in successfully" 
+        : "Appointment created successfully";
+      toast({ title: "Success", description: message });
+      onOpenChange(false);
+      form.reset();
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to create appointment", variant: "destructive" });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: (data: FormData) => apiRequest("PUT", `/api/appointments/${appointment?.id}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      toast({ title: "Success", description: "Appointment updated successfully" });
+      onOpenChange(false);
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to update appointment", variant: "destructive" });
+    },
+  });
+
+  // Check if a date is unavailable for appointments
+  const isDateUnavailable = (date: string) => {
+    const selectedDate = new Date(date);
+    const dayOfWeek = selectedDate.getDay();
+    
+    // Check if it's a closure date
+    const isClosed = (closureDates as any[]).some((closure: any) => closure.date === date);
+    
+    // Check if business is closed on this day of week
+    const dayHours = (businessHours as any[]).find((h: any) => h.dayOfWeek === dayOfWeek);
+    const isBusinessClosed = dayHours && !dayHours.isOpen;
+    
+    return isClosed || isBusinessClosed;
+  };
+
+  const onSubmit = (data: FormData) => {
+    // Validate that the selected date is available
+    if (isDateUnavailable(data.date)) {
+      toast({
+        title: "Date Unavailable",
+        description: "Cannot schedule appointments on this date. Please choose a different date.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Update form data based on appointment type
+    const formData = {
+      ...data,
+      isWalkIn: appointmentType === "walkin",
+    };
+
+    if (appointment) {
+      updateMutation.mutate(formData);
+    } else {
+      createMutation.mutate(formData);
+    }
+  };
+
+  const handleClientChange = (clientId: string) => {
+    const id = parseInt(clientId);
+    setSelectedClientId(id);
+    form.setValue("clientId", id);
+    form.setValue("petId", 0); // Reset pet selection
+  };
+
+  const filteredPets = allPets.filter(pet => pet.clientId === selectedClientId);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl max-h-[95vh] overflow-y-auto mx-4 my-2">
+        <DialogHeader>
+          <DialogTitle className="text-lg sm:text-xl">
+            {appointment ? "Edit Appointment" : "Schedule New Appointment"}
+          </DialogTitle>
+        </DialogHeader>
+        
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
+            {/* Walk-in Appointment Toggle */}
+            <FormField
+              control={form.control}
+              name="isWalkIn"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={(checked) => {
+                        field.onChange(checked);
+                        setAppointmentType(checked ? "walkin" : "client");
+                      }}
+                    />
+                  </FormControl>
+                  <div className="space-y-1 leading-none">
+                    <FormLabel className="text-sm font-medium">
+                      Walk-in Appointment
+                    </FormLabel>
+                    <p className="text-xs text-muted-foreground">
+                      Check this for walk-in customers without existing client profiles
+                    </p>
+                  </div>
+                </FormItem>
+              )}
+            />
+
+            {/* Color Picker */}
+            <FormField
+              control={form.control}
+              name="color"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Appointment Color</FormLabel>
+                  <div className="flex items-center space-x-2">
+                    <FormControl>
+                      <Input
+                        type="color"
+                        value={field.value}
+                        onChange={field.onChange}
+                        className="w-16 h-10 rounded border cursor-pointer"
+                      />
+                    </FormControl>
+                    <span className="text-sm text-muted-foreground">
+                      Choose a color for this appointment
+                    </span>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Walk-in Fields */}
+            {form.watch("isWalkIn") && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-blue-50 rounded-lg border-2 border-blue-200">
+                <div className="sm:col-span-2">
+                  <h3 className="text-sm font-medium text-blue-900 mb-2">Walk-in Pet Information</h3>
+                </div>
+                
+                <FormField
+                  control={form.control}
+                  name="walkInPetName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Pet Name *</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Enter pet name" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="walkInPetBreed"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Breed</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Enter pet breed" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="walkInPetGender"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Gender</FormLabel>
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select gender" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="female">Female</SelectItem>
+                          <SelectItem value="female_spayed">Female (Spayed)</SelectItem>
+                          <SelectItem value="male">Male</SelectItem>
+                          <SelectItem value="male_neutered">Male (Neutered)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="walkInContactNumber"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Contact Phone Number *</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Enter phone number" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            )}
+
+            {/* Regular Client/Pet Selection (only show if not walk-in) */}
+            {!form.watch("isWalkIn") && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                name="clientId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Client</FormLabel>
+                    <Select
+                      value={field.value ? field.value.toString() : ""}
+                      onValueChange={handleClientChange}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a client..." />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {clients.map((client) => (
+                          <SelectItem key={client.id} value={client.id.toString()}>
+                            {client.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="petId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Pet</FormLabel>
+                    <Select
+                      value={field.value ? field.value.toString() : ""}
+                      onValueChange={(value) => field.onChange(parseInt(value))}
+                      disabled={!selectedClientId}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a pet..." />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {filteredPets.map((pet) => (
+                          <SelectItem key={pet.id} value={pet.id.toString()}>
+                            {pet.name} ({pet.breed})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="locationId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Location</FormLabel>
+                    <Select
+                      value={field.value ? field.value.toString() : ""}
+                      onValueChange={(value) => field.onChange(parseInt(value))}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a location..." />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {locations.map((location: any) => (
+                          <SelectItem key={location.id} value={location.id.toString()}>
+                            {location.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Service Type</FormLabel>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="grooming">Grooming</SelectItem>
+                        <SelectItem value="boarding">Boarding</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="duration"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Duration</FormLabel>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="1 hour">1 hour</SelectItem>
+                        <SelectItem value="1.5 hours">1.5 hours</SelectItem>
+                        <SelectItem value="2 hours">2 hours</SelectItem>
+                        <SelectItem value="Half day">Half day</SelectItem>
+                        <SelectItem value="Full day">Full day</SelectItem>
+                        <SelectItem value="Multiple days">Multiple days</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="date"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Date</FormLabel>
+                    <FormControl>
+                      <Input type="date" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="time"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Time</FormLabel>
+                    <FormControl>
+                      <Input type="time" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Status</FormLabel>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="scheduled">Scheduled</SelectItem>
+                        <SelectItem value="completed">Completed</SelectItem>
+                        <SelectItem value="cancelled">Cancelled</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="price"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Price</FormLabel>
+                    <FormControl>
+                      <Input placeholder="$75" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <FormField
+              control={form.control}
+              name="notes"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Notes</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Any special instructions or notes..."
+                      rows={3}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Check In Immediately option for new appointments */}
+            {!appointment && (
+              <FormField
+                control={form.control}
+                name="checkInImmediately"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                    <FormControl>
+                      <Checkbox
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                    <div className="space-y-1 leading-none">
+                      <FormLabel className="text-sm font-medium">
+                        Check In Immediately
+                      </FormLabel>
+                      <p className="text-xs text-muted-foreground">
+                        Check this box if the customer is here now and ready for service (walk-in appointment)
+                      </p>
+                    </div>
+                  </FormItem>
+                )}
+              />
+            )}
+
+            <div className="flex items-center justify-end space-x-3 pt-4 border-t border-slate-200">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={createMutation.isPending || updateMutation.isPending}
+              >
+                {appointment ? "Update Appointment" : "Schedule Appointment"}
+              </Button>
+            </div>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}
