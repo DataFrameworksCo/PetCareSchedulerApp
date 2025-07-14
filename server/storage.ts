@@ -1,4 +1,4 @@
-import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport } from "@shared/schema";
+import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, gte, lte, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -8,7 +8,33 @@ export interface IStorage {
   getOrganizationBySlug(slug: string): Promise<Organization | undefined>;
   getOrganizationById(id: number): Promise<Organization | undefined>;
   validateOrganizationCredentials(slug: string, username: string, password: string): Promise<{ organization: Organization; user: User } | null>;
-  createOrganization(org: { name: string; slug: string; adminUsername: string; adminPassword: string }): Promise<Organization>;
+  createOrganization(org: { name: string; slug: string; industry: string; adminUsername: string; adminPassword: string }): Promise<Organization>;
+  getAllOrganizations(): Promise<Organization[]>;
+  updateOrganizationSubscription(id: number, subscriptionPlan: string, subscriptionStatus: string): Promise<Organization | undefined>;
+  
+  // Super Admin
+  createSuperAdmin(admin: { username: string; email: string; password: string; firstName?: string; lastName?: string }): Promise<any>;
+  getSuperAdminByUsername(username: string): Promise<any>;
+  getSuperAdminById(id: number): Promise<any>;
+  validateSuperAdminCredentials(username: string, password: string): Promise<any>;
+  
+  // 2FA
+  updateUser2FA(userId: number, secret: string, enabled: boolean, backupCodes: string[]): Promise<User | undefined>;
+  getUser2FASecret(userId: number): Promise<string | null>;
+  verifyUser2FA(userId: number, token: string): Promise<boolean>;
+  
+  // Helpdesk
+  createHelpdeskTicket(ticket: any): Promise<any>;
+  getHelpdeskTickets(organizationId?: number): Promise<any[]>;
+  getHelpdeskTicket(id: number): Promise<any>;
+  updateHelpdeskTicket(id: number, updates: any): Promise<any>;
+  createHelpdeskMessage(message: any): Promise<any>;
+  getHelpdeskMessages(ticketId: number): Promise<any[]>;
+  
+  // Newsletter
+  createNewsletterCampaign(campaign: { title: string; subject: string; content: string; targetOrganizations?: number[]; createdBySuperAdmin: number }): Promise<any>;
+  getNewsletterCampaigns(): Promise<any[]>;
+  markNewsletterSent(campaignId: number): Promise<void>;
   
   // Clients
   getClients(organizationId: number): Promise<Client[]>;
@@ -202,6 +228,206 @@ export class DatabaseStorage implements IStorage {
       adminPassword: hashedPassword,
     }).returning();
     return newOrg;
+  }
+  
+  async getAllOrganizations(): Promise<Organization[]> {
+    return await db.select().from(organizations).orderBy(desc(organizations.createdAt));
+  }
+  
+  async updateOrganizationSubscription(id: number, subscriptionPlan: string, subscriptionStatus: string): Promise<Organization | undefined> {
+    const [organization] = await db
+      .update(organizations)
+      .set({ 
+        subscriptionPlan,
+        subscriptionStatus,
+        updatedAt: new Date()
+      })
+      .where(eq(organizations.id, id))
+      .returning();
+    
+    return organization;
+  }
+  
+  // Super Admin methods
+  async createSuperAdmin(admin: { username: string; email: string; password: string; firstName?: string; lastName?: string }): Promise<any> {
+    const hashedPassword = await bcrypt.hash(admin.password, 10);
+    
+    const [superAdmin] = await db
+      .insert(superAdmins)
+      .values({
+        username: admin.username,
+        email: admin.email,
+        password: hashedPassword,
+        firstName: admin.firstName,
+        lastName: admin.lastName,
+      })
+      .returning();
+    
+    return superAdmin;
+  }
+  
+  async getSuperAdminByUsername(username: string): Promise<any> {
+    const [superAdmin] = await db
+      .select()
+      .from(superAdmins)
+      .where(eq(superAdmins.username, username));
+    
+    return superAdmin;
+  }
+  
+  async getSuperAdminById(id: number): Promise<any> {
+    const [superAdmin] = await db
+      .select()
+      .from(superAdmins)
+      .where(eq(superAdmins.id, id));
+    
+    return superAdmin;
+  }
+  
+  async validateSuperAdminCredentials(username: string, password: string): Promise<any> {
+    const superAdmin = await this.getSuperAdminByUsername(username);
+    if (!superAdmin) return null;
+    
+    const isValid = await bcrypt.compare(password, superAdmin.password);
+    if (!isValid) return null;
+    
+    return superAdmin;
+  }
+  
+  // 2FA methods
+  async updateUser2FA(userId: number, secret: string, enabled: boolean, backupCodes: string[]): Promise<User | undefined> {
+    const [user] = await db
+      .update(users)
+      .set({
+        twoFactorSecret: secret,
+        twoFactorEnabled: enabled,
+        twoFactorBackupCodes: backupCodes,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    
+    return user;
+  }
+  
+  async getUser2FASecret(userId: number): Promise<string | null> {
+    const [user] = await db
+      .select({ twoFactorSecret: users.twoFactorSecret })
+      .from(users)
+      .where(eq(users.id, userId));
+    
+    return user?.twoFactorSecret || null;
+  }
+  
+  async verifyUser2FA(userId: number, token: string): Promise<boolean> {
+    const secret = await this.getUser2FASecret(userId);
+    if (!secret) return false;
+    
+    const speakeasy = require('speakeasy');
+    return speakeasy.totp.verify({
+      secret: secret,
+      encoding: 'base32',
+      token: token,
+      window: 1
+    });
+  }
+  
+  // Helpdesk methods
+  async createHelpdeskTicket(ticket: any): Promise<any> {
+    const [newTicket] = await db
+      .insert(helpdeskTickets)
+      .values(ticket)
+      .returning();
+    
+    return newTicket;
+  }
+  
+  async getHelpdeskTickets(organizationId?: number): Promise<any[]> {
+    const query = db
+      .select({
+        id: helpdeskTickets.id,
+        title: helpdeskTickets.title,
+        description: helpdeskTickets.description,
+        priority: helpdeskTickets.priority,
+        status: helpdeskTickets.status,
+        category: helpdeskTickets.category,
+        organizationId: helpdeskTickets.organizationId,
+        createdAt: helpdeskTickets.createdAt,
+        resolvedAt: helpdeskTickets.resolvedAt,
+        organization: {
+          id: organizations.id,
+          name: organizations.name
+        }
+      })
+      .from(helpdeskTickets)
+      .leftJoin(organizations, eq(helpdeskTickets.organizationId, organizations.id))
+      .orderBy(desc(helpdeskTickets.createdAt));
+    
+    if (organizationId !== undefined) {
+      query.where(eq(helpdeskTickets.organizationId, organizationId));
+    }
+    
+    return await query;
+  }
+  
+  async getHelpdeskTicket(id: number): Promise<any> {
+    const [ticket] = await db
+      .select()
+      .from(helpdeskTickets)
+      .where(eq(helpdeskTickets.id, id));
+    
+    return ticket;
+  }
+  
+  async updateHelpdeskTicket(id: number, updates: any): Promise<any> {
+    const [ticket] = await db
+      .update(helpdeskTickets)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(helpdeskTickets.id, id))
+      .returning();
+    
+    return ticket;
+  }
+  
+  async createHelpdeskMessage(message: any): Promise<any> {
+    const [newMessage] = await db
+      .insert(helpdeskMessages)
+      .values(message)
+      .returning();
+    
+    return newMessage;
+  }
+  
+  async getHelpdeskMessages(ticketId: number): Promise<any[]> {
+    return await db
+      .select()
+      .from(helpdeskMessages)
+      .where(eq(helpdeskMessages.ticketId, ticketId))
+      .orderBy(asc(helpdeskMessages.createdAt));
+  }
+  
+  // Newsletter methods
+  async createNewsletterCampaign(campaign: { title: string; subject: string; content: string; targetOrganizations?: number[]; createdBySuperAdmin: number }): Promise<any> {
+    const [newCampaign] = await db
+      .insert(newsletterCampaigns)
+      .values(campaign)
+      .returning();
+    
+    return newCampaign;
+  }
+  
+  async getNewsletterCampaigns(): Promise<any[]> {
+    return await db
+      .select()
+      .from(newsletterCampaigns)
+      .orderBy(desc(newsletterCampaigns.createdAt));
+  }
+  
+  async markNewsletterSent(campaignId: number): Promise<void> {
+    await db
+      .update(newsletterCampaigns)
+      .set({ sentAt: new Date() })
+      .where(eq(newsletterCampaigns.id, campaignId));
   }
 
   async getClients(organizationId: number): Promise<Client[]> {

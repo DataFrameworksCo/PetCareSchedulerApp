@@ -260,6 +260,7 @@ export default function LoginPage() {
                   <div className="text-center text-sm text-gray-600 dark:text-gray-400 mt-4">
                     <p>Try with existing organization:</p>
                     <p className="font-mono bg-gray-100 dark:bg-gray-800 p-2 rounded text-xs">
+                      ABC Grooming & Boarding<br />
                       Slug: purrfectlea-pampered-pets | Username: admin | Password: admin123
                     </p>
                   </div>

@@ -5,6 +5,8 @@ import { insertClientSchema, insertPetSchema, insertAppointmentSchema, insertUse
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import { pool } from "./db";
+import speakeasy from "speakeasy";
+import QRCode from "qrcode";
 
 // Authentication middleware
 const requireAuth = (req: any, res: any, next: any) => {
@@ -161,6 +163,273 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Update theme error:", error);
       res.status(500).json({ message: "Failed to update theme" });
+    }
+  });
+
+  // 2FA routes
+  app.post("/api/auth/2fa/setup", requireAuth, async (req, res) => {
+    try {
+      const userId = (req.session as any).userId;
+      const user = await storage.getUserById(userId);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const secret = speakeasy.generateSecret({
+        name: `Pet Scheduler Pro (${user.username})`,
+        issuer: 'Pet Scheduler Pro',
+      });
+
+      const qrCodeUrl = await QRCode.toDataURL(secret.otpauth_url);
+
+      res.json({
+        secret: secret.base32,
+        qrCode: qrCodeUrl,
+      });
+    } catch (error) {
+      console.error("2FA setup error:", error);
+      res.status(500).json({ message: "Failed to setup 2FA" });
+    }
+  });
+
+  app.post("/api/auth/2fa/verify", requireAuth, async (req, res) => {
+    try {
+      const userId = (req.session as any).userId;
+      const { token, secret } = req.body;
+
+      const verified = speakeasy.totp.verify({
+        secret: secret,
+        encoding: 'base32',
+        token: token,
+        window: 1,
+      });
+
+      if (!verified) {
+        return res.status(400).json({ message: "Invalid token" });
+      }
+
+      // Generate backup codes
+      const backupCodes = Array.from({ length: 10 }, () => 
+        Math.random().toString(36).substr(2, 8).toUpperCase()
+      );
+
+      // Save 2FA settings
+      await storage.updateUser2FA(userId, secret, true, backupCodes);
+
+      res.json({ backupCodes });
+    } catch (error) {
+      console.error("2FA verify error:", error);
+      res.status(500).json({ message: "Failed to verify 2FA" });
+    }
+  });
+
+  app.post("/api/auth/2fa/verify-login", async (req, res) => {
+    try {
+      const { token, useBackupCode } = req.body;
+      const userId = (req.session as any).userId;
+
+      if (!userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const user = await storage.getUserById(userId);
+      if (!user || !user.twoFactorEnabled) {
+        return res.status(400).json({ message: "2FA not enabled" });
+      }
+
+      let verified = false;
+
+      if (useBackupCode) {
+        const backupCodes = user.twoFactorBackupCodes as string[];
+        if (backupCodes && backupCodes.includes(token)) {
+          verified = true;
+          // Remove used backup code
+          const updatedCodes = backupCodes.filter(code => code !== token);
+          await storage.updateUser2FA(userId, user.twoFactorSecret!, true, updatedCodes);
+        }
+      } else {
+        verified = await storage.verifyUser2FA(userId, token);
+      }
+
+      if (!verified) {
+        return res.status(400).json({ message: "Invalid token" });
+      }
+
+      // Complete authentication
+      (req.session as any).authenticated = true;
+      (req.session as any).pendingTwoFactor = false;
+
+      res.json({ message: "2FA verified successfully" });
+    } catch (error) {
+      console.error("2FA login verify error:", error);
+      res.status(500).json({ message: "Failed to verify 2FA" });
+    }
+  });
+
+  // Super Admin routes
+  app.post("/api/super-admin/login", async (req, res) => {
+    try {
+      const { username, password } = req.body;
+      
+      const superAdmin = await storage.validateSuperAdminCredentials(username, password);
+      if (!superAdmin) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+
+      (req.session as any).superAdminId = superAdmin.id;
+      (req.session as any).isSuperAdmin = true;
+
+      const { password: _, ...adminWithoutPassword } = superAdmin;
+      res.json({ superAdmin: adminWithoutPassword });
+    } catch (error) {
+      console.error("Super admin login error:", error);
+      res.status(500).json({ message: "Login failed" });
+    }
+  });
+
+  const requireSuperAdmin = (req: any, res: any, next: any) => {
+    if (!req.session?.isSuperAdmin) {
+      return res.status(403).json({ message: "Super admin access required" });
+    }
+    next();
+  };
+
+  app.get("/api/super-admin/organizations", requireSuperAdmin, async (req, res) => {
+    try {
+      const organizations = await storage.getAllOrganizations();
+      res.json(organizations);
+    } catch (error) {
+      console.error("Get organizations error:", error);
+      res.status(500).json({ message: "Failed to get organizations" });
+    }
+  });
+
+  app.put("/api/super-admin/organizations/:id/subscription", requireSuperAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { subscriptionPlan, subscriptionStatus } = req.body;
+      
+      const organization = await storage.updateOrganizationSubscription(
+        parseInt(id), 
+        subscriptionPlan, 
+        subscriptionStatus
+      );
+      
+      if (!organization) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+
+      res.json(organization);
+    } catch (error) {
+      console.error("Update subscription error:", error);
+      res.status(500).json({ message: "Failed to update subscription" });
+    }
+  });
+
+  app.get("/api/super-admin/tickets", requireSuperAdmin, async (req, res) => {
+    try {
+      const tickets = await storage.getHelpdeskTickets();
+      res.json(tickets);
+    } catch (error) {
+      console.error("Get tickets error:", error);
+      res.status(500).json({ message: "Failed to get tickets" });
+    }
+  });
+
+  app.post("/api/super-admin/tickets/:id/respond", requireSuperAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { message, status } = req.body;
+      const superAdminId = (req.session as any).superAdminId;
+
+      // Create response message
+      await storage.createHelpdeskMessage({
+        ticketId: parseInt(id),
+        superAdminId: superAdminId,
+        message: message,
+        isInternal: false,
+      });
+
+      // Update ticket status if provided
+      if (status) {
+        await storage.updateHelpdeskTicket(parseInt(id), { 
+          status,
+          resolvedAt: status === 'resolved' ? new Date() : null 
+        });
+      }
+
+      res.json({ message: "Response sent successfully" });
+    } catch (error) {
+      console.error("Respond to ticket error:", error);
+      res.status(500).json({ message: "Failed to respond to ticket" });
+    }
+  });
+
+  app.get("/api/super-admin/newsletters", requireSuperAdmin, async (req, res) => {
+    try {
+      const campaigns = await storage.getNewsletterCampaigns();
+      res.json(campaigns);
+    } catch (error) {
+      console.error("Get newsletters error:", error);
+      res.status(500).json({ message: "Failed to get newsletters" });
+    }
+  });
+
+  app.post("/api/super-admin/newsletters", requireSuperAdmin, async (req, res) => {
+    try {
+      const { title, subject, content, targetOrganizations } = req.body;
+      const superAdminId = (req.session as any).superAdminId;
+
+      const campaign = await storage.createNewsletterCampaign({
+        title,
+        subject,
+        content,
+        targetOrganizations,
+        createdBySuperAdmin: superAdminId,
+      });
+
+      // Mark as sent (in a real implementation, you'd send emails here)
+      await storage.markNewsletterSent(campaign.id);
+
+      res.json(campaign);
+    } catch (error) {
+      console.error("Create newsletter error:", error);
+      res.status(500).json({ message: "Failed to create newsletter" });
+    }
+  });
+
+  // Helpdesk routes
+  app.get("/api/helpdesk/tickets", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const tickets = await storage.getHelpdeskTickets(organizationId);
+      res.json(tickets);
+    } catch (error) {
+      console.error("Get helpdesk tickets error:", error);
+      res.status(500).json({ message: "Failed to get tickets" });
+    }
+  });
+
+  app.post("/api/helpdesk/tickets", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const userId = (req.session as any).userId;
+      const { title, description, priority, category } = req.body;
+
+      const ticket = await storage.createHelpdeskTicket({
+        organizationId,
+        userId,
+        title,
+        description,
+        priority,
+        category,
+      });
+
+      res.json(ticket);
+    } catch (error) {
+      console.error("Create helpdesk ticket error:", error);
+      res.status(500).json({ message: "Failed to create ticket" });
     }
   });
 

@@ -16,9 +16,12 @@ import LoginPage from "@/pages/login-page";
 import UserManagement from "@/pages/user-management";
 import FormsBuilder from "@/pages/forms-builder";
 import NotFound from "@/pages/not-found";
+import SuperAdminLogin from "@/pages/super-admin-login";
+import SuperAdminPage from "@/pages/super-admin";
 import UserProfileDropdown from "@/components/user-profile-dropdown";
 import NotificationsDropdown from "@/components/notifications-dropdown";
 import HelpSystem from "@/components/help-system";
+import { HelpdeskButton } from "@/components/helpdesk-modal";
 import { cn } from "@/lib/utils";
 import { 
   Calendar as CalendarIcon, 
@@ -258,6 +261,8 @@ function Router() {
             <Route path="/user-management" component={UserManagement} />
             <Route path="/settings" component={Settings} />
             <Route path="/forms-builder" component={FormsBuilder} />
+            <Route path="/super-admin-login" component={SuperAdminLogin} />
+            <Route path="/super-admin" component={SuperAdminPage} />
             <Route component={NotFound} />
           </Switch>
         </div>
@@ -274,6 +279,7 @@ function Router() {
       
       {/* Help System */}
       <HelpSystem />
+      <HelpdeskButton />
     </div>
   );
 }

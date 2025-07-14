@@ -17,6 +17,13 @@ export const organizations = pgTable("organizations", {
   email: text("email"),
   website: text("website"),
   settings: jsonb("settings"),
+  // Subscription and management fields
+  subscriptionStatus: text("subscription_status").default("trial"), // 'trial', 'active', 'canceled', 'suspended'
+  subscriptionPlan: text("subscription_plan").default("basic"), // 'basic', 'professional', 'enterprise'
+  subscriptionEndDate: timestamp("subscription_end_date"),
+  maxUsers: integer("max_users").default(5),
+  maxClients: integer("max_clients").default(100),
+  monthlyRevenue: integer("monthly_revenue").default(0),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -89,6 +96,10 @@ export const users = pgTable("users", {
   lastName: varchar("last_name", { length: 100 }),
   isActive: boolean("is_active").default(true),
   themePreference: text("theme_preference").default("light"), // User's preferred theme
+  // 2FA fields
+  twoFactorSecret: text("two_factor_secret"),
+  twoFactorEnabled: boolean("two_factor_enabled").default(false),
+  twoFactorBackupCodes: jsonb("two_factor_backup_codes"), // Array of backup codes
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -587,7 +598,88 @@ export const industryTypes = [
 
 export type IndustryType = typeof industryTypes[number]['value'];
 
+// Super Admin table for platform administration
+export const superAdmins = pgTable("super_admins", {
+  id: serial("id").primaryKey(),
+  username: varchar("username", { length: 50 }).notNull().unique(),
+  email: varchar("email", { length: 255 }).notNull().unique(),
+  password: text("password").notNull(), // hashed password
+  firstName: varchar("first_name", { length: 100 }),
+  lastName: varchar("last_name", { length: 100 }),
+  isActive: boolean("is_active").default(true),
+  twoFactorSecret: text("two_factor_secret"),
+  twoFactorEnabled: boolean("two_factor_enabled").default(false),
+  lastLoginAt: timestamp("last_login_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Helpdesk tickets table
+export const helpdeskTickets = pgTable("helpdesk_tickets", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").references(() => organizations.id), // null for super admin tickets
+  userId: integer("user_id").references(() => users.id),
+  superAdminId: integer("super_admin_id").references(() => superAdmins.id),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  priority: text("priority").notNull().default("medium"), // 'low', 'medium', 'high', 'urgent'
+  status: text("status").notNull().default("open"), // 'open', 'in_progress', 'resolved', 'closed'
+  category: text("category").notNull(), // 'bug', 'feature_request', 'technical_support', 'billing', 'general'
+  assignedToSuperAdmin: integer("assigned_to_super_admin").references(() => superAdmins.id),
+  resolvedAt: timestamp("resolved_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Helpdesk ticket messages/responses
+export const helpdeskMessages = pgTable("helpdesk_messages", {
+  id: serial("id").primaryKey(),
+  ticketId: integer("ticket_id").notNull().references(() => helpdeskTickets.id),
+  userId: integer("user_id").references(() => users.id),
+  superAdminId: integer("super_admin_id").references(() => superAdmins.id),
+  message: text("message").notNull(),
+  isInternal: boolean("is_internal").default(false), // Internal notes between super admins
+  attachments: jsonb("attachments"), // Array of file attachments
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Newsletter subscriptions
+export const newsletterSubscriptions = pgTable("newsletter_subscriptions", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").references(() => organizations.id),
+  email: varchar("email", { length: 255 }).notNull(),
+  firstName: varchar("first_name", { length: 100 }),
+  lastName: varchar("last_name", { length: 100 }),
+  isActive: boolean("is_active").default(true),
+  subscribedAt: timestamp("subscribed_at").defaultNow(),
+  unsubscribedAt: timestamp("unsubscribed_at"),
+});
+
+// Newsletter campaigns
+export const newsletterCampaigns = pgTable("newsletter_campaigns", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  subject: text("subject").notNull(),
+  content: text("content").notNull(),
+  targetOrganizations: jsonb("target_organizations"), // Array of organization IDs, null for all
+  sentAt: timestamp("sent_at"),
+  createdBySuperAdmin: integer("created_by_super_admin").notNull().references(() => superAdmins.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Insert and select schemas
 export const insertOrganizationSchema = createInsertSchema(organizations);
 export type InsertOrganization = z.infer<typeof insertOrganizationSchema>;
 export type Organization = typeof organizations.$inferSelect;
+
+export const insertSuperAdminSchema = createInsertSchema(superAdmins);
+export type InsertSuperAdmin = z.infer<typeof insertSuperAdminSchema>;
+export type SuperAdmin = typeof superAdmins.$inferSelect;
+
+export const insertHelpdeskTicketSchema = createInsertSchema(helpdeskTickets);
+export type InsertHelpdeskTicket = z.infer<typeof insertHelpdeskTicketSchema>;
+export type HelpdeskTicket = typeof helpdeskTickets.$inferSelect;
+
+export const insertHelpdeskMessageSchema = createInsertSchema(helpdeskMessages);
+export type InsertHelpdeskMessage = z.infer<typeof insertHelpdeskMessageSchema>;
+export type HelpdeskMessage = typeof helpdeskMessages.$inferSelect;
