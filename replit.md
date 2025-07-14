@@ -160,3 +160,6 @@ The system uses a relational database with the following main entities:
 - **Fixed subdomain routing for production deployment** - Enhanced hostname extraction to properly handle both Replit (.replit.app) and custom domain (.petschedularpro.app) patterns
 - **Added appointment color coding in appointments table** - Appointments now display with matching colors from calendar view for consistent visual identification
 - **Improved debugging** - Added console logging for subdomain extraction to help diagnose routing issues in production
+- **Enhanced help documentation system** - Added comprehensive help content with screenshots, covering all major features including client management, appointment scheduling, reports, user management, and troubleshooting
+- **Integrated screenshot examples** - Help articles now include actual application screenshots to provide visual guidance for users
+- **Expanded help content** - Added detailed step-by-step guides for advanced features like custom report building, role management, and system administration
