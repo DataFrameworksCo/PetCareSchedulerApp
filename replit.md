@@ -142,4 +142,6 @@ The system uses a relational database with the following main entities:
 - **Created dedicated organization creation page** - Moved organization creation from modal to dedicated page with improved UX and better styling
 - **Fixed super admin credentials** - Super admin login now works with credentials: superadmin/admin123
 - **Updated login page** - Simplified Create Organization tab to redirect to dedicated creation page
+- **Enhanced password security** - Implemented strong password requirements (12+ characters, uppercase, special character) across all forms with validation
+- **Updated test credentials** - Test organization now uses ComplexPassword123! to meet security requirements
 - **Maintained comprehensive documentation** covering all system features and workflows

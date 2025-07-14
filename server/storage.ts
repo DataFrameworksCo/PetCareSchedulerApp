@@ -11,6 +11,7 @@ export interface IStorage {
   createOrganization(org: { name: string; slug: string; industry: string; adminUsername: string; adminPassword: string }): Promise<Organization>;
   getAllOrganizations(): Promise<Organization[]>;
   updateOrganizationSubscription(id: number, subscriptionPlan: string, subscriptionStatus: string): Promise<Organization | undefined>;
+  deleteOrganization(id: number): Promise<void>;
   
   // Super Admin
   createSuperAdmin(admin: { username: string; email: string; password: string; firstName?: string; lastName?: string }): Promise<any>;
@@ -259,6 +260,58 @@ export class DatabaseStorage implements IStorage {
       .returning();
     
     return organization;
+  }
+
+  async deleteOrganization(id: number): Promise<void> {
+    // Delete all organization-related data in the correct order (respecting foreign key constraints)
+    
+    // First, delete all appointments and related data
+    await db.delete(appointmentTags).where(
+      sql`appointment_id IN (SELECT id FROM appointments WHERE organization_id = ${id})`
+    );
+    await db.delete(appointments).where(eq(appointments.organizationId, id));
+    
+    // Delete pets and their tags
+    await db.delete(petTags).where(
+      sql`pet_id IN (SELECT id FROM pets WHERE organization_id = ${id})`
+    );
+    await db.delete(pets).where(eq(pets.organizationId, id));
+    
+    // Delete clients and their tags
+    await db.delete(clientTags).where(
+      sql`client_id IN (SELECT id FROM clients WHERE organization_id = ${id})`
+    );
+    await db.delete(clients).where(eq(clients.organizationId, id));
+    
+    // Delete tags
+    await db.delete(tags).where(eq(tags.organizationId, id));
+    
+    // Delete user-related data
+    await db.delete(userRoles).where(
+      sql`user_id IN (SELECT id FROM users WHERE organization_id = ${id})`
+    );
+    await db.delete(userQuickActions).where(
+      sql`user_id IN (SELECT id FROM users WHERE organization_id = ${id})`
+    );
+    await db.delete(users).where(eq(users.organizationId, id));
+    
+    // Delete business configuration
+    await db.delete(businessHours).where(eq(businessHours.organizationId, id));
+    await db.delete(closureDates).where(eq(closureDates.organizationId, id));
+    await db.delete(locations).where(eq(locations.organizationId, id));
+    
+    // Delete reports
+    await db.delete(reports).where(eq(reports.organizationId, id));
+    await db.delete(periodicReports).where(eq(periodicReports.organizationId, id));
+    
+    // Delete helpdesk tickets and messages
+    await db.delete(helpdeskMessages).where(
+      sql`ticket_id IN (SELECT id FROM helpdesk_tickets WHERE organization_id = ${id})`
+    );
+    await db.delete(helpdeskTickets).where(eq(helpdeskTickets.organizationId, id));
+    
+    // Finally, delete the organization itself
+    await db.delete(organizations).where(eq(organizations.id, id));
   }
   
   // Super Admin methods

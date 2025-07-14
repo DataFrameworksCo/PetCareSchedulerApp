@@ -13,7 +13,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
 import { Building, Shield, Users, Calendar, BarChart3, ChevronDown, Check, Star, Crown } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { industryTypes } from "@shared/schema";
+import { industryTypes, strongPasswordSchema } from "@shared/schema";
 
 const loginSchema = z.object({
   organizationSlug: z.string().min(2, "Organization slug is required"),
@@ -26,7 +26,7 @@ const createOrgSchema = z.object({
   slug: z.string().min(2, "Organization slug is required").regex(/^[a-z0-9-]+$/, "Slug must contain only lowercase letters, numbers, and hyphens"),
   industry: z.string().min(1, "Please select an industry"),
   adminUsername: z.string().min(2, "Admin username is required"),
-  adminPassword: z.string().min(6, "Password must be at least 6 characters"),
+  adminPassword: strongPasswordSchema,
   subscriptionPlan: z.enum(["free", "silver", "gold"]).default("free"),
   billingCycle: z.enum(["monthly", "yearly"]).default("monthly"),
 });
@@ -402,7 +402,7 @@ export default function LoginPage() {
                     <p>Try with existing organization:</p>
                     <p className="font-mono bg-gray-100 dark:bg-gray-800 p-2 rounded text-xs">
                       ABC Grooming & Boarding<br />
-                      Slug: abc-grooming | Username: admin | Password: admin123
+                      Slug: abc-grooming | Username: admin | Password: ComplexPassword123!
                     </p>
                     <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
                       <a 

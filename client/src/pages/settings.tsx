@@ -12,7 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Bell, Clock, DollarSign, User, Building, Users, LogOut, Moon, Sun, Tag, Plus, Edit, Trash2, MapPin, Settings as SettingsIcon, Shield, QrCode, Mail, Smartphone, Key } from "lucide-react";
+import { Bell, Clock, DollarSign, User, Building, Users, LogOut, Moon, Sun, Tag, Plus, Edit, Trash2, MapPin, Settings as SettingsIcon, Shield, QrCode, Mail, Smartphone, Key, AlertTriangle } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import BusinessHoursSettings from "@/components/business-hours-settings";
 import { QuickActionsEditor } from "@/components/quick-actions-editor";
 import { TwoFactorSettings } from "@/components/two-factor-settings";
@@ -25,6 +26,8 @@ export default function Settings() {
   const [newTagName, setNewTagName] = useState("");
   const [newTagColor, setNewTagColor] = useState("#6B7280");
   const [newTagDescription, setNewTagDescription] = useState("");
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
   
   // Location management state
   const [newLocationName, setNewLocationName] = useState("");
@@ -90,6 +93,26 @@ export default function Settings() {
     },
     onError: () => {
       toast({ title: "Error", description: "Failed to delete location", variant: "destructive" });
+    },
+  });
+
+  const deleteAccountMutation = useMutation({
+    mutationFn: () => apiRequest("DELETE", "/api/auth/delete-account"),
+    onSuccess: () => {
+      toast({ 
+        title: "Account deleted", 
+        description: "Your account and all data have been permanently deleted." 
+      });
+      // Clear all queries and logout after successful deletion
+      queryClient.clear();
+      logout();
+    },
+    onError: () => {
+      toast({ 
+        title: "Error", 
+        description: "Failed to delete account. Please try again.", 
+        variant: "destructive" 
+      });
     },
   });
 
@@ -167,6 +190,21 @@ export default function Settings() {
     if (confirm("Are you sure you want to delete this location? This action cannot be undone.")) {
       deleteLocationMutation.mutate(locationId);
     }
+  };
+
+  const handleDeleteAccount = () => {
+    if (deleteConfirmText !== "DELETE") {
+      toast({ 
+        title: "Error", 
+        description: "You must type 'DELETE' to confirm account deletion", 
+        variant: "destructive" 
+      });
+      return;
+    }
+    
+    deleteAccountMutation.mutate();
+    setIsDeleteDialogOpen(false);
+    setDeleteConfirmText("");
   };
 
   const handleCreateInitialTags = () => {
@@ -811,11 +849,91 @@ export default function Settings() {
                 Irreversible actions that will affect your account
               </CardDescription>
             </CardHeader>
-            <CardContent>
-              <Button variant="destructive" onClick={() => logout()}>
-                <LogOut className="h-4 w-4 mr-2" />
-                Log Out
-              </Button>
+            <CardContent className="space-y-4">
+              <div className="flex flex-col sm:flex-row gap-4">
+                <Button variant="destructive" onClick={() => logout()}>
+                  <LogOut className="h-4 w-4 mr-2" />
+                  Log Out
+                </Button>
+                
+                <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button variant="destructive" className="bg-red-600 hover:bg-red-700">
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      Delete Account
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                      <DialogTitle className="flex items-center gap-2 text-destructive">
+                        <AlertTriangle className="h-5 w-5" />
+                        Delete Account
+                      </DialogTitle>
+                      <DialogDescription className="text-base">
+                        This action cannot be undone. This will permanently delete your account and all associated data.
+                      </DialogDescription>
+                    </DialogHeader>
+                    
+                    <div className="space-y-4">
+                      <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
+                        <div className="flex items-center gap-2 text-red-800 dark:text-red-200 mb-2">
+                          <AlertTriangle className="h-4 w-4" />
+                          <span className="font-medium">Warning: This action is permanent</span>
+                        </div>
+                        <ul className="text-sm text-red-700 dark:text-red-300 space-y-1">
+                          <li>• All your data will be permanently deleted</li>
+                          <li>• All active subscriptions will be cancelled</li>
+                          <li>• Your organization and all associated records will be removed</li>
+                          <li>• There are no recovery options available</li>
+                        </ul>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label htmlFor="delete-confirm" className="text-sm font-medium">
+                          Type <span className="font-mono bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded">DELETE</span> to confirm:
+                        </Label>
+                        <Input
+                          id="delete-confirm"
+                          value={deleteConfirmText}
+                          onChange={(e) => setDeleteConfirmText(e.target.value)}
+                          placeholder="Type DELETE to confirm"
+                          className="font-mono"
+                        />
+                      </div>
+                    </div>
+                    
+                    <DialogFooter>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setIsDeleteDialogOpen(false);
+                          setDeleteConfirmText("");
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        onClick={handleDeleteAccount}
+                        disabled={deleteConfirmText !== "DELETE" || deleteAccountMutation.isPending}
+                        className="bg-red-600 hover:bg-red-700"
+                      >
+                        {deleteAccountMutation.isPending ? (
+                          <>
+                            <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin mr-2" />
+                            Deleting...
+                          </>
+                        ) : (
+                          <>
+                            <Trash2 className="h-4 w-4 mr-2" />
+                            Delete Account Forever
+                          </>
+                        )}
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

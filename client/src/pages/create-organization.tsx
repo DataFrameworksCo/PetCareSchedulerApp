@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
+import { strongPasswordSchema } from "@shared/schema";
 import { 
   Building, 
   Users, 
@@ -40,7 +41,7 @@ const createOrgSchema = z.object({
   organizationSlug: z.string().min(2, "Organization slug must be at least 2 characters"),
   industryType: z.enum(["grooming", "veterinary", "boarding", "daycare", "all"]),
   adminUsername: z.string().min(3, "Username must be at least 3 characters"),
-  adminPassword: z.string().min(6, "Password must be at least 6 characters"),
+  adminPassword: strongPasswordSchema,
   subscriptionPlan: z.enum(["free", "silver", "gold"]),
   billingCycle: z.enum(["monthly", "yearly"]),
 });
@@ -359,6 +360,9 @@ export default function CreateOrganization() {
                               <FormControl>
                                 <Input type="password" placeholder="Choose a strong password" {...field} />
                               </FormControl>
+                              <div className="text-xs text-gray-500 mt-1">
+                                Password must have at least 12 characters with uppercase letter and special character
+                              </div>
                               <FormMessage />
                             </FormItem>
                           )}

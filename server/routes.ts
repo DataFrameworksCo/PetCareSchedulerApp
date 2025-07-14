@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertClientSchema, insertPetSchema, insertAppointmentSchema, insertUserSchema, insertRoleSchema, insertReportSchema, insertBusinessHoursSchema, insertClosureDateSchema, insertLocationSchema, insertPeriodicReportSchema } from "@shared/schema";
+import { insertClientSchema, insertPetSchema, insertAppointmentSchema, insertUserSchema, insertRoleSchema, insertReportSchema, insertBusinessHoursSchema, insertClosureDateSchema, insertLocationSchema, insertPeriodicReportSchema, strongPasswordSchema } from "@shared/schema";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import { pool } from "./db";
@@ -100,6 +100,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "All fields required" });
       }
 
+      // Validate password strength
+      const passwordValidation = strongPasswordSchema.safeParse(adminPassword);
+      if (!passwordValidation.success) {
+        return res.status(400).json({ 
+          message: "Password validation failed", 
+          details: passwordValidation.error.issues.map(issue => issue.message).join(", ")
+        });
+      }
+
       // Check if organization slug already exists
       const existingOrg = await storage.getOrganizationBySlug(slug);
       if (existingOrg) {
@@ -187,6 +196,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.json({ message: "Logged out successfully" });
     });
+  });
+
+  // Delete account endpoint
+  app.delete("/api/auth/delete-account", requireAuth, async (req, res) => {
+    try {
+      const userId = (req.session as any).userId;
+      const organizationId = (req.session as any).organizationId;
+      
+      if (!userId || !organizationId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      // Check if user is the organization owner
+      const user = await storage.getUser(userId);
+      if (!user || user.role !== "owner") {
+        return res.status(403).json({ message: "Only organization owners can delete accounts" });
+      }
+
+      // Delete the entire organization and all associated data
+      await storage.deleteOrganization(organizationId);
+
+      // Destroy session
+      req.session?.destroy((err) => {
+        if (err) {
+          console.error("Session destroy error:", err);
+        }
+      });
+
+      res.json({ message: "Account and organization deleted successfully" });
+    } catch (error) {
+      console.error("Delete account error:", error);
+      res.status(500).json({ message: "Failed to delete account" });
+    }
   });
 
   app.get("/api/auth/me", requireAuth, async (req, res) => {

@@ -599,6 +599,22 @@ export const industryTypes = [
 
 export type IndustryType = typeof industryTypes[number]['value'];
 
+// Strong password validation schema
+export const strongPasswordSchema = z
+  .string()
+  .min(12, "Password must be at least 12 characters long")
+  .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
+  .regex(/[!@#$%^&*(),.?":{}|<>]/, "Password must contain at least one special character")
+  .refine((password) => {
+    // Check for common weak passwords
+    const weakPasswords = [
+      "admin123", "admin", "password", "123456", "qwerty", 
+      "letmein", "welcome", "monkey", "dragon", "master",
+      "administrator", "root", "toor", "pass", "test"
+    ];
+    return !weakPasswords.some(weak => password.toLowerCase().includes(weak.toLowerCase()));
+  }, "Password cannot contain common weak patterns");
+
 // Super Admin table for platform administration
 export const superAdmins = pgTable("super_admins", {
   id: serial("id").primaryKey(),
