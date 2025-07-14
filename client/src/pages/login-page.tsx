@@ -262,53 +262,72 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center p-4">
-      <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+    <div className="min-h-screen relative flex items-center justify-center p-4">
+      {/* Beautiful gradient background with patterns */}
+      <div className="absolute inset-0 bg-gradient-to-br from-blue-600 via-purple-700 to-indigo-800">
+        <div className="absolute inset-0 bg-black bg-opacity-30"></div>
+        {/* Subtle grid pattern */}
+        <svg className="absolute inset-0 w-full h-full opacity-10" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="white" strokeWidth="0.5"/>
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#grid)" />
+        </svg>
+        {/* Floating animated shapes */}
+        <div className="absolute top-20 left-20 w-32 h-32 bg-white bg-opacity-5 rounded-full blur-xl animate-pulse"></div>
+        <div className="absolute top-60 right-32 w-24 h-24 bg-white bg-opacity-5 rounded-full blur-lg animate-pulse delay-1000"></div>
+        <div className="absolute bottom-32 left-1/3 w-40 h-40 bg-white bg-opacity-5 rounded-full blur-2xl animate-pulse delay-2000"></div>
+        <div className="absolute top-1/2 right-1/4 w-20 h-20 bg-white bg-opacity-5 rounded-full blur-md animate-pulse delay-500"></div>
+      </div>
+      
+      <div className="relative z-10 w-full max-w-6xl grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
         {/* Hero Section */}
         <div className="text-center lg:text-left space-y-6">
           <div className="flex items-center justify-center lg:justify-start gap-3 mb-6">
-            <div className="bg-blue-600 p-3 rounded-lg">
+            <div className="bg-white bg-opacity-20 backdrop-blur-sm p-3 rounded-lg border border-white border-opacity-30">
               <Calendar className="h-8 w-8 text-white" />
             </div>
-            <h1 className="text-4xl font-bold text-gray-900 dark:text-white">
+            <h1 className="text-4xl font-bold text-white drop-shadow-lg">
               Pet Scheduler Pro
             </h1>
           </div>
           
-          <p className="text-xl text-gray-600 dark:text-gray-300 mb-8">
+          <p className="text-xl text-gray-100 drop-shadow-sm mb-8">
             The complete multi-tenant client scheduling solution for pet care businesses including grooming, veterinary, boarding, and daycare services
           </p>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="flex items-center gap-3 p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm">
-              <Users className="h-6 w-6 text-blue-600" />
+            <div className="flex items-center gap-3 p-4 bg-white bg-opacity-10 backdrop-blur-sm rounded-lg border border-white border-opacity-20 shadow-lg">
+              <Users className="h-6 w-6 text-blue-200" />
               <div>
-                <h3 className="font-semibold text-gray-900 dark:text-white">Multi-Tenant</h3>
-                <p className="text-sm text-gray-600 dark:text-gray-300">Complete data isolation</p>
+                <h3 className="font-semibold text-white">Multi-Tenant</h3>
+                <p className="text-sm text-gray-200">Complete data isolation</p>
               </div>
             </div>
             
-            <div className="flex items-center gap-3 p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm">
-              <Shield className="h-6 w-6 text-green-600" />
+            <div className="flex items-center gap-3 p-4 bg-white bg-opacity-10 backdrop-blur-sm rounded-lg border border-white border-opacity-20 shadow-lg">
+              <Shield className="h-6 w-6 text-green-200" />
               <div>
-                <h3 className="font-semibold text-gray-900 dark:text-white">Secure</h3>
-                <p className="text-sm text-gray-600 dark:text-gray-300">Role-based access control</p>
+                <h3 className="font-semibold text-white">Secure</h3>
+                <p className="text-sm text-gray-200">Role-based access control</p>
               </div>
             </div>
             
-            <div className="flex items-center gap-3 p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm">
-              <Calendar className="h-6 w-6 text-purple-600" />
+            <div className="flex items-center gap-3 p-4 bg-white bg-opacity-10 backdrop-blur-sm rounded-lg border border-white border-opacity-20 shadow-lg">
+              <Calendar className="h-6 w-6 text-purple-200" />
               <div>
-                <h3 className="font-semibold text-gray-900 dark:text-white">Scheduling</h3>
-                <p className="text-sm text-gray-600 dark:text-gray-300">Advanced appointment system</p>
+                <h3 className="font-semibold text-white">Scheduling</h3>
+                <p className="text-sm text-gray-200">Advanced appointment system</p>
               </div>
             </div>
             
-            <div className="flex items-center gap-3 p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm">
-              <BarChart3 className="h-6 w-6 text-orange-600" />
+            <div className="flex items-center gap-3 p-4 bg-white bg-opacity-10 backdrop-blur-sm rounded-lg border border-white border-opacity-20 shadow-lg">
+              <BarChart3 className="h-6 w-6 text-orange-200" />
               <div>
-                <h3 className="font-semibold text-gray-900 dark:text-white">Analytics</h3>
-                <p className="text-sm text-gray-600 dark:text-gray-300">Comprehensive reporting</p>
+                <h3 className="font-semibold text-white">Analytics</h3>
+                <p className="text-sm text-gray-200">Comprehensive reporting</p>
               </div>
             </div>
           </div>
@@ -316,10 +335,10 @@ export default function LoginPage() {
 
         {/* Login Form Section */}
         <div className="w-full max-w-2xl mx-auto">
-          <Card className="shadow-xl">
+          <Card className="shadow-2xl bg-white bg-opacity-95 backdrop-blur-sm border border-white border-opacity-50">
             <CardHeader className="text-center">
-              <CardTitle className="text-2xl font-bold">Get Started</CardTitle>
-              <CardDescription>
+              <CardTitle className="text-2xl font-bold text-gray-900">Get Started</CardTitle>
+              <CardDescription className="text-gray-600">
                 Access your company portal or create a new organization
               </CardDescription>
             </CardHeader>
@@ -398,16 +417,16 @@ export default function LoginPage() {
                     </form>
                   </Form>
                   
-                  <div className="text-center text-sm text-gray-600 dark:text-gray-400 mt-4">
+                  <div className="text-center text-sm text-gray-600 mt-4">
                     <p>Try with existing organization:</p>
-                    <p className="font-mono bg-gray-100 dark:bg-gray-800 p-2 rounded text-xs">
+                    <p className="font-mono bg-gray-100 p-2 rounded text-xs">
                       ABC Grooming & Boarding<br />
                       Slug: abc-grooming | Username: admin | Password: ComplexPassword123!
                     </p>
-                    <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                    <div className="mt-4 pt-4 border-t border-gray-200">
                       <a 
                         href="/super-admin-login" 
-                        className="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 underline"
+                        className="text-xs text-gray-400 hover:text-gray-600 underline"
                       >
                         Super Admin Portal
                       </a>
@@ -419,7 +438,7 @@ export default function LoginPage() {
                   <div className="text-center space-y-4">
                     <div className="space-y-2">
                       <h3 className="text-lg font-semibold">Ready to get started?</h3>
-                      <p className="text-gray-600 dark:text-gray-400">
+                      <p className="text-gray-600">
                         Create your organization and choose the perfect plan for your business
                       </p>
                     </div>
@@ -436,7 +455,7 @@ export default function LoginPage() {
             </CardContent>
           </Card>
           
-          <div className="text-center mt-6 text-sm text-gray-600 dark:text-gray-400">
+          <div className="text-center mt-6 text-sm text-gray-200 drop-shadow-sm">
             <p>Powered by: The Good Computer Co.</p>
           </div>
         </div>
