@@ -825,6 +825,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Test endpoint for debugging
+  app.post("/api/test-notification", async (req, res) => {
+    try {
+      console.log("Test notification API called with:", req.body);
+      res.setHeader('Content-Type', 'application/json');
+      
+      const { organizationId, userId, type, title, message } = req.body;
+      const notification = await storage.createNotification({
+        organizationId,
+        userId,
+        type,
+        title,
+        message,
+        read: false,
+        createdAt: new Date(),
+      });
+      
+      console.log("Created notification:", notification);
+      res.json(notification);
+    } catch (error) {
+      console.error("Test notification error:", error);
+      res.status(500).json({ message: "Failed to create test notification" });
+    }
+  });
+
   // Notifications
   app.get("/api/notifications", requireAuth, async (req, res) => {
     try {

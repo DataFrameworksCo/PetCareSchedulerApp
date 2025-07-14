@@ -1936,14 +1936,20 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getNotifications(userId?: number, organizationId?: number): Promise<any[]> {
-    let query = db.select().from(notifications);
+    let conditions = [];
     
     if (userId) {
-      query = query.where(eq(notifications.userId, userId));
+      conditions.push(eq(notifications.userId, userId));
     }
     
     if (organizationId) {
-      query = query.where(eq(notifications.organizationId, organizationId));
+      conditions.push(eq(notifications.organizationId, organizationId));
+    }
+    
+    let query = db.select().from(notifications);
+    
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions));
     }
     
     return await query.orderBy(desc(notifications.createdAt));
@@ -1957,18 +1963,20 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUnreadNotificationsCount(userId?: number, organizationId?: number): Promise<number> {
-    let query = db
-      .select({ count: sql<number>`COUNT(*)` })
-      .from(notifications)
-      .where(eq(notifications.read, false));
+    let conditions = [eq(notifications.read, false)];
     
     if (userId) {
-      query = query.where(eq(notifications.userId, userId));
+      conditions.push(eq(notifications.userId, userId));
     }
     
     if (organizationId) {
-      query = query.where(eq(notifications.organizationId, organizationId));
+      conditions.push(eq(notifications.organizationId, organizationId));
     }
+    
+    const query = db
+      .select({ count: sql<number>`COUNT(*)` })
+      .from(notifications)
+      .where(and(...conditions));
     
     const [result] = await query;
     return result.count;
