@@ -73,9 +73,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         subdomain = req.query.dev_subdomain as string;
       } else {
         // Extract from hostname for production
-        subdomain = hostname.split('.')[0];
+        console.log("Extracting subdomain from hostname:", hostname);
+        
+        // Handle different domain patterns
+        if (hostname.includes('.replit.app')) {
+          // Replit domain: subdomain.replit.app
+          subdomain = hostname.split('.')[0];
+        } else if (hostname.includes('.petschedularpro.app')) {
+          // Custom domain: subdomain.petschedularpro.app
+          subdomain = hostname.split('.')[0];
+        } else {
+          // Default extraction
+          subdomain = hostname.split('.')[0];
+        }
+        
+        console.log("Extracted subdomain:", subdomain);
         
         if (!subdomain || subdomain === 'localhost' || subdomain.includes(':') || subdomain === 'petschedularpro') {
+          console.log("Invalid subdomain, returning 404");
           return res.status(404).json({ message: "Organization not found" });
         }
       }
@@ -116,10 +131,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         // Auto-detect from hostname (subdomain access)
         const hostname = req.get('host') || '';
-        targetSubdomain = hostname.split('.')[0];
+        console.log("Login: Extracting subdomain from hostname:", hostname);
+        
+        // Handle different domain patterns
+        if (hostname.includes('.replit.app')) {
+          // Replit domain: subdomain.replit.app
+          targetSubdomain = hostname.split('.')[0];
+        } else if (hostname.includes('.petschedularpro.app')) {
+          // Custom domain: subdomain.petschedularpro.app
+          targetSubdomain = hostname.split('.')[0];
+        } else {
+          // Default extraction
+          targetSubdomain = hostname.split('.')[0];
+        }
+        
+        console.log("Login: Extracted subdomain:", targetSubdomain);
         
         // Check if we're on the main domain or localhost
         if (!targetSubdomain || targetSubdomain === 'localhost' || targetSubdomain.includes(':') || targetSubdomain === 'petschedularpro') {
+          console.log("Login: Invalid subdomain, returning 400");
           return res.status(400).json({ message: "Organization subdomain required" });
         }
       }

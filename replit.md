@@ -157,3 +157,6 @@ The system uses a relational database with the following main entities:
 - **Enhanced user experience** - Created three-tier help navigation (sections → articles → detailed content) with search functionality
 - **Added help menu integration** - Help option now available in Other dropdown menu with HelpCircle icon for easy access
 - **Maintained comprehensive documentation** covering all system features and workflows
+- **Fixed subdomain routing for production deployment** - Enhanced hostname extraction to properly handle both Replit (.replit.app) and custom domain (.petschedularpro.app) patterns
+- **Added appointment color coding in appointments table** - Appointments now display with matching colors from calendar view for consistent visual identification
+- **Improved debugging** - Added console logging for subdomain extraction to help diagnose routing issues in production
