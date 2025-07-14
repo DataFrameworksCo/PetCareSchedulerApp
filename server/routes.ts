@@ -891,8 +891,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/roles", requireAuth, checkPermission("users", "create"), async (req, res) => {
     try {
+      const organizationId = (req.session as any).organizationId;
       const roleData = insertRoleSchema.parse(req.body);
-      const role = await storage.createRole(roleData);
+      const roleWithOrg = { ...roleData, organizationId };
+      const role = await storage.createRole(roleWithOrg);
       res.status(201).json(role);
     } catch (error) {
       console.error("Create role error:", error);
