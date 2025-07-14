@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import AppointmentModal from "@/components/appointment-modal";
 import AppointmentDetailsModal from "@/components/appointment-details-modal";
 import ConvertToClientModal from "@/components/convert-to-client-modal";
+import CheckoutModal from "@/components/checkout-modal";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, isSameMonth, addMonths, subMonths } from "date-fns";
 import { formatTime } from "@/lib/utils";
 import { AppointmentWithDetails } from "@shared/schema";
@@ -20,6 +21,8 @@ export default function Calendar() {
   const [detailsAppointment, setDetailsAppointment] = useState<AppointmentWithDetails | null>(null);
   const [convertToClientOpen, setConvertToClientOpen] = useState(false);
   const [convertAppointment, setConvertAppointment] = useState<AppointmentWithDetails | null>(null);
+  const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
+  const [checkoutAppointment, setCheckoutAppointment] = useState<AppointmentWithDetails | null>(null);
 
   const { data: appointments = [] } = useQuery<AppointmentWithDetails[]>({
     queryKey: ["/api/appointments"],
@@ -73,6 +76,12 @@ export default function Calendar() {
   const handleConvertToClient = (appointment: AppointmentWithDetails) => {
     setConvertAppointment(appointment);
     setConvertToClientOpen(true);
+    setAppointmentDetailsOpen(false);
+  };
+
+  const handleCheckout = (appointment: AppointmentWithDetails) => {
+    setCheckoutAppointment(appointment);
+    setCheckoutModalOpen(true);
     setAppointmentDetailsOpen(false);
   };
 
@@ -400,12 +409,19 @@ export default function Calendar() {
         onOpenChange={setAppointmentDetailsOpen}
         onEdit={handleEditAppointment}
         onConvertToClient={handleConvertToClient}
+        onCheckout={handleCheckout}
       />
 
       <ConvertToClientModal
         appointment={convertAppointment}
         open={convertToClientOpen}
         onOpenChange={setConvertToClientOpen}
+      />
+
+      <CheckoutModal
+        appointment={checkoutAppointment}
+        open={checkoutModalOpen}
+        onOpenChange={setCheckoutModalOpen}
       />
     </div>
   );

@@ -5,7 +5,7 @@ import { Separator } from "@/components/ui/separator";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AppointmentWithDetails } from "@shared/schema";
 import { formatTime } from "@/lib/utils";
-import { Edit, UserPlus, Phone, MapPin, Clock, DollarSign, CreditCard, FileText, Calendar } from "lucide-react";
+import { Edit, UserPlus, Phone, MapPin, Clock, DollarSign, CreditCard, FileText, Calendar, LogOut } from "lucide-react";
 
 interface AppointmentDetailsModalProps {
   appointment: AppointmentWithDetails | null;
@@ -13,6 +13,7 @@ interface AppointmentDetailsModalProps {
   onOpenChange: (open: boolean) => void;
   onEdit: (appointment: AppointmentWithDetails) => void;
   onConvertToClient?: (appointment: AppointmentWithDetails) => void;
+  onCheckout?: (appointment: AppointmentWithDetails) => void;
 }
 
 export default function AppointmentDetailsModal({
@@ -20,7 +21,8 @@ export default function AppointmentDetailsModal({
   open,
   onOpenChange,
   onEdit,
-  onConvertToClient
+  onConvertToClient,
+  onCheckout
 }: AppointmentDetailsModalProps) {
   if (!appointment) return null;
 
@@ -32,6 +34,12 @@ export default function AppointmentDetailsModal({
   const handleConvertToClient = () => {
     if (onConvertToClient) {
       onConvertToClient(appointment);
+    }
+  };
+
+  const handleCheckout = () => {
+    if (onCheckout) {
+      onCheckout(appointment);
     }
   };
 
@@ -76,6 +84,17 @@ export default function AppointmentDetailsModal({
               </div>
             </div>
             <div className="flex items-center gap-2">
+              {appointment.status === "checked-in" && onCheckout && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleCheckout}
+                  className="flex items-center gap-2 text-green-700 border-green-200 hover:bg-green-50"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Check Out
+                </Button>
+              )}
               {appointment.isWalkIn && !appointment.client && onConvertToClient && (
                 <Button
                   variant="outline"
