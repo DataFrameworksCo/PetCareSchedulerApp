@@ -261,7 +261,7 @@ export default function LoginPage() {
                     <p>Try with existing organization:</p>
                     <p className="font-mono bg-gray-100 dark:bg-gray-800 p-2 rounded text-xs">
                       ABC Grooming & Boarding<br />
-                      Slug: purrfectlea-pampered-pets | Username: admin | Password: admin123
+                      Slug: abc-grooming | Username: admin | Password: admin123
                     </p>
                   </div>
                 </TabsContent>
