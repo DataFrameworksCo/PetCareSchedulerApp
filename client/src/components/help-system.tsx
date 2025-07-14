@@ -225,40 +225,40 @@ export default function HelpSystem() {
       </Button>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-4xl h-[80vh] p-0">
-          <DialogHeader className="p-4 pb-0">
-            <DialogTitle className="text-xl font-bold text-center">
+        <DialogContent className="max-w-2xl max-h-[90vh] h-[600px] p-0 m-2">
+          <DialogHeader className="p-3 pb-0 flex-shrink-0">
+            <DialogTitle className="text-lg font-bold text-center">
               Help & Documentation
             </DialogTitle>
           </DialogHeader>
           
           <div className="flex flex-col h-full">
-            <div className="px-4 py-3 border-b">
+            <div className="px-3 py-2 border-b flex-shrink-0">
               <div className="relative">
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+                <Search className="absolute left-2 top-2 h-3 w-3 text-gray-400" />
                 <Input
                   placeholder="Search help topics..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 h-8 text-sm"
+                  className="pl-8 h-7 text-xs"
                 />
               </div>
             </div>
 
             <div className="flex-1 flex overflow-hidden">
               {/* Sidebar */}
-              <div className="w-56 bg-slate-50 border-r overflow-y-auto">
-                <div className="p-3 space-y-1">
+              <div className="w-48 bg-slate-50 border-r overflow-y-auto flex-shrink-0">
+                <div className="p-2 space-y-1">
                   {filteredSections.map((section) => {
                     const Icon = section.icon;
                     return (
                       <Button
                         key={section.id}
                         variant={activeSection === section.id ? "default" : "ghost"}
-                        className="w-full justify-start text-left p-2 h-auto text-xs"
+                        className="w-full justify-start text-left p-2 h-8 text-xs"
                         onClick={() => handleSectionChange(section.id)}
                       >
-                        <Icon className="h-3 w-3 mr-2 flex-shrink-0" />
+                        <Icon className="h-3 w-3 mr-1 flex-shrink-0" />
                         <span className="truncate">{section.title}</span>
                       </Button>
                     );
@@ -271,48 +271,50 @@ export default function HelpSystem() {
                 {currentContent && (
                   <>
                     {/* Content Header */}
-                    <div className="px-4 py-3 border-b bg-white">
+                    <div className="px-3 py-2 border-b bg-white flex-shrink-0">
                       <div className="flex items-center justify-between">
-                        <div className="flex items-center">
-                          {currentSection && <currentSection.icon className="h-5 w-5 mr-2 text-blue-600" />}
-                          <div>
-                            <h2 className="text-lg font-bold text-slate-800">{currentSection?.title}</h2>
-                            <p className="text-xs text-slate-500">
+                        <div className="flex items-center min-w-0">
+                          {currentSection && <currentSection.icon className="h-4 w-4 mr-2 text-blue-600 flex-shrink-0" />}
+                          <div className="min-w-0">
+                            <h2 className="text-sm font-bold text-slate-800 truncate">{currentSection?.title}</h2>
+                            <p className="text-xs text-slate-500 truncate">
                               Page {activePage + 1} of {totalPages}: {currentContent.title}
                             </p>
                           </div>
                         </div>
-                        <div className="flex items-center space-x-2">
+                        <div className="flex items-center space-x-1 flex-shrink-0">
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={prevPage}
                             disabled={activePage === 0}
+                            className="h-7 px-2 text-xs"
                           >
-                            <ChevronLeft className="h-4 w-4" />
-                            Previous
+                            <ChevronLeft className="h-3 w-3" />
+                            Prev
                           </Button>
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={nextPage}
                             disabled={activePage === totalPages - 1}
+                            className="h-7 px-2 text-xs"
                           >
                             Next
-                            <ChevronRight className="h-4 w-4" />
+                            <ChevronRight className="h-3 w-3" />
                           </Button>
                         </div>
                       </div>
                     </div>
 
                     {/* Content Body */}
-                    <ScrollArea className="flex-1 px-4 py-4">
-                      <div className="max-w-3xl">
-                        <h3 className="text-xl font-bold text-slate-800 mb-4">{currentContent.title}</h3>
+                    <ScrollArea className="flex-1 px-3 py-2">
+                      <div className="max-w-none">
+                        <h3 className="text-base font-bold text-slate-800 mb-2">{currentContent.title}</h3>
                         <Card>
-                          <CardContent className="p-4">
+                          <CardContent className="p-3">
                             <div className="prose prose-slate max-w-none">
-                              <div className="text-slate-700 leading-relaxed whitespace-pre-line text-sm">
+                              <div className="text-slate-700 leading-relaxed whitespace-pre-line text-xs">
                                 {currentContent.content}
                               </div>
                             </div>
@@ -322,29 +324,31 @@ export default function HelpSystem() {
                     </ScrollArea>
 
                     {/* Content Footer */}
-                    <div className="px-4 py-3 border-t bg-slate-50">
+                    <div className="px-3 py-2 border-t bg-slate-50 flex-shrink-0">
                       <div className="flex items-center justify-between">
-                        <div className="text-xs text-slate-500">
+                        <div className="text-xs text-slate-500 truncate">
                           Page {activePage + 1} of {totalPages} in {currentSection?.title}
                         </div>
-                        <div className="flex items-center space-x-2">
+                        <div className="flex items-center space-x-1 flex-shrink-0">
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={prevPage}
                             disabled={activePage === 0}
+                            className="h-7 px-2 text-xs"
                           >
-                            <ChevronLeft className="h-4 w-4" />
-                            Previous
+                            <ChevronLeft className="h-3 w-3" />
+                            Prev
                           </Button>
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={nextPage}
                             disabled={activePage === totalPages - 1}
+                            className="h-7 px-2 text-xs"
                           >
                             Next
-                            <ChevronRight className="h-4 w-4" />
+                            <ChevronRight className="h-3 w-3" />
                           </Button>
                         </div>
                       </div>
