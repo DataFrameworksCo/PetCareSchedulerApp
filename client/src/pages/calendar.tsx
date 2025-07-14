@@ -5,6 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import AppointmentModal from "@/components/appointment-modal";
+import AppointmentDetailsModal from "@/components/appointment-details-modal";
+import ConvertToClientModal from "@/components/convert-to-client-modal";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, isSameMonth, addMonths, subMonths } from "date-fns";
 import { formatTime } from "@/lib/utils";
 import { AppointmentWithDetails } from "@shared/schema";
@@ -14,6 +16,10 @@ export default function Calendar() {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [appointmentModalOpen, setAppointmentModalOpen] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState<AppointmentWithDetails | undefined>();
+  const [appointmentDetailsOpen, setAppointmentDetailsOpen] = useState(false);
+  const [detailsAppointment, setDetailsAppointment] = useState<AppointmentWithDetails | null>(null);
+  const [convertToClientOpen, setConvertToClientOpen] = useState(false);
+  const [convertAppointment, setConvertAppointment] = useState<AppointmentWithDetails | null>(null);
 
   const { data: appointments = [] } = useQuery<AppointmentWithDetails[]>({
     queryKey: ["/api/appointments"],
@@ -57,6 +63,17 @@ export default function Calendar() {
   const handleEditAppointment = (appointment: AppointmentWithDetails) => {
     setSelectedAppointment(appointment);
     setAppointmentModalOpen(true);
+  };
+
+  const handleViewAppointmentDetails = (appointment: AppointmentWithDetails) => {
+    setDetailsAppointment(appointment);
+    setAppointmentDetailsOpen(true);
+  };
+
+  const handleConvertToClient = (appointment: AppointmentWithDetails) => {
+    setConvertAppointment(appointment);
+    setConvertToClientOpen(true);
+    setAppointmentDetailsOpen(false);
   };
 
   const handleCloseModal = (open: boolean) => {
@@ -160,7 +177,7 @@ export default function Calendar() {
                             style={{ backgroundColor: appointment.color || '#3b82f6' }}
                             onClick={(e) => {
                               e.stopPropagation();
-                              handleEditAppointment(appointment);
+                              handleViewAppointmentDetails(appointment);
                             }}
                           >
                             {formatTime(appointment.time)} - {appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown'}
@@ -238,9 +255,9 @@ export default function Calendar() {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                onClick={() => handleEditAppointment(appointment)}
+                                onClick={() => handleViewAppointmentDetails(appointment)}
                               >
-                                Edit
+                                View Details
                               </Button>
                             </div>
                           </div>
@@ -369,6 +386,20 @@ export default function Calendar() {
         onOpenChange={handleCloseModal}
         appointment={selectedAppointment}
         selectedDate={selectedDate ? format(selectedDate, "yyyy-MM-dd") : undefined}
+      />
+
+      <AppointmentDetailsModal
+        appointment={detailsAppointment}
+        open={appointmentDetailsOpen}
+        onOpenChange={setAppointmentDetailsOpen}
+        onEdit={handleEditAppointment}
+        onConvertToClient={handleConvertToClient}
+      />
+
+      <ConvertToClientModal
+        appointment={convertAppointment}
+        open={convertToClientOpen}
+        onOpenChange={setConvertToClientOpen}
       />
     </div>
   );
