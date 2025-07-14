@@ -68,6 +68,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const result = await storage.validateOrganizationCredentials(organizationSlug, username, password);
+      
       if (!result) {
         return res.status(401).json({ message: "Invalid credentials" });
       }
