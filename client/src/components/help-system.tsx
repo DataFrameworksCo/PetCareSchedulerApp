@@ -225,41 +225,41 @@ export default function HelpSystem() {
       </Button>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-5xl h-[85vh] p-0">
-          <DialogHeader className="p-6 pb-0">
-            <DialogTitle className="text-2xl font-bold text-center">
+        <DialogContent className="max-w-4xl h-[80vh] p-0">
+          <DialogHeader className="p-4 pb-0">
+            <DialogTitle className="text-xl font-bold text-center">
               Help & Documentation
             </DialogTitle>
           </DialogHeader>
           
           <div className="flex flex-col h-full">
-            <div className="px-6 py-4 border-b">
+            <div className="px-4 py-3 border-b">
               <div className="relative">
-                <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
                 <Input
                   placeholder="Search help topics..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
+                  className="pl-10 h-8 text-sm"
                 />
               </div>
             </div>
 
             <div className="flex-1 flex overflow-hidden">
               {/* Sidebar */}
-              <div className="w-64 bg-slate-50 border-r overflow-y-auto">
-                <div className="p-4 space-y-2">
+              <div className="w-56 bg-slate-50 border-r overflow-y-auto">
+                <div className="p-3 space-y-1">
                   {filteredSections.map((section) => {
                     const Icon = section.icon;
                     return (
                       <Button
                         key={section.id}
                         variant={activeSection === section.id ? "default" : "ghost"}
-                        className="w-full justify-start text-left p-3 h-auto"
+                        className="w-full justify-start text-left p-2 h-auto text-xs"
                         onClick={() => handleSectionChange(section.id)}
                       >
-                        <Icon className="h-4 w-4 mr-2 flex-shrink-0" />
-                        <span className="text-sm truncate">{section.title}</span>
+                        <Icon className="h-3 w-3 mr-2 flex-shrink-0" />
+                        <span className="truncate">{section.title}</span>
                       </Button>
                     );
                   })}
@@ -271,13 +271,13 @@ export default function HelpSystem() {
                 {currentContent && (
                   <>
                     {/* Content Header */}
-                    <div className="px-6 py-4 border-b bg-white">
+                    <div className="px-4 py-3 border-b bg-white">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center">
-                          {currentSection && <currentSection.icon className="h-6 w-6 mr-3 text-blue-600" />}
+                          {currentSection && <currentSection.icon className="h-5 w-5 mr-2 text-blue-600" />}
                           <div>
-                            <h2 className="text-xl font-bold text-slate-800">{currentSection?.title}</h2>
-                            <p className="text-sm text-slate-500">
+                            <h2 className="text-lg font-bold text-slate-800">{currentSection?.title}</h2>
+                            <p className="text-xs text-slate-500">
                               Page {activePage + 1} of {totalPages}: {currentContent.title}
                             </p>
                           </div>
@@ -306,13 +306,13 @@ export default function HelpSystem() {
                     </div>
 
                     {/* Content Body */}
-                    <ScrollArea className="flex-1 px-6 py-6">
-                      <div className="max-w-4xl">
-                        <h3 className="text-2xl font-bold text-slate-800 mb-6">{currentContent.title}</h3>
+                    <ScrollArea className="flex-1 px-4 py-4">
+                      <div className="max-w-3xl">
+                        <h3 className="text-xl font-bold text-slate-800 mb-4">{currentContent.title}</h3>
                         <Card>
-                          <CardContent className="p-6">
+                          <CardContent className="p-4">
                             <div className="prose prose-slate max-w-none">
-                              <div className="text-slate-700 leading-relaxed whitespace-pre-line text-base">
+                              <div className="text-slate-700 leading-relaxed whitespace-pre-line text-sm">
                                 {currentContent.content}
                               </div>
                             </div>
@@ -322,9 +322,9 @@ export default function HelpSystem() {
                     </ScrollArea>
 
                     {/* Content Footer */}
-                    <div className="px-6 py-4 border-t bg-slate-50">
+                    <div className="px-4 py-3 border-t bg-slate-50">
                       <div className="flex items-center justify-between">
-                        <div className="text-sm text-slate-500">
+                        <div className="text-xs text-slate-500">
                           Page {activePage + 1} of {totalPages} in {currentSection?.title}
                         </div>
                         <div className="flex items-center space-x-2">
