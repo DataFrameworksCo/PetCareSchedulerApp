@@ -263,18 +263,9 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen relative flex items-center justify-center p-4">
-      {/* Beautiful gradient background with patterns */}
+      {/* Beautiful gradient background */}
       <div className="absolute inset-0 bg-gradient-to-br from-blue-600 via-purple-700 to-indigo-800">
         <div className="absolute inset-0 bg-black bg-opacity-30"></div>
-        {/* Subtle grid pattern */}
-        <svg className="absolute inset-0 w-full h-full opacity-10" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="white" strokeWidth="0.5"/>
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#grid)" />
-        </svg>
         {/* Floating animated shapes */}
         <div className="absolute top-20 left-20 w-32 h-32 bg-white bg-opacity-5 rounded-full blur-xl animate-pulse"></div>
         <div className="absolute top-60 right-32 w-24 h-24 bg-white bg-opacity-5 rounded-full blur-lg animate-pulse delay-1000"></div>
