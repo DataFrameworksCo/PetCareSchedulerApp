@@ -8,8 +8,15 @@ export const organizations = pgTable("organizations", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(), // URL-friendly identifier
+  industry: text("industry").notNull().default('grooming'), // 'grooming', 'veterinary', 'boarding', 'daycare'
   adminUsername: text("admin_username").notNull(),
   adminPassword: text("admin_password").notNull(), // hashed password
+  description: text("description"),
+  address: text("address"),
+  phone: text("phone"),
+  email: text("email"),
+  website: text("website"),
+  settings: jsonb("settings"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -42,7 +49,7 @@ export const appointments = pgTable("appointments", {
   clientId: integer("client_id"), // Made optional for walk-ins
   petId: integer("pet_id"), // Made optional for walk-ins
   locationId: integer("location_id").notNull().references(() => locations.id),
-  type: text("type").notNull(), // 'grooming' or 'boarding'
+  type: text("type").notNull(), // 'grooming', 'boarding', 'veterinary', 'checkup', 'surgery', 'vaccination', 'daycare'
   date: text("date").notNull(), // ISO date string
   time: text("time").notNull(),
   duration: text("duration").notNull(),
@@ -568,3 +575,19 @@ export interface Permissions {
     edit: boolean;
   };
 }
+
+// Industry types for organization setup
+export const industryTypes = [
+  { value: 'grooming', label: 'Pet Grooming', description: 'Professional pet grooming services' },
+  { value: 'veterinary', label: 'Veterinary Clinic', description: 'Animal healthcare and medical services' },
+  { value: 'boarding', label: 'Pet Boarding', description: 'Pet boarding and lodging services' },
+  { value: 'daycare', label: 'Pet Daycare', description: 'Pet daycare and playtime services' },
+  { value: 'mixed', label: 'Mixed Services', description: 'Combination of grooming, boarding, and other services' }
+] as const;
+
+export type IndustryType = typeof industryTypes[number]['value'];
+
+// Insert and select schemas
+export const insertOrganizationSchema = createInsertSchema(organizations);
+export type InsertOrganization = z.infer<typeof insertOrganizationSchema>;
+export type Organization = typeof organizations.$inferSelect;

@@ -126,8 +126,8 @@ export interface IStorage {
   createPeriodicReport(report: InsertPeriodicReport): Promise<PeriodicReport>;
   updatePeriodicReport(id: number, report: Partial<InsertPeriodicReport>): Promise<PeriodicReport | undefined>;
   deletePeriodicReport(id: number): Promise<boolean>;
-  generateEndOfDayReport(date: string, userId?: number): Promise<PeriodicReport>;
-  generateEndOfWeekReport(weekStartDate: string, weekEndDate: string, userId?: number): Promise<PeriodicReport>;
+  generateEndOfDayReport(date: string, userId?: number, organizationId?: number): Promise<PeriodicReport>;
+  generateEndOfWeekReport(weekStartDate: string, weekEndDate: string, userId?: number, organizationId?: number): Promise<PeriodicReport>;
   finalizePeriodicReport(id: number, userId: number): Promise<PeriodicReport | undefined>;
 }
 
@@ -192,11 +192,12 @@ export class DatabaseStorage implements IStorage {
     return null;
   }
 
-  async createOrganization(org: { name: string; slug: string; adminUsername: string; adminPassword: string }): Promise<Organization> {
+  async createOrganization(org: { name: string; slug: string; industry: string; adminUsername: string; adminPassword: string }): Promise<Organization> {
     const hashedPassword = await bcrypt.hash(org.adminPassword, 10);
     const [newOrg] = await db.insert(organizations).values({
       name: org.name,
       slug: org.slug,
+      industry: org.industry,
       adminUsername: org.adminUsername,
       adminPassword: hashedPassword,
     }).returning();
@@ -520,9 +521,16 @@ export class DatabaseStorage implements IStorage {
     if (updateData.password) {
       updateData.password = await this.hashPassword(updateData.password);
     }
+    
+    // Remove any timestamp fields from updateData to avoid conflicts
+    const { createdAt, updatedAt, ...cleanUpdateData } = updateData;
+    
     const [user] = await db
       .update(users)
-      .set(updateData)
+      .set({
+        ...cleanUpdateData,
+        updatedAt: new Date(),
+      })
       .where(eq(users.id, id))
       .returning();
     return user || undefined;
@@ -1278,7 +1286,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async generateEndOfDayReport(date: string, userId?: number): Promise<PeriodicReport> {
+  async generateEndOfDayReport(date: string, userId?: number, organizationId?: number): Promise<PeriodicReport> {
     try {
       // Check if report already exists for this date
       const existingReport = await this.getPeriodicReportByDate('end_of_day', date);
@@ -1287,7 +1295,7 @@ export class DatabaseStorage implements IStorage {
       }
 
       // Get appointments for the day
-      const dayAppointments = await this.getAppointmentsByDate(date);
+      const dayAppointments = await this.getAppointmentsByDate(date, organizationId || 1);
       
       // Calculate metrics
       const totalAppointments = dayAppointments.length;
@@ -1306,7 +1314,8 @@ export class DatabaseStorage implements IStorage {
         .reduce((sum, a) => sum + parseFloat(a.totalAmount || '0'), 0);
 
       // Get all clients and filter by date in JavaScript to avoid SQL issues
-      const allClients = await db.select().from(clients);
+      const allClients = await db.select().from(clients)
+        .where(eq(clients.organizationId, organizationId || 1));
       const newClientsToday = allClients.filter(client => {
         if (!client.createdAt) return false;
         const clientDate = new Date(client.createdAt).toISOString().split('T')[0];
@@ -1317,6 +1326,7 @@ export class DatabaseStorage implements IStorage {
       const reportData: InsertPeriodicReport = {
         reportType: 'end_of_day',
         reportDate: date,
+        organizationId: 1, // Default organization ID
         totalAppointments,
         completedAppointments,
         cancelledAppointments,
@@ -1336,7 +1346,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async generateEndOfWeekReport(weekStartDate: string, weekEndDate: string, userId?: number): Promise<PeriodicReport> {
+  async generateEndOfWeekReport(weekStartDate: string, weekEndDate: string, userId?: number, organizationId?: number): Promise<PeriodicReport> {
     try {
       // Check if report already exists for this week
       const existingReport = await db
@@ -1410,6 +1420,7 @@ export class DatabaseStorage implements IStorage {
         reportDate: weekEndDate, // Use end date as the primary date
         weekStartDate,
         weekEndDate,
+        organizationId: 1, // Default organization ID
         totalAppointments,
         completedAppointments,
         cancelledAppointments,

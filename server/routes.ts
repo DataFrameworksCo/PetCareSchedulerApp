@@ -92,9 +92,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Organization creation endpoint
   app.post("/api/organizations", async (req, res) => {
     try {
-      const { name, slug, adminUsername, adminPassword } = req.body;
+      const { name, slug, industry, adminUsername, adminPassword } = req.body;
       
-      if (!name || !slug || !adminUsername || !adminPassword) {
+      if (!name || !slug || !industry || !adminUsername || !adminPassword) {
         return res.status(400).json({ message: "All fields required" });
       }
 
@@ -104,7 +104,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(409).json({ message: "Organization already exists" });
       }
 
-      const organization = await storage.createOrganization({ name, slug, adminUsername, adminPassword });
+      const organization = await storage.createOrganization({ name, slug, industry, adminUsername, adminPassword });
       res.status(201).json({ organization });
     } catch (error) {
       console.error("Organization creation error:", error);
@@ -910,13 +910,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/periodic-reports/end-of-day', requireAuth, async (req, res) => {
     try {
       const { date } = req.body;
-      const userId = req.session?.userId;
+      const userId = req.user.id;
+      const organizationId = req.user.organizationId;
       
       if (!date) {
         return res.status(400).json({ message: "Date is required" });
       }
 
-      const report = await storage.generateEndOfDayReport(date, userId);
+      const report = await storage.generateEndOfDayReport(date, userId, organizationId);
       res.json(report);
     } catch (error) {
       console.error("Error generating end of day report:", error);
@@ -928,13 +929,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/periodic-reports/end-of-week', requireAuth, async (req, res) => {
     try {
       const { weekStartDate, weekEndDate } = req.body;
-      const userId = req.session?.userId;
+      const userId = req.user.id;
+      const organizationId = req.user.organizationId;
       
       if (!weekStartDate || !weekEndDate) {
         return res.status(400).json({ message: "Week start and end dates are required" });
       }
 
-      const report = await storage.generateEndOfWeekReport(weekStartDate, weekEndDate, userId);
+      const report = await storage.generateEndOfWeekReport(weekStartDate, weekEndDate, userId, organizationId);
       res.json(report);
     } catch (error) {
       console.error("Error generating end of week report:", error);

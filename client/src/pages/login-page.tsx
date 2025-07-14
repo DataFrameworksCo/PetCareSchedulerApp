@@ -11,7 +11,9 @@ import { useToast } from "@/hooks/use-toast";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
-import { Building, Shield, Users, Calendar, BarChart3 } from "lucide-react";
+import { Building, Shield, Users, Calendar, BarChart3, ChevronDown } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { industryTypes } from "@shared/schema";
 
 const loginSchema = z.object({
   organizationSlug: z.string().min(2, "Organization slug is required"),
@@ -22,6 +24,7 @@ const loginSchema = z.object({
 const createOrgSchema = z.object({
   name: z.string().min(2, "Organization name is required"),
   slug: z.string().min(2, "Organization slug is required").regex(/^[a-z0-9-]+$/, "Slug must contain only lowercase letters, numbers, and hyphens"),
+  industry: z.string().min(1, "Please select an industry"),
   adminUsername: z.string().min(2, "Admin username is required"),
   adminPassword: z.string().min(6, "Password must be at least 6 characters"),
 });
@@ -45,6 +48,7 @@ export default function LoginPage() {
     defaultValues: {
       name: "",
       slug: "",
+      industry: "",
       adminUsername: "",
       adminPassword: "",
     },
@@ -131,7 +135,7 @@ export default function LoginPage() {
           </div>
           
           <p className="text-xl text-gray-600 dark:text-gray-300 mb-8">
-            The complete multi-tenant client scheduling solution for pet grooming and boarding businesses
+            The complete multi-tenant client scheduling solution for pet care businesses including grooming, veterinary, boarding, and daycare services
           </p>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -256,7 +260,7 @@ export default function LoginPage() {
                   <div className="text-center text-sm text-gray-600 dark:text-gray-400 mt-4">
                     <p>Try with existing organization:</p>
                     <p className="font-mono bg-gray-100 dark:bg-gray-800 p-2 rounded text-xs">
-                      Slug: purrfectlea-pampered-pets | Username: logan.donald | Password: admin123
+                      Slug: purrfectlea-pampered-pets | Username: admin | Password: admin123
                     </p>
                   </div>
                 </TabsContent>
@@ -292,6 +296,36 @@ export default function LoginPage() {
                                 onChange={(e) => field.onChange(e.target.value.toLowerCase())}
                               />
                             </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={createOrgForm.control}
+                        name="industry"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Industry Type</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select your business type" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {industryTypes.map((industry) => (
+                                  <SelectItem key={industry.value} value={industry.value}>
+                                    <div className="flex flex-col">
+                                      <span className="font-medium">{industry.label}</span>
+                                      <span className="text-xs text-muted-foreground">
+                                        {industry.description}
+                                      </span>
+                                    </div>
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
                             <FormMessage />
                           </FormItem>
                         )}
