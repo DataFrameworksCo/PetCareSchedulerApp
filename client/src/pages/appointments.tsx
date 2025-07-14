@@ -420,31 +420,26 @@ export default function Appointments() {
     }
   };
 
-  const getPetColorStyling = (appointment: AppointmentWithDetails) => {
-    const petColor = appointment.pet?.color || (appointment.isWalkIn ? 'mixed' : 'mixed');
+  const getAppointmentColorStyling = (appointment: AppointmentWithDetails) => {
+    const appointmentColor = appointment.color || '#3b82f6'; // Default blue color
     
-    switch (petColor.toLowerCase()) {
-      case 'black':
-        return 'border-l-4 border-l-gray-800 bg-gray-50';
-      case 'brown':
-        return 'border-l-4 border-l-amber-600 bg-amber-50';
-      case 'white':
-        return 'border-l-4 border-l-slate-400 bg-slate-50';
-      case 'gray':
-        return 'border-l-4 border-l-slate-500 bg-slate-50';
-      case 'golden':
-        return 'border-l-4 border-l-yellow-500 bg-yellow-50';
-      case 'cream':
-        return 'border-l-4 border-l-yellow-200 bg-yellow-50';
-      case 'red':
-        return 'border-l-4 border-l-red-500 bg-red-50';
-      case 'blue':
-        return 'border-l-4 border-l-blue-500 bg-blue-50';
-      case 'mixed':
-        return 'border-l-4 border-l-purple-400 bg-purple-50';
-      default:
-        return 'border-l-4 border-l-slate-300 bg-slate-50';
-    }
+    // Convert hex to RGB for lighter background
+    const hexToRgb = (hex: string) => {
+      const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+      return result ? {
+        r: parseInt(result[1], 16),
+        g: parseInt(result[2], 16),
+        b: parseInt(result[3], 16)
+      } : { r: 59, g: 130, b: 246 }; // Default blue
+    };
+    
+    const rgb = hexToRgb(appointmentColor);
+    const lightBackground = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.1)`;
+    
+    return {
+      borderLeft: `4px solid ${appointmentColor}`,
+      backgroundColor: lightBackground
+    };
   };
 
   // Calculate stats
@@ -599,7 +594,11 @@ export default function Appointments() {
                 </TableHeader>
                 <TableBody>
                   {sortedCurrentAppointments.map((appointment) => (
-                    <TableRow key={appointment.id} className={`hover:opacity-90 ${getPetColorStyling(appointment)}`}>
+                    <TableRow 
+                      key={appointment.id} 
+                      className="hover:opacity-90 transition-opacity"
+                      style={getAppointmentColorStyling(appointment)}
+                    >
                       <TableCell>
                         <div>
                           <div className="font-medium">{formatDate(appointment.date)}</div>
@@ -745,7 +744,11 @@ export default function Appointments() {
                 </TableHeader>
                 <TableBody>
                   {sortedPastAppointments.map((appointment) => (
-                    <TableRow key={appointment.id} className={`hover:opacity-90 ${getPetColorStyling(appointment)}`}>
+                    <TableRow 
+                      key={appointment.id} 
+                      className="hover:opacity-90 transition-opacity"
+                      style={getAppointmentColorStyling(appointment)}
+                    >
                       <TableCell>
                         <div>
                           <div className="font-medium">{formatDate(appointment.date)}</div>
