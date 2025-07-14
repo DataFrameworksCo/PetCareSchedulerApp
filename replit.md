@@ -133,3 +133,4 @@ The system uses a relational database with the following main entities:
 - **Enhanced appointment color coding** with custom color picker for visual organization
 - **Updated database schema** with walk-in specific fields and gender tracking for both regular and walk-in pets
 - **Fixed appointment creation issues** by updating location defaults and database query joins to support walk-in appointments
+- **Enhanced calendar appointment details** with comprehensive read-only view showing all appointment information, client/pet details, payment status, notes, and timestamps before editing
