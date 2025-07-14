@@ -13,6 +13,7 @@ import Settings from "@/pages/settings";
 import Reports from "@/pages/reports";
 import Accounting from "@/pages/accounting";
 import LoginPage from "@/pages/login-page";
+import CreateOrganization from "@/pages/create-organization";
 import UserManagement from "@/pages/user-management";
 import FormsBuilder from "@/pages/forms-builder";
 import NotFound from "@/pages/not-found";
@@ -97,6 +98,7 @@ function Router() {
       <Switch>
         <Route path="/super-admin-login" component={SuperAdminLogin} />
         <Route path="/super-admin" component={SuperAdminPage} />
+        <Route path="/create-organization" component={CreateOrganization} />
         <Route component={LoginPage} />
       </Switch>
     );
