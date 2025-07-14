@@ -108,7 +108,8 @@ export default function Appointments() {
   };
 
   const handleDeleteAppointment = async (appointment: AppointmentWithDetails) => {
-    if (confirm(`Are you sure you want to delete the appointment for ${appointment.client.name}?`)) {
+    const clientName = appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown Client';
+    if (confirm(`Are you sure you want to delete the appointment for ${clientName}?`)) {
       deleteMutation.mutate(appointment.id);
     }
   };
@@ -572,14 +573,31 @@ export default function Appointments() {
                       </TableCell>
                       <TableCell>
                         <div>
-                          <div className="font-medium">{appointment.client.name}</div>
-                          <div className="text-sm text-slate-600">{appointment.client.phone}</div>
+                          <div className="font-medium">
+                            {appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown Client'}
+                          </div>
+                          <div className="text-sm text-slate-600">
+                            {appointment.isWalkIn ? 
+                              appointment.walkInContactNumber || 'Not provided' : 
+                              appointment.client?.phone || 'Not provided'
+                            }
+                          </div>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div>
-                          <div className="font-medium">{appointment.pet.name}</div>
-                          <div className="text-sm text-slate-600">{appointment.pet.breed}</div>
+                          <div className="font-medium">
+                            {appointment.isWalkIn ? 
+                              appointment.walkinPetName || 'Walk-in Pet' : 
+                              appointment.pet?.name || 'Unknown Pet'
+                            }
+                          </div>
+                          <div className="text-sm text-slate-600">
+                            {appointment.isWalkIn ? 
+                              appointment.walkinPetBreed || 'Not specified' : 
+                              appointment.pet?.breed || 'Not specified'
+                            }
+                          </div>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -701,14 +719,31 @@ export default function Appointments() {
                       </TableCell>
                       <TableCell>
                         <div>
-                          <div className="font-medium">{appointment.client.name}</div>
-                          <div className="text-sm text-slate-600">{appointment.client.phone}</div>
+                          <div className="font-medium">
+                            {appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown Client'}
+                          </div>
+                          <div className="text-sm text-slate-600">
+                            {appointment.isWalkIn ? 
+                              appointment.walkInContactNumber || 'Not provided' : 
+                              appointment.client?.phone || 'Not provided'
+                            }
+                          </div>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div>
-                          <div className="font-medium">{appointment.pet.name}</div>
-                          <div className="text-sm text-slate-600">{appointment.pet.breed}</div>
+                          <div className="font-medium">
+                            {appointment.isWalkIn ? 
+                              appointment.walkinPetName || 'Walk-in Pet' : 
+                              appointment.pet?.name || 'Unknown Pet'
+                            }
+                          </div>
+                          <div className="text-sm text-slate-600">
+                            {appointment.isWalkIn ? 
+                              appointment.walkinPetBreed || 'Not specified' : 
+                              appointment.pet?.breed || 'Not specified'
+                            }
+                          </div>
                         </div>
                       </TableCell>
                       <TableCell>
