@@ -152,4 +152,5 @@ The system uses a relational database with the following main entities:
 - **Enhanced security measures** - Removed hardcoded credentials from UI and documentation to prevent security risks
 - **Fixed subdomain-based authentication** - Unified login endpoint supporting both automatic subdomain detection and manual input, works in development and production
 - **Fixed report generation system** - Corrected authentication middleware and organization filtering for multi-tenant report generation
+- **Fixed custom report creation** - Resolved permission issues and session data handling for custom report creation functionality
 - **Maintained comprehensive documentation** covering all system features and workflows

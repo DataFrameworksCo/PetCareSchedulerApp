@@ -830,13 +830,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/reports", requireAuth, checkPermission("reports", "create"), async (req, res) => {
     try {
+      const userId = (req.session as any).userId;
       const organizationId = (req.session as any).organizationId;
+      
+      if (!userId || !organizationId) {
+        return res.status(400).json({ message: "Missing user or organization information" });
+      }
+
       const reportData = {
-        ...insertReportSchema.parse(req.body),
-        createdBy: (req.session as any).userId,
+        ...req.body,
+        createdBy: userId,
         organizationId
       };
-      const report = await storage.createReport(reportData);
+      
+      const validatedData = insertReportSchema.parse(reportData);
+      const report = await storage.createReport(validatedData);
       res.status(201).json(report);
     } catch (error) {
       console.error("Create report error:", error);
