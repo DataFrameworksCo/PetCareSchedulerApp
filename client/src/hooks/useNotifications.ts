@@ -42,10 +42,6 @@ export function useNotifications() {
     setDismissedNotifications(prev => new Set([...Array.from(prev), notificationId]));
   };
 
-  const clearAllNotifications = () => {
-    setDismissedNotifications(new Set());
-  };
-
   const notifications: Notification[] = [];
 
   // Process appointments for notifications
@@ -107,6 +103,12 @@ export function useNotifications() {
     const priorityOrder = { high: 3, medium: 2, low: 1 };
     return priorityOrder[b.priority] - priorityOrder[a.priority];
   });
+
+  const clearAllNotifications = () => {
+    // Get all current notification IDs and add them to dismissed set
+    const currentNotificationIds = notifications.map(n => n.id);
+    setDismissedNotifications(prev => new Set([...Array.from(prev), ...currentNotificationIds]));
+  };
 
   return {
     notifications: sortedNotifications,
