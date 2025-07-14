@@ -308,7 +308,7 @@ export default function HelpSystem() {
                     </div>
 
                     {/* Content Body */}
-                    <ScrollArea className="flex-1 px-3 py-2">
+                    <div className="flex-1 overflow-y-auto px-3 py-2">
                       <div className="max-w-none">
                         <h3 className="text-base font-bold text-slate-800 mb-2">{currentContent.title}</h3>
                         <Card>
@@ -321,7 +321,7 @@ export default function HelpSystem() {
                           </CardContent>
                         </Card>
                       </div>
-                    </ScrollArea>
+                    </div>
 
                     {/* Content Footer */}
                     <div className="px-3 py-2 border-t bg-slate-50 flex-shrink-0">
