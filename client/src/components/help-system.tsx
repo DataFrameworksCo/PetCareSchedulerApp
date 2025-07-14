@@ -232,7 +232,7 @@ export default function HelpSystem() {
             </DialogTitle>
           </DialogHeader>
           
-          <div className="flex flex-col h-full">
+          <div className="flex flex-col h-full overflow-hidden">
             <div className="px-3 py-2 border-b flex-shrink-0">
               <div className="relative">
                 <Search className="absolute left-2 top-2 h-3 w-3 text-gray-400" />
@@ -245,7 +245,7 @@ export default function HelpSystem() {
               </div>
             </div>
 
-            <div className="flex-1 flex overflow-hidden">
+            <div className="flex-1 flex min-h-0">
               {/* Sidebar */}
               <div className="w-48 bg-slate-50 border-r overflow-y-auto flex-shrink-0">
                 <div className="p-2 space-y-1">
@@ -267,7 +267,7 @@ export default function HelpSystem() {
               </div>
 
               {/* Main Content */}
-              <div className="flex-1 flex flex-col overflow-hidden">
+              <div className="flex-1 flex flex-col min-h-0">
                 {currentContent && (
                   <>
                     {/* Content Header */}
@@ -308,7 +308,7 @@ export default function HelpSystem() {
                     </div>
 
                     {/* Content Body */}
-                    <div className="flex-1 overflow-y-auto px-3 py-2">
+                    <div className="flex-1 overflow-y-auto px-3 py-2 min-h-0">
                       <div className="max-w-none">
                         <h3 className="text-base font-bold text-slate-800 mb-2">{currentContent.title}</h3>
                         <Card>
