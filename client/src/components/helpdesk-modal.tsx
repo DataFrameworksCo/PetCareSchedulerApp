@@ -104,7 +104,7 @@ export function HelpdeskModal({ isOpen, onClose }: HelpdeskModalProps) {
       <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <HelpCircle className="h-5 w-5" />
+            <Headphones className="h-5 w-5" />
             Support Center
           </DialogTitle>
         </DialogHeader>
