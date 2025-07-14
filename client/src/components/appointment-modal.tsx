@@ -134,7 +134,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
     defaultValues: {
       clientId: appointment?.clientId || undefined,
       petId: appointment?.petId || undefined,
-      locationId: appointment?.locationId || 2, // Default to Main Location
+      locationId: appointment?.locationId || 3, // Default to Main Location
       type: appointment?.type || "grooming",
       date: appointment?.date || selectedDate || new Date().toISOString().split('T')[0],
       time: appointment?.time || "09:00",
@@ -187,7 +187,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       form.reset({
         clientId: undefined,
         petId: undefined,
-        locationId: 2, // Default to Main Location
+        locationId: 3, // Default to Main Location
         type: "grooming",
         date: selectedDate,
         time: "09:00",
@@ -225,7 +225,6 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
 
   const createMutation = useMutation({
     mutationFn: async (data: FormData) => {
-      console.log("Create mutation called with data:", data);
       // Remove checkInImmediately from the appointment data
       const { checkInImmediately, ...appointmentData } = data;
       
@@ -250,12 +249,8 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
         appointmentData.walkInClientName = undefined;
       }
       
-      console.log("Sending appointment data to API:", appointmentData);
-      
       // Create the appointment
       const response: any = await apiRequest("POST", "/api/appointments", appointmentData);
-      
-      console.log("API response:", response);
       
       // If checkInImmediately is true, immediately check in the appointment
       if (checkInImmediately && response?.id) {
@@ -267,7 +262,6 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       return response;
     },
     onSuccess: (response, variables) => {
-      console.log("Appointment created successfully:", response);
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
       const message = variables.checkInImmediately 
         ? "Appointment created and checked in successfully" 
@@ -277,7 +271,6 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       form.reset();
     },
     onError: (error) => {
-      console.error("Create appointment error:", error);
       toast({ title: "Error", description: `Failed to create appointment: ${error.message}`, variant: "destructive" });
     },
   });
@@ -314,9 +307,6 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
   };
 
   const onSubmit = (data: FormData) => {
-    console.log("Form submitted with data:", data);
-    console.log("Form errors:", form.formState.errors);
-    
     // Validate that the selected date is available
     if (isDateUnavailable(data.date)) {
       toast({
@@ -332,9 +322,6 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       ...data,
       isWalkIn: appointmentType === "walkin",
     };
-
-    console.log("Submitting appointment with data:", formData);
-    console.log("Appointment type:", appointmentType);
 
     if (appointment) {
       updateMutation.mutate(formData);
@@ -814,19 +801,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button 
-                type="button" 
-                disabled={createMutation.isPending || updateMutation.isPending}
-                onClick={() => {
-                  console.log("Create Appointment button clicked");
-                  console.log("Form is valid:", form.formState.isValid);
-                  console.log("Form errors:", form.formState.errors);
-                  console.log("Form values:", form.getValues());
-                  
-                  // Force submit the form
-                  form.handleSubmit(onSubmit)();
-                }}
-              >
+              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
                 {createMutation.isPending || updateMutation.isPending
                   ? "Saving..."
                   : appointment
