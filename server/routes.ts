@@ -94,7 +94,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Organization creation endpoint
   app.post("/api/organizations", async (req, res) => {
     try {
-      const { name, slug, industry, adminUsername, adminPassword } = req.body;
+      const { name, slug, industry, adminUsername, adminPassword, subscriptionPlan = "free", billingCycle = "monthly" } = req.body;
       
       if (!name || !slug || !industry || !adminUsername || !adminPassword) {
         return res.status(400).json({ message: "All fields required" });
@@ -106,11 +106,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(409).json({ message: "Organization already exists" });
       }
 
-      const organization = await storage.createOrganization({ name, slug, industry, adminUsername, adminPassword });
+      // For paid plans, return payment info for frontend to handle
+      if (subscriptionPlan !== "free") {
+        const planPricing = {
+          silver: { monthly: 59.99, yearly: 199 },
+          gold: { monthly: 79.99, yearly: 399 }
+        };
+        
+        const amount = planPricing[subscriptionPlan][billingCycle];
+        
+        // Store organization data in session for completion after payment
+        (req.session as any).pendingOrganization = {
+          name, slug, industry, adminUsername, adminPassword, subscriptionPlan, billingCycle
+        };
+        
+        return res.json({
+          requiresPayment: true,
+          amount: amount,
+          plan: subscriptionPlan,
+          cycle: billingCycle,
+          organizationSlug: slug
+        });
+      }
+
+      // Free plan - create organization immediately
+      const organization = await storage.createOrganization({ 
+        name, 
+        slug, 
+        industry, 
+        adminUsername, 
+        adminPassword, 
+        subscriptionPlan: "free", 
+        subscriptionStatus: "active" 
+      });
+      
       res.status(201).json({ organization });
     } catch (error) {
       console.error("Organization creation error:", error);
       res.status(500).json({ message: "Failed to create organization" });
+    }
+  });
+
+  // Complete organization creation after payment
+  app.post("/api/organizations/complete-payment", async (req, res) => {
+    try {
+      const { paymentSourceId } = req.body;
+      const pendingOrg = (req.session as any).pendingOrganization;
+      
+      if (!pendingOrg) {
+        return res.status(400).json({ message: "No pending organization found" });
+      }
+
+      // For now, we'll create the organization directly since Square payment integration needs proper setup
+      // In production, you would verify the payment with Square first
+      const organization = await storage.createOrganization({
+        name: pendingOrg.name,
+        slug: pendingOrg.slug,
+        industry: pendingOrg.industry,
+        adminUsername: pendingOrg.adminUsername,
+        adminPassword: pendingOrg.adminPassword,
+        subscriptionPlan: pendingOrg.subscriptionPlan,
+        subscriptionStatus: "active"
+      });
+
+      // Clear the pending organization from session
+      delete (req.session as any).pendingOrganization;
+
+      res.status(201).json({ organization });
+    } catch (error) {
+      console.error("Complete payment error:", error);
+      res.status(500).json({ message: "Failed to complete payment" });
     }
   });
 

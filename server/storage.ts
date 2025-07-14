@@ -221,7 +221,15 @@ export class DatabaseStorage implements IStorage {
     return null;
   }
 
-  async createOrganization(org: { name: string; slug: string; industry: string; adminUsername: string; adminPassword: string }): Promise<Organization> {
+  async createOrganization(org: { 
+    name: string; 
+    slug: string; 
+    industry: string; 
+    adminUsername: string; 
+    adminPassword: string;
+    subscriptionPlan?: string;
+    subscriptionStatus?: string;
+  }): Promise<Organization> {
     const hashedPassword = await bcrypt.hash(org.adminPassword, 10);
     const [newOrg] = await db.insert(organizations).values({
       name: org.name,
@@ -229,6 +237,8 @@ export class DatabaseStorage implements IStorage {
       industry: org.industry,
       adminUsername: org.adminUsername,
       adminPassword: hashedPassword,
+      subscriptionPlan: org.subscriptionPlan || "free",
+      subscriptionStatus: org.subscriptionStatus || "active",
     }).returning();
     return newOrg;
   }

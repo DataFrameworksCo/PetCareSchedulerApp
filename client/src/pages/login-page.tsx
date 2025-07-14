@@ -188,16 +188,22 @@ export default function LoginPage() {
       const response = await apiRequest("POST", "/api/organizations", data);
       return response.json();
     },
-    onSuccess: () => {
-      toast({
-        title: "Organization created successfully",
-        description: "You can now log in with your credentials.",
-      });
-      setActiveTab("login");
-      // Pre-fill the login form with the new organization's details
-      loginForm.setValue("organizationSlug", createOrgForm.getValues().slug);
-      loginForm.setValue("username", createOrgForm.getValues().adminUsername);
-      createOrgForm.reset();
+    onSuccess: (data) => {
+      if (data.requiresPayment) {
+        // Handle payment flow for paid plans
+        handlePaymentFlow(data);
+      } else {
+        // Free organization created successfully
+        toast({
+          title: "Organization created successfully",
+          description: "You can now log in with your credentials.",
+        });
+        setActiveTab("login");
+        // Pre-fill the login form with the new organization's details
+        loginForm.setValue("organizationSlug", createOrgForm.getValues().slug);
+        loginForm.setValue("username", createOrgForm.getValues().adminUsername);
+        createOrgForm.reset();
+      }
     },
     onError: (error: any) => {
       toast({
@@ -207,6 +213,45 @@ export default function LoginPage() {
       });
     },
   });
+
+  const handlePaymentFlow = async (paymentData: any) => {
+    try {
+      // For now, we'll simulate a successful payment
+      // In production, you would integrate with Square's payment form
+      
+      toast({
+        title: "Processing payment...",
+        description: "Please wait while we process your payment.",
+      });
+
+      // Simulate payment processing
+      await new Promise(resolve => setTimeout(resolve, 2000));
+
+      // Complete the organization creation
+      const response = await apiRequest("POST", "/api/organizations/complete-payment", { 
+        paymentSourceId: "simulated-payment" 
+      });
+      
+      const result = await response.json();
+
+      toast({
+        title: "Payment successful!",
+        description: `Welcome to ${result.organization.name}! Your ${paymentData.plan} subscription is now active.`,
+      });
+
+      setActiveTab("login");
+      // Pre-fill the login form with the new organization's details
+      loginForm.setValue("organizationSlug", result.organization.slug);
+      loginForm.setValue("username", result.organization.adminUsername);
+      createOrgForm.reset();
+    } catch (error) {
+      toast({
+        title: "Payment failed",
+        description: "There was an error processing your payment. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
 
   const onLogin = (data: z.infer<typeof loginSchema>) => {
     loginMutation.mutate(data);

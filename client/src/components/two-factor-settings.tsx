@@ -49,6 +49,23 @@ export function TwoFactorSettings({ className }: TwoFactorSettingsProps) {
   const [backupCodes, setBackupCodes] = useState<string[]>([]);
   const [copiedCodes, setCopiedCodes] = useState<string[]>([]);
 
+  // Early return if user is not available
+  if (!user) {
+    return (
+      <Card className={className}>
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <Shield className="h-5 w-5 mr-2" />
+            Two-Factor Authentication
+          </CardTitle>
+          <CardDescription>
+            Loading user information...
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
+
   const form = useForm<z.infer<typeof twoFactorSetupSchema>>({
     resolver: zodResolver(twoFactorSetupSchema),
     defaultValues: {
