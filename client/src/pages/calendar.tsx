@@ -156,19 +156,14 @@ export default function Calendar() {
                         {dayAppointments.slice(0, 3).map((appointment) => (
                           <div
                             key={appointment.id}
-                            className={`
-                              px-2 py-1 rounded text-xs cursor-pointer truncate
-                              ${appointment.type === "grooming" 
-                                ? "bg-primary text-white" 
-                                : "bg-green-600 text-white"
-                              }
-                            `}
+                            className="px-2 py-1 rounded text-xs cursor-pointer truncate text-white"
+                            style={{ backgroundColor: appointment.color || '#3b82f6' }}
                             onClick={(e) => {
                               e.stopPropagation();
                               handleEditAppointment(appointment);
                             }}
                           >
-                            {formatTime(appointment.time)} - {appointment.client.name}
+                            {formatTime(appointment.time)} - {appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown'}
                           </div>
                         ))}
                         {dayAppointments.length > 3 && (
@@ -221,20 +216,21 @@ export default function Calendar() {
                               {formatTime(appointment.time)}
                             </span>
                             <Badge
-                              variant={appointment.type === "grooming" ? "default" : "secondary"}
-                              className={appointment.type === "grooming" 
-                                ? "bg-primary" 
-                                : "bg-green-600"
-                              }
+                              style={{ backgroundColor: appointment.color || '#3b82f6' }}
+                              className="text-white"
                             >
                               {appointment.type}
                             </Badge>
                           </div>
                           <p className="text-sm font-medium text-slate-900">
-                            {appointment.client.name}
+                            {appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown Client'}
                           </p>
                           <p className="text-xs text-slate-600">
-                            {appointment.pet.name} ({appointment.pet.breed})
+                            {appointment.isWalkIn ? (
+                              `${appointment.walkInPetName}${appointment.walkInPetBreed ? ` (${appointment.walkInPetBreed})` : ''}${appointment.walkInPetGender ? ` - ${appointment.walkInPetGender.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}` : ''}`
+                            ) : (
+                              appointment.pet ? `${appointment.pet.name} (${appointment.pet.breed})` : 'Unknown Pet'
+                            )}
                           </p>
                         </div>
                       ))}
