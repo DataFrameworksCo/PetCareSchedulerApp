@@ -132,3 +132,4 @@ The system uses a relational database with the following main entities:
 - **Added gender field to pet profiles** with options: Female, Female (Spayed), Male, Male (Neutered)
 - **Enhanced appointment color coding** with custom color picker for visual organization
 - **Updated database schema** with walk-in specific fields and gender tracking for both regular and walk-in pets
+- **Fixed appointment creation issues** by updating location defaults and database query joins to support walk-in appointments

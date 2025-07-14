@@ -55,7 +55,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
     defaultValues: {
       clientId: appointment?.clientId || undefined,
       petId: appointment?.petId || undefined,
-      locationId: appointment?.locationId || 1, // Default to first location
+      locationId: appointment?.locationId || 2, // Default to Main Location
       type: appointment?.type || "grooming",
       date: appointment?.date || selectedDate || new Date().toISOString().split('T')[0],
       time: appointment?.time || "09:00",
@@ -94,7 +94,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       form.reset({
         clientId: 0,
         petId: 0,
-        locationId: 1, // Default to first location
+        locationId: 2, // Default to Main Location
         type: "grooming",
         date: selectedDate,
         time: "09:00",

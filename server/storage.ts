@@ -209,8 +209,8 @@ export class DatabaseStorage implements IStorage {
         location: locations,
       })
       .from(appointments)
-      .innerJoin(clients, eq(appointments.clientId, clients.id))
-      .innerJoin(pets, eq(appointments.petId, pets.id))
+      .leftJoin(clients, eq(appointments.clientId, clients.id))
+      .leftJoin(pets, eq(appointments.petId, pets.id))
       .innerJoin(locations, eq(appointments.locationId, locations.id));
     
     return result.map(row => ({
@@ -230,8 +230,8 @@ export class DatabaseStorage implements IStorage {
         location: locations,
       })
       .from(appointments)
-      .innerJoin(clients, eq(appointments.clientId, clients.id))
-      .innerJoin(pets, eq(appointments.petId, pets.id))
+      .leftJoin(clients, eq(appointments.clientId, clients.id))
+      .leftJoin(pets, eq(appointments.petId, pets.id))
       .innerJoin(locations, eq(appointments.locationId, locations.id))
       .where(eq(appointments.id, id));
     
@@ -255,8 +255,8 @@ export class DatabaseStorage implements IStorage {
         location: locations,
       })
       .from(appointments)
-      .innerJoin(clients, eq(appointments.clientId, clients.id))
-      .innerJoin(pets, eq(appointments.petId, pets.id))
+      .leftJoin(clients, eq(appointments.clientId, clients.id))
+      .leftJoin(pets, eq(appointments.petId, pets.id))
       .innerJoin(locations, eq(appointments.locationId, locations.id))
       .where(eq(appointments.date, date));
     
@@ -298,7 +298,7 @@ export class DatabaseStorage implements IStorage {
     
     const result = await this.getAppointment(appointment.id);
     if (!result) {
-      throw new Error("Failed to create appointment");
+      throw new Error("Failed to retrieve created appointment");
     }
     return result;
   }
