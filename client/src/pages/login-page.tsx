@@ -454,14 +454,10 @@ export default function LoginPage() {
                       </div>
                     ) : (
                       <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 mb-4">
-                        <p className="font-semibold text-gray-700">Try with existing organizations:</p>
-                        <div className="text-xs text-gray-600 mt-1 space-y-1">
-                          <p>Visit: <span className="font-mono">test.petschedularpro.app</span></p>
-                          <p>Username: admin | Password: ComplexPassword123!</p>
-                          <hr className="my-2" />
-                          <p>Visit: <span className="font-mono">purrfectleapampered.petschedularpro.app</span></p>
-                          <p>Username: logan.donald | Password: admin123</p>
-                        </div>
+                        <p className="font-semibold text-gray-700">Organization Portal Access:</p>
+                        <p className="text-xs text-gray-600 mt-1">
+                          Visit your organization's subdomain: yourorg.petschedularpro.app
+                        </p>
                       </div>
                     )}
                     <div className="mt-4 pt-4 border-t border-gray-200">

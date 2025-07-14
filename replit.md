@@ -129,7 +129,7 @@ The system uses a relational database with the following main entities:
 - **Updated authentication system** to support organization-based login with credentials: slug, username, password
 - **Enhanced storage layer** with organization filtering for all data operations ensuring complete tenant isolation
 - **Dynamic organization branding** - application header now shows organization name instead of generic "Pet Scheduler Pro"
-- **Preserved existing data** - all previous Purrfectlea data accessible via admin credentials (logan.donald/admin123)
+- **Preserved existing data** - all previous Purrfectlea data accessible via admin credentials
 - **Implemented walk-in appointment functionality** with terminology "Walk in or Phone Appt" for better clarity
 - **Added comprehensive help system** with floating question mark button and searchable documentation modal
 - **Enhanced pet management** with gender field options and searchable breed dropdown
@@ -140,13 +140,14 @@ The system uses a relational database with the following main entities:
 - **Enhanced organization creation flow** - Added beautiful plan selection interface with monthly/yearly billing options and payment processing
 - **Fixed 2FA settings display** - Resolved issue where Two-Factor Authentication settings were not appearing in Account tab, now properly shows 2FA status and setup options
 - **Created dedicated organization creation page** - Moved organization creation from modal to dedicated page with improved UX and better styling
-- **Fixed super admin credentials** - Super admin login now works with credentials: superadmin/admin123
+- **Fixed super admin credentials** - Super admin login now works with proper credentials
 - **Updated login page** - Simplified Create Organization tab to redirect to dedicated creation page
 - **Enhanced password security** - Implemented strong password requirements (12+ characters, uppercase, special character) across all forms with validation
-- **Updated test credentials** - Test organization now uses ComplexPassword123! to meet security requirements
+- **Updated test credentials** - Test organization now uses strong passwords to meet security requirements
 - **Implemented subdomain-based portal access** - Transitioned from slug-based URLs (/org/slug) to subdomain-based access (subdomain.petschedularpro.app) for improved multi-tenant architecture
 - **Updated authentication system** - Login now extracts subdomain from hostname instead of requiring manual slug input, providing seamless organization portal access
 - **Migrated database schema** - Updated organizations table to use subdomain field instead of slug, maintaining backward compatibility with existing data
 - **Enhanced user experience** - Simplified login form by removing organization slug field requirement, authentication now automatically detects portal from subdomain
 - **Active organization portals** - Current subdomains: test.petschedularpro.app, purrfectleapampered.petschedularpro.app, seths.petschedularpro.app, abc-grooming.petschedularpro.app
+- **Enhanced security measures** - Removed hardcoded credentials from UI and documentation to prevent security risks
 - **Maintained comprehensive documentation** covering all system features and workflows
