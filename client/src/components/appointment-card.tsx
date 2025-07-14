@@ -1,4 +1,4 @@
-import { MoreVertical, Check } from "lucide-react";
+import { MoreVertical, Check, Clock } from "lucide-react";
 import { formatTime } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -8,9 +8,10 @@ interface AppointmentCardProps {
   appointment: AppointmentWithDetails;
   onEdit?: (appointment: AppointmentWithDetails) => void;
   onCheckout?: (appointment: AppointmentWithDetails) => void;
+  onCheckIn?: (appointment: AppointmentWithDetails) => void;
 }
 
-export default function AppointmentCard({ appointment, onEdit, onCheckout }: AppointmentCardProps) {
+export default function AppointmentCard({ appointment, onEdit, onCheckout, onCheckIn }: AppointmentCardProps) {
   const getTypeColor = (type: string) => {
     switch (type) {
       case "grooming":
@@ -76,6 +77,17 @@ export default function AppointmentCard({ appointment, onEdit, onCheckout }: App
             {getStatusBadge(appointment.status)}
           </div>
           <div className="flex items-center gap-2">
+            {onCheckIn && appointment.status === "scheduled" && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-orange-600 hover:text-orange-700 border-orange-200 hover:border-orange-300"
+                onClick={() => onCheckIn(appointment)}
+              >
+                <Clock size={16} className="mr-1" />
+                Check In
+              </Button>
+            )}
             {onCheckout && (appointment.status === "checked-in" || appointment.status === "in-progress") && (
               <Button
                 variant="outline"

@@ -124,6 +124,27 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
   const [breedOpen, setBreedOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
+  
+  // Check-in mutation
+  const checkInMutation = useMutation({
+    mutationFn: (appointmentId: number) => 
+      apiRequest("POST", `/api/appointments/${appointmentId}/check-in`, {}),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      toast({ title: "Success", description: "Appointment checked in successfully" });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error", 
+        description: error.message || "Failed to check in appointment",
+        variant: "destructive"
+      });
+    }
+  });
+
+  const handleCheckIn = (appointmentId: number) => {
+    checkInMutation.mutate(appointmentId);
+  };
   const { toast } = useToast();
 
   // Fetch closure dates and business hours for validation
@@ -396,6 +417,16 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
                   </div>
                 </div>
                 <div className="flex gap-2">
+                  {appointment.status === "scheduled" && (
+                    <Button 
+                      variant="outline" 
+                      onClick={() => handleCheckIn(appointment.id)}
+                      className="text-orange-700 border-orange-200 hover:bg-orange-50"
+                    >
+                      <Clock size={14} className="mr-1" />
+                      Check In
+                    </Button>
+                  )}
                   {appointment.status === "checked-in" && (
                     <Button 
                       variant="outline" 
