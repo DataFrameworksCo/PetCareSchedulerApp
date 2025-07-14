@@ -12,13 +12,226 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Bell, Clock, DollarSign, User, Building, Users, LogOut, Moon, Sun, Tag, Plus, Edit, Trash2, MapPin, Settings as SettingsIcon, Shield, QrCode, Mail, Smartphone, Key, AlertTriangle } from "lucide-react";
+import { Bell, Clock, DollarSign, User, Building, Users, LogOut, Moon, Sun, Tag, Plus, Edit, Trash2, MapPin, Settings as SettingsIcon, Shield, QrCode, Mail, Smartphone, Key, AlertTriangle, Eye, EyeOff, Check, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import BusinessHoursSettings from "@/components/business-hours-settings";
 import { QuickActionsEditor } from "@/components/quick-actions-editor";
 import { TwoFactorSettings } from "@/components/two-factor-settings";
 import { TwoFactorSetup } from "@/components/two-factor-setup";
 import type { Tag as TagType, Location } from "@shared/schema";
+
+// Password Change Form Component
+function PasswordChangeForm() {
+  const { toast } = useToast();
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const validatePassword = (password: string) => {
+    if (password.length < 12) return false;
+    if (!/[A-Z]/.test(password)) return false;
+    if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) return false;
+    return true;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      toast({
+        title: "Error",
+        description: "Please fill in all fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      toast({
+        title: "Error",
+        description: "New passwords do not match",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!validatePassword(newPassword)) {
+      toast({
+        title: "Error",
+        description: "Password must be at least 12 characters long, contain uppercase letters, and special characters",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await apiRequest("POST", "/api/users/password/change", {
+        currentPassword,
+        newPassword,
+      });
+      
+      toast({
+        title: "Success",
+        description: "Password changed successfully",
+      });
+      
+      // Reset form
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to change password",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="current-password">Current Password</Label>
+        <div className="relative">
+          <Input
+            id="current-password"
+            type={showCurrentPassword ? "text" : "password"}
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            placeholder="Enter your current password"
+            className="pr-10"
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+            onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+          >
+            {showCurrentPassword ? (
+              <EyeOff className="h-4 w-4" />
+            ) : (
+              <Eye className="h-4 w-4" />
+            )}
+          </Button>
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="new-password">New Password</Label>
+        <div className="relative">
+          <Input
+            id="new-password"
+            type={showNewPassword ? "text" : "password"}
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            placeholder="Enter your new password"
+            className="pr-10"
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+            onClick={() => setShowNewPassword(!showNewPassword)}
+          >
+            {showNewPassword ? (
+              <EyeOff className="h-4 w-4" />
+            ) : (
+              <Eye className="h-4 w-4" />
+            )}
+          </Button>
+        </div>
+        <div className="space-y-1">
+          <div className="flex items-center text-sm">
+            {newPassword.length >= 12 ? (
+              <Check className="h-4 w-4 text-green-600 mr-1" />
+            ) : (
+              <X className="h-4 w-4 text-red-600 mr-1" />
+            )}
+            <span className={newPassword.length >= 12 ? "text-green-600" : "text-red-600"}>
+              At least 12 characters
+            </span>
+          </div>
+          <div className="flex items-center text-sm">
+            {/[A-Z]/.test(newPassword) ? (
+              <Check className="h-4 w-4 text-green-600 mr-1" />
+            ) : (
+              <X className="h-4 w-4 text-red-600 mr-1" />
+            )}
+            <span className={/[A-Z]/.test(newPassword) ? "text-green-600" : "text-red-600"}>
+              Contains uppercase letter
+            </span>
+          </div>
+          <div className="flex items-center text-sm">
+            {/[!@#$%^&*(),.?":{}|<>]/.test(newPassword) ? (
+              <Check className="h-4 w-4 text-green-600 mr-1" />
+            ) : (
+              <X className="h-4 w-4 text-red-600 mr-1" />
+            )}
+            <span className={/[!@#$%^&*(),.?":{}|<>]/.test(newPassword) ? "text-green-600" : "text-red-600"}>
+              Contains special character
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="confirm-password">Confirm New Password</Label>
+        <div className="relative">
+          <Input
+            id="confirm-password"
+            type={showConfirmPassword ? "text" : "password"}
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            placeholder="Confirm your new password"
+            className="pr-10"
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+          >
+            {showConfirmPassword ? (
+              <EyeOff className="h-4 w-4" />
+            ) : (
+              <Eye className="h-4 w-4" />
+            )}
+          </Button>
+        </div>
+        {confirmPassword && (
+          <div className="flex items-center text-sm">
+            {newPassword === confirmPassword ? (
+              <Check className="h-4 w-4 text-green-600 mr-1" />
+            ) : (
+              <X className="h-4 w-4 text-red-600 mr-1" />
+            )}
+            <span className={newPassword === confirmPassword ? "text-green-600" : "text-red-600"}>
+              Passwords match
+            </span>
+          </div>
+        )}
+      </div>
+
+      <Button 
+        type="submit" 
+        disabled={isSubmitting || !validatePassword(newPassword) || newPassword !== confirmPassword}
+        className="w-full"
+      >
+        {isSubmitting ? "Changing Password..." : "Change Password"}
+      </Button>
+    </form>
+  );
+}
 
 export default function Settings() {
   const { user, permissions, logout } = useAuth();
@@ -713,6 +926,21 @@ export default function Settings() {
                 <Label>Full Name</Label>
                 <Input value={`${user?.firstName || ""} ${user?.lastName || ""}`.trim() || "Not set"} disabled />
               </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Key className="h-5 w-5 mr-2" />
+                Change Password
+              </CardTitle>
+              <CardDescription>
+                Update your account password
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <PasswordChangeForm />
             </CardContent>
           </Card>
 

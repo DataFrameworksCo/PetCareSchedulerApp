@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Users, UserPlus, Shield, Trash2, Edit, Key } from "lucide-react";
+import { Users, UserPlus, Shield, Trash2, Edit, Key, RefreshCw, Eye, EyeOff, Copy } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 
 interface User {
@@ -45,9 +45,19 @@ export default function UserManagement() {
   const [showCreateRoleDialog, setShowCreateRoleDialog] = useState(false);
   const [showEditUserDialog, setShowEditUserDialog] = useState(false);
   const [showEditRoleDialog, setShowEditRoleDialog] = useState(false);
+  const [showPasswordDialog, setShowPasswordDialog] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [editingRole, setEditingRole] = useState<Role | null>(null);
   const [selectedRoleForUser, setSelectedRoleForUser] = useState<string>("none");
+  const [passwordUser, setPasswordUser] = useState<User | null>(null);
+  const [passwordMode, setPasswordMode] = useState<'set' | 'generate'>('set');
+  const [showGeneratedPassword, setShowGeneratedPassword] = useState(false);
+  const [generatedPassword, setGeneratedPassword] = useState("");
+  const [passwordData, setPasswordData] = useState({
+    newPassword: "",
+    confirmPassword: "",
+    requirePasswordChange: true
+  });
   const [newUserData, setNewUserData] = useState({
     username: "",
     email: "",
@@ -97,6 +107,58 @@ export default function UserManagement() {
       toast({
         title: "Error",
         description: "Failed to create user",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const resetPasswordMutation = useMutation({
+    mutationFn: async ({ userId, password, requirePasswordChange }: { userId: number; password: string; requirePasswordChange: boolean }) => {
+      const response = await apiRequest("POST", `/api/users/${userId}/reset-password`, {
+        newPassword: password,
+        requirePasswordChange
+      });
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      setShowPasswordDialog(false);
+      setPasswordUser(null);
+      setPasswordData({ newPassword: "", confirmPassword: "", requirePasswordChange: true });
+      toast({
+        title: "Success",
+        description: "Password reset successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to reset password",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const generatePasswordMutation = useMutation({
+    mutationFn: async ({ userId, requirePasswordChange }: { userId: number; requirePasswordChange: boolean }) => {
+      const response = await apiRequest("POST", `/api/users/${userId}/generate-password`, {
+        requirePasswordChange
+      });
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      setGeneratedPassword(data.tempPassword);
+      setShowGeneratedPassword(true);
+      toast({
+        title: "Success",
+        description: "Temporary password generated",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to generate password",
         variant: "destructive",
       });
     },
@@ -278,6 +340,60 @@ export default function UserManagement() {
     removeRoleFromUserMutation.mutate({ userId, roleId });
   };
 
+  const handlePasswordManagement = (user: User) => {
+    setPasswordUser(user);
+    setPasswordMode('set');
+    setShowPasswordDialog(true);
+    setShowGeneratedPassword(false);
+    setGeneratedPassword("");
+    setPasswordData({ newPassword: "", confirmPassword: "", requirePasswordChange: true });
+  };
+
+  const handleSetPassword = () => {
+    if (!passwordUser) return;
+    
+    if (passwordData.newPassword !== passwordData.confirmPassword) {
+      toast({
+        title: "Error",
+        description: "Passwords do not match",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (passwordData.newPassword.length < 8) {
+      toast({
+        title: "Error",
+        description: "Password must be at least 8 characters long",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    resetPasswordMutation.mutate({
+      userId: passwordUser.id,
+      password: passwordData.newPassword,
+      requirePasswordChange: passwordData.requirePasswordChange
+    });
+  };
+
+  const handleGeneratePassword = () => {
+    if (!passwordUser) return;
+    
+    generatePasswordMutation.mutate({
+      userId: passwordUser.id,
+      requirePasswordChange: passwordData.requirePasswordChange
+    });
+  };
+
+  const copyPasswordToClipboard = () => {
+    navigator.clipboard.writeText(generatedPassword);
+    toast({
+      title: "Success",
+      description: "Password copied to clipboard",
+    });
+  };
+
   if (!permissions?.users?.view) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -426,7 +542,7 @@ export default function UserManagement() {
                         <TableHead>Role</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead>Created</TableHead>
-                        <TableHead>Enable/Disable User</TableHead>
+                        <TableHead>Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -474,6 +590,16 @@ export default function UserManagement() {
                                   onClick={() => handleEditUser(user)}
                                 >
                                   <Edit className="h-4 w-4" />
+                                </Button>
+                              )}
+                              {permissions?.users?.edit && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handlePasswordManagement(user)}
+                                  title="Manage Password"
+                                >
+                                  <Key className="h-4 w-4" />
                                 </Button>
                               )}
                               {permissions?.users?.delete && (
@@ -598,6 +724,109 @@ export default function UserManagement() {
                 >
                   {updateUserMutation.isPending ? "Updating..." : "Update User"}
                 </Button>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+
+        {/* Password Management Dialog */}
+        <Dialog open={showPasswordDialog} onOpenChange={setShowPasswordDialog}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Password Management</DialogTitle>
+              <DialogDescription>
+                Manage password for {passwordUser?.username}
+              </DialogDescription>
+            </DialogHeader>
+            {passwordUser && (
+              <div className="space-y-4">
+                <Tabs value={passwordMode} onValueChange={(value) => setPasswordMode(value as 'set' | 'generate')}>
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="set">Set Password</TabsTrigger>
+                    <TabsTrigger value="generate">Generate Password</TabsTrigger>
+                  </TabsList>
+                  
+                  <TabsContent value="set" className="space-y-4 mt-4">
+                    <div>
+                      <Label htmlFor="newPassword">New Password</Label>
+                      <Input
+                        id="newPassword"
+                        type="password"
+                        value={passwordData.newPassword}
+                        onChange={(e) => setPasswordData(prev => ({ ...prev, newPassword: e.target.value }))}
+                        placeholder="Enter new password"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="confirmPassword">Confirm Password</Label>
+                      <Input
+                        id="confirmPassword"
+                        type="password"
+                        value={passwordData.confirmPassword}
+                        onChange={(e) => setPasswordData(prev => ({ ...prev, confirmPassword: e.target.value }))}
+                        placeholder="Confirm new password"
+                      />
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Switch
+                        id="requirePasswordChange"
+                        checked={passwordData.requirePasswordChange}
+                        onCheckedChange={(checked) => setPasswordData(prev => ({ ...prev, requirePasswordChange: checked }))}
+                      />
+                      <Label htmlFor="requirePasswordChange">Require password change on next login</Label>
+                    </div>
+                    <Button 
+                      onClick={handleSetPassword} 
+                      disabled={!passwordData.newPassword || !passwordData.confirmPassword || resetPasswordMutation.isPending}
+                      className="w-full"
+                    >
+                      {resetPasswordMutation.isPending ? "Setting..." : "Set Password"}
+                    </Button>
+                  </TabsContent>
+                  
+                  <TabsContent value="generate" className="space-y-4 mt-4">
+                    <div className="flex items-center space-x-2">
+                      <Switch
+                        id="requirePasswordChangeGenerate"
+                        checked={passwordData.requirePasswordChange}
+                        onCheckedChange={(checked) => setPasswordData(prev => ({ ...prev, requirePasswordChange: checked }))}
+                      />
+                      <Label htmlFor="requirePasswordChangeGenerate">Require password change on next login</Label>
+                    </div>
+                    
+                    {showGeneratedPassword && generatedPassword && (
+                      <div className="space-y-2">
+                        <Label>Generated Password</Label>
+                        <div className="flex items-center space-x-2">
+                          <Input
+                            value={generatedPassword}
+                            readOnly
+                            className="font-mono"
+                          />
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={copyPasswordToClipboard}
+                            title="Copy to clipboard"
+                          >
+                            <Copy className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        <p className="text-sm text-yellow-600">
+                          ⚠️ Save this password - it won't be shown again!
+                        </p>
+                      </div>
+                    )}
+                    
+                    <Button 
+                      onClick={handleGeneratePassword} 
+                      disabled={generatePasswordMutation.isPending}
+                      className="w-full"
+                    >
+                      {generatePasswordMutation.isPending ? "Generating..." : "Generate New Password"}
+                    </Button>
+                  </TabsContent>
+                </Tabs>
               </div>
             )}
           </DialogContent>

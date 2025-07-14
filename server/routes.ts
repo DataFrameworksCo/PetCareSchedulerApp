@@ -750,6 +750,133 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin password management routes
+  app.post("/api/users/:id/reset-password", requireAuth, checkPermission("users", "edit"), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
+      const { newPassword, requirePasswordChange } = req.body;
+      
+      if (!newPassword || newPassword.length < 8) {
+        return res.status(400).json({ message: "Password must be at least 8 characters long" });
+      }
+      
+      // Check if user exists in this organization
+      const existingUser = await storage.getUserById(id);
+      if (!existingUser || existingUser.organizationId !== organizationId) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Hash the new password
+      const hashedPassword = await bcrypt.hash(newPassword, 10);
+      
+      // Update user password and set requirePasswordChange flag
+      const user = await storage.updateUser(id, { 
+        password: hashedPassword,
+        requirePasswordChange: requirePasswordChange || false
+      });
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      const { password: _, ...userWithoutPassword } = user;
+      res.json({ 
+        message: "Password reset successfully",
+        user: userWithoutPassword 
+      });
+    } catch (error) {
+      console.error("Reset password error:", error);
+      res.status(500).json({ message: "Failed to reset password" });
+    }
+  });
+
+  app.post("/api/users/:id/generate-password", requireAuth, checkPermission("users", "edit"), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
+      const { requirePasswordChange = true } = req.body;
+      
+      // Check if user exists in this organization
+      const existingUser = await storage.getUserById(id);
+      if (!existingUser || existingUser.organizationId !== organizationId) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Generate a secure temporary password
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
+      const tempPassword = Array.from({ length: 12 }, () => chars.charAt(Math.floor(Math.random() * chars.length))).join('');
+      
+      // Hash the temporary password
+      const hashedPassword = await bcrypt.hash(tempPassword, 10);
+      
+      // Update user password and require password change
+      const user = await storage.updateUser(id, { 
+        password: hashedPassword,
+        requirePasswordChange: requirePasswordChange
+      });
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      const { password: _, ...userWithoutPassword } = user;
+      res.json({ 
+        message: "Temporary password generated",
+        tempPassword: tempPassword,
+        user: userWithoutPassword 
+      });
+    } catch (error) {
+      console.error("Generate password error:", error);
+      res.status(500).json({ message: "Failed to generate password" });
+    }
+  });
+
+  // User password change route
+  app.post("/api/auth/change-password", requireAuth, async (req, res) => {
+    try {
+      const userId = (req.session as any).userId;
+      const { currentPassword, newPassword } = req.body;
+      
+      if (!currentPassword || !newPassword) {
+        return res.status(400).json({ message: "Current password and new password are required" });
+      }
+      
+      if (newPassword.length < 8) {
+        return res.status(400).json({ message: "New password must be at least 8 characters long" });
+      }
+      
+      const user = await storage.getUserById(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Verify current password
+      const isCurrentPasswordValid = await bcrypt.compare(currentPassword, user.password);
+      if (!isCurrentPasswordValid) {
+        return res.status(400).json({ message: "Current password is incorrect" });
+      }
+      
+      // Hash the new password
+      const hashedPassword = await bcrypt.hash(newPassword, 10);
+      
+      // Update user password and clear requirePasswordChange flag
+      const updatedUser = await storage.updateUser(userId, { 
+        password: hashedPassword,
+        requirePasswordChange: false
+      });
+      
+      if (!updatedUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      res.json({ message: "Password changed successfully" });
+    } catch (error) {
+      console.error("Change password error:", error);
+      res.status(500).json({ message: "Failed to change password" });
+    }
+  });
+
   // Role management routes
   app.get("/api/roles", requireAuth, checkPermission("users", "view"), async (req, res) => {
     try {

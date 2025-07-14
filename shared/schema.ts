@@ -105,6 +105,7 @@ export const users = pgTable("users", {
   phoneNumber: varchar("phone_number", { length: 20 }), // Phone number for SMS 2FA
   twoFactorVerificationCode: varchar("two_factor_verification_code", { length: 10 }), // Temporary verification code
   twoFactorCodeExpires: timestamp("two_factor_code_expires"), // When the verification code expires
+  requirePasswordChange: boolean("require_password_change").default(false), // User must change password on next login
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
