@@ -671,9 +671,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const id = parseInt(req.params.id);
       const organizationId = (req.session as any).organizationId;
+      console.log(`Attempting to delete user ${id} from organization ${organizationId}`);
       const success = await storage.deleteUser(id, organizationId);
+      console.log(`Delete result: ${success}`);
       if (!success) {
-        return res.status(404).json({ message: "User not found" });
+        return res.status(404).json({ message: "User not found or access denied" });
       }
       res.json({ message: "User deleted successfully" });
     } catch (error) {
