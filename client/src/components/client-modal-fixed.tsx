@@ -225,16 +225,18 @@ export default function ClientModalFixed({ open, onOpenChange, client }: ClientM
               </button>
               <button
                 type="button"
-                disabled={createMutation.isPending || updateMutation.isPending}
+                disabled={false}
                 onClick={(e) => {
                   console.log("BUTTON CLICKED - RAW BUTTON");
                   console.log("Event:", e);
+                  console.log("Button disabled state:", e.currentTarget.disabled);
+                  console.log("Mutation pending:", createMutation.isPending, updateMutation.isPending);
                   e.preventDefault();
                   e.stopPropagation();
                   handleButtonClick();
                 }}
-                className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2"
-                style={{ zIndex: 9999 }}
+                className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2"
+                style={{ zIndex: 9999, pointerEvents: 'auto' }}
               >
                 {createMutation.isPending || updateMutation.isPending ? "Saving..." : (client ? "Update Client" : "Add Client")}
               </button>
