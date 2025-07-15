@@ -22,6 +22,132 @@ import LocationWizard from "@/components/location-wizard";
 import BusinessSetupWizard from "@/components/business-setup-wizard";
 import type { Tag as TagType, Location } from "@shared/schema";
 
+// Business Information Card Component
+function BusinessInfoCard() {
+  const { data: authData } = useAuth();
+  const { toast } = useToast();
+  const [businessInfo, setBusinessInfo] = useState({
+    name: "",
+    phone: "",
+    address: "",
+    email: "",
+    website: ""
+  });
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Load current organization data
+  useEffect(() => {
+    if (authData?.organization) {
+      setBusinessInfo({
+        name: authData.organization.name || "",
+        phone: authData.organization.phone || "",
+        address: authData.organization.address || "",
+        email: authData.organization.email || "",
+        website: authData.organization.website || ""
+      });
+    }
+  }, [authData]);
+
+  const handleInputChange = (field: keyof typeof businessInfo, value: string) => {
+    setBusinessInfo(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      await apiRequest("PUT", "/api/organization/business-info", businessInfo);
+      toast({
+        title: "Success",
+        description: "Business information updated successfully",
+      });
+      // Refresh auth data to show updated info
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update business information",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center">
+          <Building className="h-5 w-5 mr-2" />
+          Business Information
+        </CardTitle>
+        <CardDescription>
+          Configure your business details
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="business-name">Business Name</Label>
+            <Input 
+              id="business-name" 
+              value={businessInfo.name}
+              onChange={(e) => handleInputChange("name", e.target.value)}
+              placeholder="Enter business name"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="business-phone">Phone Number</Label>
+            <Input 
+              id="business-phone" 
+              value={businessInfo.phone}
+              onChange={(e) => handleInputChange("phone", e.target.value)}
+              placeholder="(555) 123-4567"
+            />
+          </div>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="business-address">Address</Label>
+          <Input 
+            id="business-address" 
+            value={businessInfo.address}
+            onChange={(e) => handleInputChange("address", e.target.value)}
+            placeholder="123 Pet Street, Grooming City, PC 12345"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="business-email">Email</Label>
+          <Input 
+            id="business-email" 
+            type="email" 
+            value={businessInfo.email}
+            onChange={(e) => handleInputChange("email", e.target.value)}
+            placeholder="info@yourbusiness.com"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="business-website">Website</Label>
+          <Input 
+            id="business-website" 
+            value={businessInfo.website}
+            onChange={(e) => handleInputChange("website", e.target.value)}
+            placeholder="https://yourbusiness.com"
+          />
+        </div>
+        <div className="pt-4">
+          <Button 
+            onClick={handleSave}
+            disabled={isSaving}
+            className="w-full md:w-auto"
+          >
+            {isSaving ? "Saving..." : "Save Changes"}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 // Password Change Form Component
 function PasswordChangeForm() {
   const { toast } = useToast();
@@ -722,37 +848,7 @@ export default function Settings() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Building className="h-5 w-5 mr-2" />
-                Business Information
-              </CardTitle>
-              <CardDescription>
-                Configure your business details
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="business-name">Business Name</Label>
-                  <Input id="business-name" defaultValue="PetCare Pro" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="business-phone">Phone Number</Label>
-                  <Input id="business-phone" defaultValue="(555) 123-4567" />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="business-address">Address</Label>
-                <Input id="business-address" defaultValue="123 Pet Street, Grooming City, PC 12345" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="business-email">Email</Label>
-                <Input id="business-email" type="email" defaultValue="info@petcarepro.com" />
-              </div>
-            </CardContent>
-          </Card>
+          <BusinessInfoCard />
 
           <Card>
             <CardHeader>

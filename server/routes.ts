@@ -1851,6 +1851,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update organization business information
+  app.put("/api/organization/business-info", requireAuth, checkPermission("settings", "edit"), async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const { name, phone, address, email, website } = req.body;
+      
+      const updatedOrganization = await storage.updateOrganizationBusinessInfo(organizationId, {
+        name,
+        phone,
+        address,
+        email,
+        website
+      });
+      
+      if (!updatedOrganization) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      
+      res.json(updatedOrganization);
+    } catch (error) {
+      console.error("Error updating organization business info:", error);
+      res.status(500).json({ message: "Failed to update business information" });
+    }
+  });
+
   // Multi-service appointment creation
   app.post("/api/appointments/multi-service", requireAuth, checkPermission("appointments", "create"), async (req, res) => {
     try {

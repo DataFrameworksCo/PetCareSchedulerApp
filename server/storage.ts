@@ -2188,6 +2188,27 @@ export class DatabaseStorage implements IStorage {
     return { ...settings, organizationId };
   }
 
+  async updateOrganizationBusinessInfo(organizationId: number, businessInfo: {
+    name?: string;
+    phone?: string;
+    address?: string;
+    email?: string;
+    website?: string;
+  }): Promise<Organization | undefined> {
+    const updateData: any = {
+      updatedAt: new Date(),
+      ...businessInfo
+    };
+
+    const [updatedOrganization] = await db
+      .update(organizations)
+      .set(updateData)
+      .where(eq(organizations.id, organizationId))
+      .returning();
+
+    return updatedOrganization;
+  }
+
   // Custom Breeds
   async getCustomBreeds(organizationId: number): Promise<CustomBreed[]> {
     try {
