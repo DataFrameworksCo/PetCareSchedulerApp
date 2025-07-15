@@ -16,6 +16,9 @@ import { AppointmentWithDetails } from "@shared/schema";
 
 const checkoutSchema = z.object({
   serviceNotes: z.string().optional(),
+  serviceFee: z.string().min(1, "Service fee is required"),
+  taxAmount: z.string().default("0.00"),
+  tipAmount: z.string().default("0.00"),
   totalAmount: z.string().min(1, "Total amount is required"),
   paymentMethod: z.enum(["cash", "card", "check", "other"]),
   paymentStatus: z.enum(["paid", "pending", "refunded"]),
@@ -37,6 +40,9 @@ export default function CheckoutModal({ open, onOpenChange, appointment }: Check
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
       serviceNotes: "",
+      serviceFee: "",
+      taxAmount: "0.00",
+      tipAmount: "0.00",
       totalAmount: "",
       paymentMethod: "cash",
       paymentStatus: "paid",
@@ -47,6 +53,11 @@ export default function CheckoutModal({ open, onOpenChange, appointment }: Check
   useEffect(() => {
     if (appointment) {
       form.setValue("totalAmount", appointment.price || "");
+      form.setValue("serviceFee", appointment.price || "");
+      // Carry over appointment notes to service notes
+      if (appointment.notes) {
+        form.setValue("serviceNotes", appointment.notes);
+      }
     }
   }, [appointment, form]);
 
@@ -128,28 +139,128 @@ export default function CheckoutModal({ open, onOpenChange, appointment }: Check
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="totalAmount"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <DollarSign className="h-4 w-4" />
-                      Total Amount
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        placeholder="0.00"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {/* Payment Breakdown */}
+              <div className="bg-slate-50 p-4 rounded-lg space-y-4">
+                <h4 className="font-medium text-slate-900 mb-2">Payment Breakdown</h4>
+                
+                <FormField
+                  control={form.control}
+                  name="serviceFee"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-2">
+                        <DollarSign className="h-4 w-4" />
+                        Service Fee
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          placeholder="0.00"
+                          {...field}
+                          onChange={(e) => {
+                            field.onChange(e);
+                            // Auto-calculate total when service fee changes
+                            const serviceFee = parseFloat(e.target.value) || 0;
+                            const taxAmount = parseFloat(form.getValues("taxAmount")) || 0;
+                            const tipAmount = parseFloat(form.getValues("tipAmount")) || 0;
+                            form.setValue("totalAmount", (serviceFee + taxAmount + tipAmount).toFixed(2));
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="taxAmount"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-2">
+                        <DollarSign className="h-4 w-4" />
+                        Tax Amount
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          placeholder="0.00"
+                          {...field}
+                          onChange={(e) => {
+                            field.onChange(e);
+                            // Auto-calculate total when tax changes
+                            const serviceFee = parseFloat(form.getValues("serviceFee")) || 0;
+                            const taxAmount = parseFloat(e.target.value) || 0;
+                            const tipAmount = parseFloat(form.getValues("tipAmount")) || 0;
+                            form.setValue("totalAmount", (serviceFee + taxAmount + tipAmount).toFixed(2));
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="tipAmount"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-2">
+                        <DollarSign className="h-4 w-4" />
+                        Tip Amount
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          placeholder="0.00"
+                          {...field}
+                          onChange={(e) => {
+                            field.onChange(e);
+                            // Auto-calculate total when tip changes
+                            const serviceFee = parseFloat(form.getValues("serviceFee")) || 0;
+                            const taxAmount = parseFloat(form.getValues("taxAmount")) || 0;
+                            const tipAmount = parseFloat(e.target.value) || 0;
+                            form.setValue("totalAmount", (serviceFee + taxAmount + tipAmount).toFixed(2));
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="totalAmount"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-2">
+                        <DollarSign className="h-4 w-4" />
+                        Total Amount
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          placeholder="0.00"
+                          {...field}
+                          className="font-semibold bg-white"
+                          readOnly
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
               <FormField
                 control={form.control}

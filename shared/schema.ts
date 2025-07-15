@@ -61,7 +61,7 @@ export const appointments = pgTable("appointments", {
   date: text("date").notNull(), // ISO date string
   time: text("time").notNull(),
   duration: text("duration").notNull(),
-  status: text("status").notNull().default("scheduled"), // 'scheduled', 'checked-in', 'in-progress', 'completed', 'cancelled'
+  status: text("status").notNull().default("scheduled"), // 'scheduled', 'checked-in', 'in-progress', 'completed', 'cancelled', 'no-show', 'late'
   notes: text("notes"),
   price: text("price"),
   paymentMethod: text("payment_method"), // 'cash', 'card', 'check', 'other'
@@ -70,6 +70,16 @@ export const appointments = pgTable("appointments", {
   checkedOutAt: timestamp("checked_out_at"),
   serviceNotes: text("service_notes"), // Notes about the actual service performed
   totalAmount: text("total_amount"), // Final amount charged
+  
+  // Enhanced payment breakdown
+  serviceFee: text("service_fee").default("0.00"), // Base service fee
+  taxAmount: text("tax_amount").default("0.00"), // Tax amount
+  tipAmount: text("tip_amount").default("0.00"), // Tip amount
+  
+  // Late appointment tracking
+  isLate: boolean("is_late").default(false),
+  lateAcknowledgedAt: timestamp("late_acknowledged_at"),
+  lateAcknowledgedBy: integer("late_acknowledged_by").references(() => users.id),
   
   // Walk-in appointment fields
   isWalkIn: boolean("is_walk_in").default(false),

@@ -1572,9 +1572,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const id = parseInt(req.params.id);
       const organizationId = (req.session as any).organizationId;
-      const { serviceNotes, totalAmount, paymentMethod, paymentStatus } = req.body;
+      const { serviceNotes, serviceFee, taxAmount, tipAmount, totalAmount, paymentMethod, paymentStatus } = req.body;
       const appointment = await storage.checkOutAppointment(id, {
         serviceNotes,
+        serviceFee,
+        taxAmount,
+        tipAmount,
         totalAmount,
         paymentMethod,
         paymentStatus
@@ -1586,6 +1589,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Check-out error:", error);
       res.status(500).json({ message: "Failed to check out appointment" });
+    }
+  });
+
+  app.post("/api/appointments/:id/acknowledge-late", requireAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
+      const userId = (req.session as any).userId;
+      const { type } = req.body; // 'late' or 'no-show'
+      
+      const appointment = await storage.acknowledgeLateAppointment(id, type, userId, organizationId);
+      if (!appointment) {
+        return res.status(404).json({ message: "Appointment not found" });
+      }
+      res.json(appointment);
+    } catch (error) {
+      console.error("Acknowledge late error:", error);
+      res.status(500).json({ message: "Failed to acknowledge late appointment" });
     }
   });
 

@@ -811,6 +811,9 @@ export class DatabaseStorage implements IStorage {
 
   async checkOutAppointment(id: number, data: {
     serviceNotes?: string;
+    serviceFee?: string;
+    taxAmount?: string;
+    tipAmount?: string;
     totalAmount?: string;
     paymentMethod?: string;
     paymentStatus?: string;
@@ -821,6 +824,31 @@ export class DatabaseStorage implements IStorage {
       updatedAt: new Date(),
       ...data
     };
+
+    const [appointment] = await db
+      .update(appointments)
+      .set(updateData)
+      .where(eq(appointments.id, id))
+      .returning();
+    
+    if (!appointment) return undefined;
+    
+    return await this.getAppointment(id, organizationId || appointment.organizationId);
+  }
+
+  async acknowledgeLateAppointment(id: number, type: 'late' | 'no-show', userId: number, organizationId?: number): Promise<AppointmentWithDetails | undefined> {
+    const updateData: any = {
+      updatedAt: new Date(),
+      lateAcknowledgedAt: new Date(),
+      lateAcknowledgedBy: userId,
+    };
+
+    if (type === 'late') {
+      updateData.isLate = true;
+      updateData.status = 'late';
+    } else {
+      updateData.status = 'no-show';
+    }
 
     const [appointment] = await db
       .update(appointments)
