@@ -91,6 +91,8 @@ export default function ClientModal({ open, onOpenChange, client }: ClientModalP
 
   const onSubmit = (data: FormData) => {
     console.log("Client form submitted:", data);
+    console.log("Form state:", form.formState);
+    console.log("Form errors:", form.formState.errors);
     if (client) {
       updateMutation.mutate(data);
     } else {
@@ -108,7 +110,11 @@ export default function ClientModal({ open, onOpenChange, client }: ClientModalP
         </DialogHeader>
         
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={(e) => {
+            console.log("Form submit event triggered");
+            e.preventDefault();
+            form.handleSubmit(onSubmit)(e);
+          }} className="space-y-4">
             <FormField
               control={form.control}
               name="name"
@@ -198,6 +204,11 @@ export default function ClientModal({ open, onOpenChange, client }: ClientModalP
               <Button
                 type="submit"
                 disabled={createMutation.isPending || updateMutation.isPending}
+                onClick={(e) => {
+                  console.log("Add Client button clicked");
+                  console.log("Button type:", e.currentTarget.type);
+                  console.log("Form valid:", form.formState.isValid);
+                }}
               >
                 {client ? "Update Client" : "Add Client"}
               </Button>
