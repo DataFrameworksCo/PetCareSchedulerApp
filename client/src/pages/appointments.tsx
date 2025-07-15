@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import AppointmentModal from "@/components/appointment-modal";
-import MultiServiceAppointmentModal from "@/components/multi-service-appointment-modal";
+import MultiServiceAppointmentModal from "@/components/multi-service-appointment-modal-simple";
 import CheckoutModal from "@/components/checkout-modal";
 import LateAppointmentModal from "@/components/late-appointment-modal";
 import DailyAppointmentsView from "@/components/daily-appointments-view";
@@ -530,6 +530,8 @@ export default function Appointments() {
       <MultiServiceAppointmentModal
         open={multiServiceModalOpen}
         onOpenChange={setMultiServiceModalOpen}
+        selectedDate={selectedDate}
+        initialTime="10:00"
         onComplete={() => {
           setMultiServiceModalOpen(false);
           queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
