@@ -178,7 +178,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
   const createMutation = useMutation({
     mutationFn: async (data: FormData) => {
       const response = await apiRequest("POST", "/api/pets", data);
-      return response;
+      return response.json();
     },
     onSuccess: async (newPet) => {
       // Add tags to the new pet
@@ -193,8 +193,8 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
       onOpenChange(false);
       form.reset();
     },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to add pet", variant: "destructive" });
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to add pet", variant: "destructive" });
     },
   });
 
@@ -219,7 +219,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
         await apiRequest("POST", `/api/pets/${pet?.id}/tags`, { tagId });
       }
       
-      return response;
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/pets"] });
@@ -228,8 +228,8 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
       toast({ title: "Success", description: "Pet updated successfully" });
       onOpenChange(false);
     },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to update pet", variant: "destructive" });
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to update pet", variant: "destructive" });
     },
   });
 

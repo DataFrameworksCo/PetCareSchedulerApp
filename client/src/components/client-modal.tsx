@@ -55,27 +55,33 @@ export default function ClientModal({ open, onOpenChange, client }: ClientModalP
   }, [client, form]);
 
   const createMutation = useMutation({
-    mutationFn: (data: FormData) => apiRequest("POST", "/api/clients", data),
+    mutationFn: async (data: FormData) => {
+      const response = await apiRequest("POST", "/api/clients", data);
+      return response.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       toast({ title: "Success", description: "Client created successfully" });
       onOpenChange(false);
       form.reset();
     },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to create client", variant: "destructive" });
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to create client", variant: "destructive" });
     },
   });
 
   const updateMutation = useMutation({
-    mutationFn: (data: FormData) => apiRequest("PUT", `/api/clients/${client?.id}`, data),
+    mutationFn: async (data: FormData) => {
+      const response = await apiRequest("PUT", `/api/clients/${client?.id}`, data);
+      return response.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       toast({ title: "Success", description: "Client updated successfully" });
       onOpenChange(false);
     },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to update client", variant: "destructive" });
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to update client", variant: "destructive" });
     },
   });
 
