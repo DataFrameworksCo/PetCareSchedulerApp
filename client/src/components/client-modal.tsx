@@ -56,8 +56,11 @@ export default function ClientModal({ open, onOpenChange, client }: ClientModalP
 
   const createMutation = useMutation({
     mutationFn: async (data: FormData) => {
+      console.log("Creating client with data:", data);
       const response = await apiRequest("POST", "/api/clients", data);
-      return response.json();
+      const result = await response.json();
+      console.log("Client creation response:", result);
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
@@ -66,6 +69,7 @@ export default function ClientModal({ open, onOpenChange, client }: ClientModalP
       form.reset();
     },
     onError: (error: any) => {
+      console.error("Client creation error:", error);
       toast({ title: "Error", description: error.message || "Failed to create client", variant: "destructive" });
     },
   });
@@ -86,6 +90,7 @@ export default function ClientModal({ open, onOpenChange, client }: ClientModalP
   });
 
   const onSubmit = (data: FormData) => {
+    console.log("Client form submitted:", data);
     if (client) {
       updateMutation.mutate(data);
     } else {
