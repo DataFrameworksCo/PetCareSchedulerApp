@@ -24,22 +24,20 @@ const multiServiceAppointmentSchema = z.object({
   clientId: z.number().optional(),
   petId: z.number().optional(),
   locationId: z.number().min(1, "Location is required"),
-  services: z.array(z.object({
-    type: z.string().min(1, "Service type is required"),
-    date: z.string().min(1, "Date is required"),
-    time: z.string().min(1, "Time is required"),
-    duration: z.string().min(1, "Duration is required"),
-    endDate: z.string().optional(), // For boarding services
-    boardingDays: z.number().optional(),
-    price: z.string().optional(),
-    notes: z.string().optional(),
-    // For boarding services with grooming on specific days
-    groomingDays: z.array(z.object({
-      date: z.string(),
-      time: z.string(),
-      services: z.array(z.string()), // Array of grooming service types
-    })).optional(),
-  })).min(1, "At least one service is required"),
+  // Simple service selection
+  hasGrooming: z.boolean().default(false),
+  hasBoarding: z.boolean().default(false),
+  // Grooming details
+  groomingDate: z.string().optional(),
+  groomingTime: z.string().optional(),
+  groomingPrice: z.string().optional(),
+  groomingNotes: z.string().optional(),
+  // Boarding details
+  boardingStartDate: z.string().optional(),
+  boardingEndDate: z.string().optional(),
+  boardingPrice: z.string().optional(),
+  boardingNotes: z.string().optional(),
+  // General
   notes: z.string().optional(),
   isWalkIn: z.boolean().default(false),
   walkInClientName: z.string().optional(),
@@ -47,6 +45,38 @@ const multiServiceAppointmentSchema = z.object({
   walkInPetBreed: z.string().optional(),
   walkInPetGender: z.string().optional(),
   walkInContactNumber: z.string().optional(),
+}).refine((data) => {
+  return data.hasGrooming || data.hasBoarding;
+}, {
+  message: "Please select at least one service",
+  path: ["hasGrooming"],
+}).refine((data) => {
+  if (data.hasGrooming && !data.groomingDate) {
+    return false;
+  }
+  return true;
+}, {
+  message: "Grooming date is required",
+  path: ["groomingDate"],
+}).refine((data) => {
+  if (data.hasBoarding && (!data.boardingStartDate || !data.boardingEndDate)) {
+    return false;
+  }
+  return true;
+}, {
+  message: "Boarding start and end dates are required",
+  path: ["boardingStartDate"],
+}).refine((data) => {
+  if (data.hasBoarding && data.hasGrooming && data.boardingStartDate && data.boardingEndDate && data.groomingDate) {
+    const groomingDate = new Date(data.groomingDate);
+    const startDate = new Date(data.boardingStartDate);
+    const endDate = new Date(data.boardingEndDate);
+    return groomingDate >= startDate && groomingDate <= endDate;
+  }
+  return true;
+}, {
+  message: "Grooming date must be within the boarding period",
+  path: ["groomingDate"],
 });
 
 type MultiServiceAppointmentFormData = z.infer<typeof multiServiceAppointmentSchema>;
@@ -87,14 +117,16 @@ export default function MultiServiceAppointmentModal({
   const form = useForm<MultiServiceAppointmentFormData>({
     resolver: zodResolver(multiServiceAppointmentSchema),
     defaultValues: {
-      services: [{
-        type: "grooming",
-        date: selectedDate || format(new Date(), "yyyy-MM-dd"),
-        time: initialTime || "10:00",
-        duration: "60",
-        price: "",
-        notes: "",
-      }],
+      hasGrooming: false,
+      hasBoarding: false,
+      groomingDate: selectedDate || format(new Date(), "yyyy-MM-dd"),
+      groomingTime: initialTime || "10:00",
+      groomingPrice: "",
+      groomingNotes: "",
+      boardingStartDate: selectedDate || format(new Date(), "yyyy-MM-dd"),
+      boardingEndDate: "",
+      boardingPrice: "",
+      boardingNotes: "",
       notes: "",
       isWalkIn: false,
     },
@@ -117,18 +149,74 @@ export default function MultiServiceAppointmentModal({
 
   const selectedClientId = form.watch("clientId");
   const clientPets = pets.filter(pet => pet.clientId === selectedClientId);
-  const services = form.watch("services");
+  const hasGrooming = form.watch("hasGrooming");
+  const hasBoarding = form.watch("hasBoarding");
 
   const createMultiServiceAppointmentMutation = useMutation({
     mutationFn: async (data: MultiServiceAppointmentFormData) => {
-      const response = await apiRequest("POST", "/api/appointments/multi-service", data);
-      return response.json();
+      // Convert the simplified form data to individual appointments
+      const appointments = [];
+      
+      if (data.hasGrooming) {
+        appointments.push({
+          clientId: data.clientId,
+          petId: data.petId,
+          locationId: data.locationId,
+          type: "grooming",
+          date: data.groomingDate,
+          time: data.groomingTime,
+          duration: "60",
+          price: data.groomingPrice,
+          notes: data.groomingNotes,
+          isWalkIn: data.isWalkIn,
+          walkInClientName: data.walkInClientName,
+          walkInPetName: data.walkInPetName,
+          walkInPetBreed: data.walkInPetBreed,
+          walkInPetGender: data.walkInPetGender,
+          walkInContactNumber: data.walkInContactNumber,
+        });
+      }
+      
+      if (data.hasBoarding) {
+        const startDate = new Date(data.boardingStartDate!);
+        const endDate = new Date(data.boardingEndDate!);
+        const boardingDays = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+        
+        appointments.push({
+          clientId: data.clientId,
+          petId: data.petId,
+          locationId: data.locationId,
+          type: "boarding",
+          date: data.boardingStartDate,
+          endDate: data.boardingEndDate,
+          boardingDays: boardingDays,
+          time: "09:00",
+          duration: "All day",
+          price: data.boardingPrice,
+          notes: data.boardingNotes,
+          isWalkIn: data.isWalkIn,
+          walkInClientName: data.walkInClientName,
+          walkInPetName: data.walkInPetName,
+          walkInPetBreed: data.walkInPetBreed,
+          walkInPetGender: data.walkInPetGender,
+          walkInContactNumber: data.walkInContactNumber,
+        });
+      }
+      
+      // Create appointments individually
+      const results = [];
+      for (const appointment of appointments) {
+        const response = await apiRequest("POST", "/api/appointments", appointment);
+        results.push(response);
+      }
+      
+      return results;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
       toast({
         title: "Success",
-        description: "Multi-service appointment created successfully",
+        description: "Appointments created successfully",
       });
       onComplete?.();
       onOpenChange(false);
@@ -137,43 +225,11 @@ export default function MultiServiceAppointmentModal({
     onError: (error) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to create appointment",
+        description: error.message || "Failed to create appointments",
         variant: "destructive",
       });
     },
   });
-
-  const addService = () => {
-    const newService = {
-      type: "grooming",
-      date: format(new Date(), "yyyy-MM-dd"),
-      time: "10:00",
-      duration: "60",
-      price: "",
-      notes: "",
-    };
-    form.setValue("services", [...services, newService]);
-  };
-
-  const removeService = (index: number) => {
-    if (services.length > 1) {
-      const newServices = services.filter((_, i) => i !== index);
-      form.setValue("services", newServices);
-    }
-  };
-
-  const updateServiceType = (index: number, type: string) => {
-    const serviceType = SERVICE_TYPES.find(s => s.value === type);
-    if (serviceType) {
-      const updatedServices = [...services];
-      updatedServices[index] = {
-        ...updatedServices[index],
-        type,
-        duration: serviceType.duration,
-      };
-      form.setValue("services", updatedServices);
-    }
-  };
 
   const calculateBoardingDays = (startDate: string, endDate: string) => {
     const start = new Date(startDate);
@@ -183,90 +239,8 @@ export default function MultiServiceAppointmentModal({
     return diffDays;
   };
 
-  const getBoardingDatesArray = (startDate: string, endDate: string) => {
-    const dates = [];
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    
-    for (let dt = new Date(start); dt <= end; dt.setDate(dt.getDate() + 1)) {
-      dates.push(format(new Date(dt), "yyyy-MM-dd"));
-    }
-    return dates;
-  };
-
-  const addGroomingDay = (serviceIndex: number, date: string) => {
-    const updatedServices = [...services];
-    const service = updatedServices[serviceIndex];
-    
-    if (!service.groomingDays) {
-      service.groomingDays = [];
-    }
-    
-    service.groomingDays.push({
-      date,
-      time: "10:00",
-      services: ["full-grooming"]
-    });
-    
-    form.setValue("services", updatedServices);
-  };
-
-  const removeGroomingDay = (serviceIndex: number, groomingDayIndex: number) => {
-    const updatedServices = [...services];
-    const service = updatedServices[serviceIndex];
-    
-    if (service.groomingDays) {
-      service.groomingDays.splice(groomingDayIndex, 1);
-    }
-    
-    form.setValue("services", updatedServices);
-  };
-
-  const updateGroomingDay = (serviceIndex: number, groomingDayIndex: number, field: string, value: any) => {
-    const updatedServices = [...services];
-    const service = updatedServices[serviceIndex];
-    
-    if (service.groomingDays && service.groomingDays[groomingDayIndex]) {
-      service.groomingDays[groomingDayIndex] = {
-        ...service.groomingDays[groomingDayIndex],
-        [field]: value
-      };
-    }
-    
-    form.setValue("services", updatedServices);
-  };
-
   const onSubmit = (data: MultiServiceAppointmentFormData) => {
-    // Calculate boarding days for boarding services
-    const processedServices = data.services.map(service => {
-      if (service.type === 'boarding' && service.endDate) {
-        return {
-          ...service,
-          boardingDays: calculateBoardingDays(service.date, service.endDate),
-        };
-      }
-      return service;
-    });
-
-    const processedData = {
-      ...data,
-      services: processedServices,
-    };
-
-    createMultiServiceAppointmentMutation.mutate(processedData);
-  };
-
-  const handleDateRangeSelect = (serviceIndex: number, dates: { from: Date | undefined, to: Date | undefined }) => {
-    if (dates.from) {
-      const service = services[serviceIndex];
-      const updatedServices = [...services];
-      updatedServices[serviceIndex] = {
-        ...service,
-        date: format(dates.from, "yyyy-MM-dd"),
-        endDate: dates.to ? format(dates.to, "yyyy-MM-dd") : undefined,
-      };
-      form.setValue("services", updatedServices);
-    }
+    createMultiServiceAppointmentMutation.mutate(data);
   };
 
   return (

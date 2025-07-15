@@ -8,7 +8,7 @@ import AppointmentModal from "@/components/appointment-modal";
 import AppointmentDetailsModal from "@/components/appointment-details-modal";
 import ConvertToClientModal from "@/components/convert-to-client-modal";
 import CheckoutModal from "@/components/checkout-modal";
-import MultiServiceAppointmentModal from "@/components/multi-service-appointment-modal";
+import MultiServiceAppointmentModal from "@/components/multi-service-appointment-modal-simple";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, isSameMonth, addMonths, subMonths } from "date-fns";
 import { formatTime } from "@/lib/utils";
 import { AppointmentWithDetails } from "@shared/schema";
