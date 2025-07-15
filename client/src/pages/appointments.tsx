@@ -51,6 +51,13 @@ export default function Appointments() {
     const now = new Date();
     const today = now.toISOString().split('T')[0];
     
+    console.log('Late appointment check:', {
+      now: now.toISOString(),
+      today,
+      appointmentsCount: appointments.length,
+      lateAppointmentModalOpen
+    });
+    
     const lateAppointments = appointments.filter(appointment => {
       if (appointment.status !== 'scheduled' || appointment.date !== today) return false;
       
@@ -58,11 +65,25 @@ export default function Appointments() {
       const appointmentTime = new Date(`${appointment.date}T${appointment.time}`);
       const timeDiff = (now.getTime() - appointmentTime.getTime()) / (1000 * 60); // minutes
       
+      console.log('Checking appointment:', {
+        id: appointment.id,
+        time: appointment.time,
+        date: appointment.date,
+        status: appointment.status,
+        appointmentTime: appointmentTime.toISOString(),
+        timeDiff,
+        isLate: timeDiff > 15,
+        lateAcknowledgedAt: appointment.lateAcknowledgedAt
+      });
+      
       return timeDiff > 15 && !appointment.lateAcknowledgedAt;
     });
     
+    console.log('Late appointments found:', lateAppointments.length);
+    
     // Show late appointment modal for the first unacknowledged late appointment
     if (lateAppointments.length > 0 && !lateAppointmentModalOpen) {
+      console.log('Showing late appointment modal for:', lateAppointments[0]);
       setSelectedAppointment(lateAppointments[0]);
       setLateAppointmentType('late');
       setLateAppointmentModalOpen(true);
