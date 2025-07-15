@@ -244,6 +244,10 @@ export default function MultiServiceAppointmentModal({
         const endDate = new Date(data.boardingEndDate!);
         const boardingDays = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
         
+        // Calculate total boarding price (price per day * number of days)
+        const pricePerDay = parseFloat(data.boardingPrice || "0");
+        const totalBoardingPrice = (pricePerDay * boardingDays).toFixed(2);
+        
         appointments.push({
           clientId: data.clientId,
           petId: data.petId,
@@ -254,7 +258,7 @@ export default function MultiServiceAppointmentModal({
           boardingDays: boardingDays,
           time: "09:00",
           duration: "All day",
-          price: data.boardingPrice,
+          price: totalBoardingPrice,
           notes: data.boardingNotes,
           isWalkIn: data.isWalkIn,
           walkInClientName: data.walkInClientName,
@@ -713,9 +717,16 @@ export default function MultiServiceAppointmentModal({
                           />
                         </div>
                         {form.watch("boardingStartDate") && form.watch("boardingEndDate") && (
-                          <Badge variant="outline" className="w-fit">
-                            {calculateBoardingDays(form.watch("boardingStartDate"), form.watch("boardingEndDate"))} days
-                          </Badge>
+                          <div className="flex gap-2 flex-wrap">
+                            <Badge variant="outline" className="w-fit">
+                              {calculateBoardingDays(form.watch("boardingStartDate"), form.watch("boardingEndDate"))} days
+                            </Badge>
+                            {form.watch("boardingPrice") && (
+                              <Badge variant="secondary" className="w-fit">
+                                Total: ${(parseFloat(form.watch("boardingPrice")) * calculateBoardingDays(form.watch("boardingStartDate"), form.watch("boardingEndDate"))).toFixed(2)}
+                              </Badge>
+                            )}
+                          </div>
                         )}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <FormField
@@ -723,7 +734,7 @@ export default function MultiServiceAppointmentModal({
                             name="boardingPrice"
                             render={({ field }) => (
                               <FormItem>
-                                <FormLabel>Price (optional)</FormLabel>
+                                <FormLabel>Price per day (optional)</FormLabel>
                                 <FormControl>
                                   <Input placeholder="0.00" {...field} />
                                 </FormControl>
