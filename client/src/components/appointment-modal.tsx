@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatTime } from "@/lib/utils";
 import CheckoutModal from "./checkout-modal";
+import MultiServiceAppointmentModal from "./multi-service-appointment-modal";
 
 // Common dog breeds list
 const DOG_BREEDS = [
@@ -124,6 +125,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
   const [breedOpen, setBreedOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
+  const [multiServiceMode, setMultiServiceMode] = useState(false);
   
   // Check-in mutation
   const checkInMutation = useMutation({
@@ -592,8 +594,25 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
             </div>
           ) : (
             // Edit Mode - Show form
-            <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
+            <div className="space-y-4">
+              {/* Multi-Service Toggle */}
+              <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg border">
+                <div>
+                  <p className="text-sm font-medium">Multi-Service Appointment</p>
+                  <p className="text-xs text-gray-600">Book multiple services or boarding with grooming</p>
+                </div>
+                <Button
+                  type="button"
+                  variant={multiServiceMode ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setMultiServiceMode(!multiServiceMode)}
+                >
+                  {multiServiceMode ? "Switch to Single Service" : "Switch to Multi-Service"}
+                </Button>
+              </div>
+
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
             {/* Appointment Type Tabs */}
             <Tabs value={appointmentType} onValueChange={(value: "client" | "walkin") => {
               setAppointmentType(value);
@@ -1053,8 +1072,9 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
                   : "Create Appointment"}
               </Button>
             </div>
-          </form>
-        </Form>
+                </form>
+              </Form>
+            </div>
           )}
         </DialogContent>
       </Dialog>

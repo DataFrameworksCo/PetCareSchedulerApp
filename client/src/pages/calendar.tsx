@@ -8,6 +8,7 @@ import AppointmentModal from "@/components/appointment-modal";
 import AppointmentDetailsModal from "@/components/appointment-details-modal";
 import ConvertToClientModal from "@/components/convert-to-client-modal";
 import CheckoutModal from "@/components/checkout-modal";
+import MultiServiceAppointmentModal from "@/components/multi-service-appointment-modal";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, isSameMonth, addMonths, subMonths } from "date-fns";
 import { formatTime } from "@/lib/utils";
 import { AppointmentWithDetails } from "@shared/schema";
@@ -16,6 +17,7 @@ export default function Calendar() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [appointmentModalOpen, setAppointmentModalOpen] = useState(false);
+  const [multiServiceModalOpen, setMultiServiceModalOpen] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState<AppointmentWithDetails | undefined>();
   const [appointmentDetailsOpen, setAppointmentDetailsOpen] = useState(false);
   const [detailsAppointment, setDetailsAppointment] = useState<AppointmentWithDetails | null>(null);
@@ -62,6 +64,12 @@ export default function Calendar() {
     setSelectedAppointment(undefined);
     setSelectedDate(date || null);
     setAppointmentModalOpen(true);
+  };
+
+  const handleNewMultiServiceAppointment = (date?: Date) => {
+    setSelectedAppointment(undefined);
+    setSelectedDate(date || null);
+    setMultiServiceModalOpen(true);
   };
 
   const handleEditAppointment = (appointment: AppointmentWithDetails) => {
@@ -115,10 +123,16 @@ export default function Calendar() {
           <h2 className="text-3xl font-bold text-slate-900">Calendar</h2>
           <p className="text-slate-600 mt-1">Manage your appointments</p>
         </div>
-        <Button onClick={() => handleNewAppointment()} className="flex items-center space-x-2">
-          <Plus size={16} />
-          <span>New Appointment</span>
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={() => handleNewAppointment()} className="flex items-center space-x-2">
+            <Plus size={16} />
+            <span>New Appointment</span>
+          </Button>
+          <Button onClick={() => handleNewMultiServiceAppointment()} variant="outline" className="flex items-center space-x-2">
+            <Plus size={16} />
+            <span>Multi-Service</span>
+          </Button>
+        </div>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
@@ -369,6 +383,12 @@ export default function Calendar() {
         open={appointmentModalOpen}
         onOpenChange={handleCloseModal}
         appointment={selectedAppointment}
+        selectedDate={selectedDate ? format(selectedDate, "yyyy-MM-dd") : undefined}
+      />
+
+      <MultiServiceAppointmentModal
+        open={multiServiceModalOpen}
+        onOpenChange={setMultiServiceModalOpen}
         selectedDate={selectedDate ? format(selectedDate, "yyyy-MM-dd") : undefined}
       />
 
