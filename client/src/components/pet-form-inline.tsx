@@ -28,7 +28,6 @@ export default function PetFormInline({ onClose, clientId, clientName }: PetForm
     gender: "",
     color: "",
     age: "",
-    ageUnit: "years",
     weight: "",
     specialNotes: "",
     tags: [] as number[],
@@ -61,7 +60,7 @@ export default function PetFormInline({ onClose, clientId, clientName }: PetForm
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       toast({ title: "Success", description: "Pet added successfully" });
       onClose();
-      setFormData({ name: "", breed: "", gender: "", color: "", age: "", ageUnit: "years", weight: "", specialNotes: "", tags: [], clientId: clientId });
+      setFormData({ name: "", breed: "", gender: "", color: "", age: "", weight: "", specialNotes: "", tags: [], clientId: clientId });
     },
     onError: (error: any) => {
       console.error("Pet creation error:", error);
@@ -145,38 +144,19 @@ export default function PetFormInline({ onClose, clientId, clientName }: PetForm
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label htmlFor="age" className="block text-sm font-medium mb-1">
-                  Age
-                </label>
-                <Input
-                  id="age"
-                  type="number"
-                  value={formData.age}
-                  onChange={(e) => setFormData({ ...formData, age: e.target.value })}
-                  placeholder="3"
-                  min="0"
-                  max="30"
-                />
-              </div>
-              <div>
-                <label htmlFor="ageUnit" className="block text-sm font-medium mb-1">
-                  Unit
-                </label>
-                <Select 
-                  value={formData.ageUnit || "years"} 
-                  onValueChange={(value) => setFormData({ ...formData, ageUnit: value })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select unit" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="years">Years</SelectItem>
-                    <SelectItem value="months">Months</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+            <div>
+              <label htmlFor="age" className="block text-sm font-medium mb-1">
+                Age (years)
+              </label>
+              <Input
+                id="age"
+                type="number"
+                value={formData.age}
+                onChange={(e) => setFormData({ ...formData, age: e.target.value })}
+                placeholder="3"
+                min="0"
+                max="30"
+              />
             </div>
 
             <div>
