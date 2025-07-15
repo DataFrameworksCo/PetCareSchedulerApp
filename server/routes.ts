@@ -1867,6 +1867,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
           walkInContactNumber,
         });
         createdAppointments.push(appointment);
+
+        // If this is a boarding service with grooming days, create additional grooming appointments
+        if (service.type === 'boarding' && service.groomingDays && service.groomingDays.length > 0) {
+          for (const groomingDay of service.groomingDays) {
+            const groomingAppointment = await storage.createAppointment({
+              organizationId,
+              clientId: isWalkIn ? null : clientId,
+              petId: isWalkIn ? null : petId,
+              locationId,
+              type: "grooming",
+              date: groomingDay.date,
+              time: groomingDay.time,
+              duration: "60", // Default grooming duration
+              status: "scheduled",
+              notes: `Grooming during boarding: ${groomingDay.services.join(', ')}`,
+              price: "0.00",
+              isMultiService: true,
+              parentAppointmentId: parentAppointment.id,
+              isWalkIn,
+              walkInClientName,
+              walkInPetName,
+              walkInPetBreed,
+              walkInPetGender,
+              walkInContactNumber,
+              groomingServices: groomingDay.services, // Store the specific grooming services
+            });
+            createdAppointments.push(groomingAppointment);
+          }
+        }
       }
 
       res.json({

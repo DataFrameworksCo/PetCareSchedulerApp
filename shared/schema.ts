@@ -101,6 +101,9 @@ export const appointments = pgTable("appointments", {
   endDate: text("end_date"), // For boarding services that span multiple days
   boardingDays: integer("boarding_days"), // Number of days for boarding
   
+  // Grooming services for boarding appointments
+  groomingServices: jsonb("grooming_services"), // Array of grooming services: ["full-grooming", "nail-trim", "teeth-cleaning"]
+  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
