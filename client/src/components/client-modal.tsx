@@ -10,6 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { insertClientSchema, type Client } from "@shared/schema";
+import { z } from "zod";
 
 interface ClientModalProps {
   open: boolean;
@@ -17,7 +18,7 @@ interface ClientModalProps {
   client?: Client;
 }
 
-type FormData = typeof insertClientSchema._type;
+type FormData = z.infer<typeof insertClientSchema>;
 
 export default function ClientModal({ open, onOpenChange, client }: ClientModalProps) {
   const { toast } = useToast();
@@ -112,6 +113,8 @@ export default function ClientModal({ open, onOpenChange, client }: ClientModalP
         <Form {...form}>
           <form onSubmit={(e) => {
             console.log("Form submit event triggered");
+            console.log("Form data:", form.getValues());
+            console.log("Form state:", form.formState);
             e.preventDefault();
             form.handleSubmit(onSubmit)(e);
           }} className="space-y-4">
@@ -208,9 +211,10 @@ export default function ClientModal({ open, onOpenChange, client }: ClientModalP
                   console.log("Add Client button clicked");
                   console.log("Button type:", e.currentTarget.type);
                   console.log("Form valid:", form.formState.isValid);
+                  console.log("Form values:", form.getValues());
                 }}
               >
-                {client ? "Update Client" : "Add Client"}
+                {createMutation.isPending || updateMutation.isPending ? "Saving..." : (client ? "Update Client" : "Add Client")}
               </Button>
             </div>
           </form>
