@@ -22,7 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatTime } from "@/lib/utils";
 import CheckoutModal from "./checkout-modal";
-import MultiServiceAppointmentModal from "./multi-service-appointment-modal";
+import MultiServiceAppointmentModal from "./multi-service-appointment-modal-simple";
 
 // Common dog breeds list
 const DOG_BREEDS = [
@@ -1145,6 +1145,18 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
         open={checkoutModalOpen}
         onOpenChange={setCheckoutModalOpen}
         appointment={appointment}
+      />
+
+      {/* Multi-Service Modal */}
+      <MultiServiceAppointmentModal
+        open={multiServiceMode}
+        onOpenChange={setMultiServiceMode}
+        selectedDate={selectedDate}
+        initialTime={form.watch("time")}
+        onComplete={() => {
+          setMultiServiceMode(false);
+          onOpenChange(false);
+        }}
       />
     </>
   );
