@@ -8,6 +8,7 @@ import connectPgSimple from "connect-pg-simple";
 import { pool } from "./db";
 import speakeasy from "speakeasy";
 import QRCode from "qrcode";
+import bcrypt from "bcryptjs";
 
 // Authentication middleware
 const requireAuth = (req: any, res: any, next: any) => {
