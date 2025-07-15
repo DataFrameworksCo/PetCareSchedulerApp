@@ -1155,7 +1155,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
         initialTime={form.watch("time")}
         onComplete={() => {
           setMultiServiceMode(false);
-          onOpenChange(false);
+          onOpenChange?.(false);
         }}
       />
     </>
