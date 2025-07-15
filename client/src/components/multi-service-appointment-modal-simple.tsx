@@ -76,6 +76,14 @@ const multiServiceAppointmentSchema = z.object({
 }, {
   message: "Grooming date must be within the boarding period",
   path: ["groomingDate"],
+}).refine((data) => {
+  if (data.isWalkIn && (!data.walkInContactNumber || !data.walkInPetName || !data.walkInPetBreed)) {
+    return false;
+  }
+  return true;
+}, {
+  message: "Contact phone, pet name, and breed are required for walk-in appointments",
+  path: ["walkInContactNumber"],
 });
 
 type MultiServiceAppointmentFormData = z.infer<typeof multiServiceAppointmentSchema>;
@@ -278,7 +286,7 @@ export default function MultiServiceAppointmentModal({
                       name="walkInContactNumber"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Contact Number</FormLabel>
+                          <FormLabel>Contact Number <span className="text-red-500">*</span></FormLabel>
                           <FormControl>
                             <Input placeholder="Enter phone number" {...field} />
                           </FormControl>
@@ -291,7 +299,7 @@ export default function MultiServiceAppointmentModal({
                       name="walkInPetName"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Pet Name</FormLabel>
+                          <FormLabel>Pet Name <span className="text-red-500">*</span></FormLabel>
                           <FormControl>
                             <Input placeholder="Enter pet name" {...field} />
                           </FormControl>
@@ -304,7 +312,7 @@ export default function MultiServiceAppointmentModal({
                       name="walkInPetBreed"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Pet Breed</FormLabel>
+                          <FormLabel>Pet Breed <span className="text-red-500">*</span></FormLabel>
                           <FormControl>
                             <Input placeholder="Enter pet breed" {...field} />
                           </FormControl>
@@ -325,8 +333,10 @@ export default function MultiServiceAppointmentModal({
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="male">Male</SelectItem>
                               <SelectItem value="female">Female</SelectItem>
+                              <SelectItem value="female_spayed">Female (Spayed)</SelectItem>
+                              <SelectItem value="male">Male</SelectItem>
+                              <SelectItem value="male_neutered">Male (Neutered)</SelectItem>
                             </SelectContent>
                           </Select>
                           <FormMessage />
