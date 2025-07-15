@@ -43,9 +43,9 @@ export function HelpdeskModal({ isOpen, onClose }: HelpdeskModalProps) {
 
   // Fetch user's tickets
   const { data: tickets = [] } = useQuery({
-    queryKey: ["/api/helpdesk/tickets"],
+    queryKey: ["/api/tickets"],
     queryFn: async () => {
-      const response = await apiRequest("GET", "/api/helpdesk/tickets");
+      const response = await apiRequest("GET", "/api/tickets");
       return response.json();
     },
     enabled: isOpen,
@@ -54,7 +54,7 @@ export function HelpdeskModal({ isOpen, onClose }: HelpdeskModalProps) {
   // Create ticket
   const createTicketMutation = useMutation({
     mutationFn: async (data: z.infer<typeof ticketSchema>) => {
-      const response = await apiRequest("POST", "/api/helpdesk/tickets", data);
+      const response = await apiRequest("POST", "/api/tickets", data);
       return response.json();
     },
     onSuccess: () => {
@@ -64,7 +64,7 @@ export function HelpdeskModal({ isOpen, onClose }: HelpdeskModalProps) {
       });
       form.reset();
       setShowCreateForm(false);
-      queryClient.invalidateQueries({ queryKey: ["/api/helpdesk/tickets"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tickets"] });
     },
     onError: (error: any) => {
       toast({

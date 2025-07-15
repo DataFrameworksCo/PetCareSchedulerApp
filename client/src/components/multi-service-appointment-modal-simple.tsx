@@ -98,6 +98,7 @@ const multiServiceAppointmentSchema = z.object({
   // Grooming details
   groomingDate: z.string().optional(),
   groomingTime: z.string().optional(),
+  groomingType: z.enum(["full-grooming", "bath-only"]).optional(),
   groomingPrice: z.string().optional(),
   groomingNotes: z.string().optional(),
   // Boarding details
@@ -183,6 +184,7 @@ export default function MultiServiceAppointmentModal({
       hasBoarding: false,
       groomingDate: selectedDate || format(new Date(), "yyyy-MM-dd"),
       groomingTime: initialTime || "10:00",
+      groomingType: "full-grooming",
       groomingPrice: "",
       groomingNotes: "",
       boardingStartDate: selectedDate || format(new Date(), "yyyy-MM-dd"),
@@ -230,6 +232,7 @@ export default function MultiServiceAppointmentModal({
           duration: "60",
           price: data.groomingPrice,
           notes: data.groomingNotes,
+          groomingType: data.groomingType,
           isWalkIn: data.isWalkIn,
           walkInClientName: data.walkInClientName,
           walkInPetName: data.walkInPetName,
@@ -649,6 +652,27 @@ export default function MultiServiceAppointmentModal({
                             )}
                           />
                         </div>
+                        <FormField
+                          control={form.control}
+                          name="groomingType"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Grooming Type</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select grooming type" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="full-grooming">Full Grooming (Bath, Cut & Style)</SelectItem>
+                                  <SelectItem value="bath-only">Bath Only</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <FormField
                             control={form.control}

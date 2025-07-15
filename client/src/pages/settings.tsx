@@ -72,7 +72,7 @@ function PasswordChangeForm() {
 
     setIsSubmitting(true);
     try {
-      await apiRequest("POST", "/api/users/password/change", {
+      await apiRequest("POST", "/api/auth/change-password", {
         currentPassword,
         newPassword,
       });
