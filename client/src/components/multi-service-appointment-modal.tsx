@@ -55,7 +55,7 @@ interface MultiServiceAppointmentModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onComplete?: () => void;
-  initialDate?: string;
+  selectedDate?: string;
   initialTime?: string;
 }
 
@@ -83,7 +83,7 @@ export default function MultiServiceAppointmentModal({
   open, 
   onOpenChange, 
   onComplete,
-  initialDate,
+  selectedDate,
   initialTime 
 }: MultiServiceAppointmentModalProps) {
   const { toast } = useToast();
@@ -95,7 +95,7 @@ export default function MultiServiceAppointmentModal({
     defaultValues: {
       services: [{
         type: "grooming",
-        date: initialDate || format(new Date(), "yyyy-MM-dd"),
+        date: selectedDate || format(new Date(), "yyyy-MM-dd"),
         time: initialTime || "10:00",
         duration: "60",
         price: "",
