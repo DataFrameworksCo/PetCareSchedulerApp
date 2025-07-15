@@ -115,7 +115,7 @@ export default function DailyAppointmentsView({
           </Badge>
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-2">
         {sortedAppointments.map((appointment) => {
           const isExpanded = expandedAppointments.has(appointment.id);
           const clientName = appointment.isWalkIn ? appointment.walkInClientName : appointment.client?.name;
@@ -128,83 +128,73 @@ export default function DailyAppointmentsView({
                 className="w-full"
                 onClick={() => toggleAppointmentExpanded(appointment.id)}
               >
-                <div className="flex items-center justify-between w-full p-4 bg-slate-50 hover:bg-slate-100 rounded-lg border transition-colors">
-                  <div className="flex items-center space-x-4">
-                    <div className="flex items-center space-x-2">
-                      <Clock className="h-4 w-4 text-gray-500" />
-                      <span className="font-medium">{appointment.time}</span>
+                <div className="flex items-center justify-between w-full p-2 bg-slate-50 hover:bg-slate-100 rounded border transition-colors">
+                  <div className="flex items-center space-x-3">
+                    <div className="flex items-center space-x-1">
+                      <Clock className="h-3 w-3 text-gray-500" />
+                      <span className="font-medium text-sm">{appointment.time}</span>
                     </div>
-                    <div className="flex items-center space-x-2">
-                      <User className="h-4 w-4 text-gray-500" />
-                      <span className="font-medium">{clientName}</span>
+                    <div className="flex items-center space-x-1">
+                      <User className="h-3 w-3 text-gray-500" />
+                      <span className="font-medium text-sm">{clientName}</span>
                     </div>
-                    <div className="text-sm text-gray-600">
+                    <div className="text-xs text-gray-600">
                       {petName} • {appointment.type}
                     </div>
-                    <Badge className={getStatusColor(appointment.status)}>
+                    <Badge className={`${getStatusColor(appointment.status)} text-xs px-1 py-0`}>
                       {getStatusLabel(appointment.status)}
                     </Badge>
                   </div>
                   <div className="flex items-center space-x-2">
                     {appointment.color && (
                       <div 
-                        className="w-4 h-4 rounded-full border"
+                        className="w-3 h-3 rounded-full border"
                         style={{ backgroundColor: appointment.color }}
                       />
                     )}
                     {isExpanded ? (
-                      <ChevronUp className="h-4 w-4" />
+                      <ChevronUp className="h-3 w-3" />
                     ) : (
-                      <ChevronDown className="h-4 w-4" />
+                      <ChevronDown className="h-3 w-3" />
                     )}
                   </div>
                 </div>
               </CollapsibleTrigger>
               
               <CollapsibleContent>
-                <div className="mt-2 p-4 bg-white border rounded-lg space-y-4">
-                  {/* Appointment Details */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        <User className="h-4 w-4 text-gray-500" />
-                        <span className="font-medium">Client:</span>
-                        <span>{clientName}</span>
+                <div className="mt-1 p-3 bg-white border rounded space-y-3">
+                  {/* Compact Details */}
+                  <div className="grid grid-cols-2 gap-3 text-sm">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-1">
+                        <User className="h-3 w-3 text-gray-500" />
+                        <span className="font-medium text-xs">Client:</span>
+                        <span className="text-xs">{clientName}</span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium">Pet:</span>
-                        <span>{petName}</span>
+                      <div className="flex items-center gap-1">
+                        <span className="font-medium text-xs">Pet:</span>
+                        <span className="text-xs">{petName}</span>
                       </div>
-                      {appointment.isWalkIn && appointment.walkInPetBreed && (
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium">Breed:</span>
-                          <span>{appointment.walkInPetBreed}</span>
-                        </div>
-                      )}
                       {contactNumber && (
-                        <div className="flex items-center gap-2">
-                          <Phone className="h-4 w-4 text-gray-500" />
-                          <span className="font-medium">Contact:</span>
-                          <span>{contactNumber}</span>
+                        <div className="flex items-center gap-1">
+                          <Phone className="h-3 w-3 text-gray-500" />
+                          <span className="text-xs">{contactNumber}</span>
                         </div>
                       )}
                     </div>
                     
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-gray-500" />
-                        <span className="font-medium">Duration:</span>
-                        <span>{appointment.duration}</span>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-1">
+                        <Clock className="h-3 w-3 text-gray-500" />
+                        <span className="text-xs">{appointment.duration}</span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <MapPin className="h-4 w-4 text-gray-500" />
-                        <span className="font-medium">Location:</span>
-                        <span>{appointment.location.name}</span>
+                      <div className="flex items-center gap-1">
+                        <MapPin className="h-3 w-3 text-gray-500" />
+                        <span className="text-xs">{appointment.location?.name || 'Location'}</span>
                       </div>
                       {appointment.price && (
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium">Price:</span>
-                          <span>${appointment.price}</span>
+                        <div className="flex items-center gap-1">
+                          <span className="text-xs font-medium">${appointment.price}</span>
                         </div>
                       )}
                     </div>
@@ -212,49 +202,53 @@ export default function DailyAppointmentsView({
                   
                   {/* Notes */}
                   {appointment.notes && (
-                    <div className="flex items-start gap-2">
-                      <FileText className="h-4 w-4 text-gray-500 mt-0.5" />
+                    <div className="flex items-start gap-1">
+                      <FileText className="h-3 w-3 text-gray-500 mt-0.5" />
                       <div>
-                        <span className="font-medium">Notes:</span>
-                        <p className="text-sm text-gray-600 mt-1">{appointment.notes}</p>
+                        <span className="font-medium text-xs">Notes:</span>
+                        <p className="text-xs text-gray-600 mt-1">{appointment.notes}</p>
                       </div>
                     </div>
                   )}
                   
-                  {/* Action Buttons */}
-                  <div className="flex items-center justify-between pt-4 border-t">
-                    <div className="flex items-center space-x-2">
+                  {/* Compact Action Buttons */}
+                  <div className="flex items-center justify-between pt-2 border-t">
+                    <div className="flex items-center space-x-1">
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => onViewAppointment(appointment)}
+                        className="h-6 px-2 text-xs"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onViewAppointment(appointment);
+                        }}
                       >
-                        <Eye className="h-4 w-4 mr-1" />
+                        <Eye className="h-3 w-3 mr-1" />
                         View
                       </Button>
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => onEditAppointment(appointment)}
+                        className="h-6 px-2 text-xs"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEditAppointment(appointment);
+                        }}
                       >
-                        <Edit className="h-4 w-4 mr-1" />
+                        <Edit className="h-3 w-3 mr-1" />
                         Edit
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => onDeleteAppointment(appointment)}
-                      >
-                        <Trash2 className="h-4 w-4 mr-1" />
-                        Delete
                       </Button>
                     </div>
                     
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-center space-x-1">
                       {appointment.status === 'scheduled' && (
                         <Button
                           size="sm"
-                          onClick={() => onCheckInAppointment(appointment)}
+                          className="h-6 px-2 text-xs"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onCheckInAppointment(appointment);
+                          }}
                         >
                           Check In
                         </Button>
@@ -262,7 +256,11 @@ export default function DailyAppointmentsView({
                       {appointment.status === 'checked-in' && (
                         <Button
                           size="sm"
-                          onClick={() => onCheckOutAppointment(appointment)}
+                          className="h-6 px-2 text-xs"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onCheckOutAppointment(appointment);
+                          }}
                         >
                           Check Out
                         </Button>

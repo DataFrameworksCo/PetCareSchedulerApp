@@ -125,8 +125,8 @@ export default function Appointments() {
     },
   });
 
-  // Filter appointments by search and status
-  const filteredAppointments = appointments.filter((appointment) => {
+  // Filter appointments by search and status (only for table view)
+  const filteredAppointments = viewMode === 'table' ? appointments.filter((appointment) => {
     const matchesSearch = !searchTerm || 
       appointment.client?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       appointment.client?.phone?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -140,7 +140,7 @@ export default function Appointments() {
     const matchesType = typeFilter === "all" || appointment.type === typeFilter;
 
     return matchesSearch && matchesStatus && matchesType;
-  });
+  }) : appointments;
 
   // Split appointments into current and past
   const today = getTodayDate();
