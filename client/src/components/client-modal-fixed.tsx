@@ -125,7 +125,7 @@ export default function ClientModalFixed({ open, onOpenChange, client }: ClientM
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[425px]" onPointerDownOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>
             {client ? "Edit Client" : "Add New Client"}
@@ -213,21 +213,28 @@ export default function ClientModalFixed({ open, onOpenChange, client }: ClientM
             />
 
             <div className="flex items-center justify-end space-x-3 pt-4 border-t border-slate-200">
-              <Button
+              <button
                 type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
+                onClick={() => {
+                  console.log("CANCEL BUTTON CLICKED");
+                  onOpenChange(false);
+                }}
+                className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2"
               >
                 Cancel
-              </Button>
+              </button>
               <button
                 type="button"
                 disabled={createMutation.isPending || updateMutation.isPending}
-                onClick={() => {
+                onClick={(e) => {
                   console.log("BUTTON CLICKED - RAW BUTTON");
+                  console.log("Event:", e);
+                  e.preventDefault();
+                  e.stopPropagation();
                   handleButtonClick();
                 }}
                 className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2"
+                style={{ zIndex: 9999 }}
               >
                 {createMutation.isPending || updateMutation.isPending ? "Saving..." : (client ? "Update Client" : "Add Client")}
               </button>
