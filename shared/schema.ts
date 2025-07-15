@@ -47,6 +47,7 @@ export const pets = pgTable("pets", {
   gender: text("gender"), // 'male', 'female', 'male_neutered', 'female_spayed'
   color: text("color"), // 'black', 'brown', 'white', 'gray', 'golden', 'mixed', etc.
   age: integer("age"),
+  ageUnit: text("age_unit").default("years"), // "years" or "months"
   weight: text("weight"),
   specialNotes: text("special_notes"),
   tags: jsonb("tags"), // Array of tag IDs

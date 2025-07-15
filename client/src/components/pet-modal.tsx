@@ -137,6 +137,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
       gender: pet?.gender || "",
       color: pet?.color || "",
       age: pet?.age || undefined,
+      ageUnit: pet?.ageUnit || "years",
       weight: pet?.weight || "",
       specialNotes: pet?.specialNotes || "",
     },
@@ -152,6 +153,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
         gender: pet.gender || "",
         color: pet.color || "",
         age: pet.age || undefined,
+        ageUnit: pet.ageUnit || "years",
         weight: pet.weight || "",
         specialNotes: pet.specialNotes || "",
       });
@@ -168,6 +170,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
         gender: "",
         color: "",
         age: undefined,
+        ageUnit: "years",
         weight: "",
         specialNotes: "",
       });
@@ -380,27 +383,50 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
             />
 
             <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="age"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Age (years)</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="number" 
-                        placeholder="5" 
-                        value={field.value?.toString() || ""}
-                        onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : null)}
-                        onBlur={field.onBlur}
-                        name={field.name}
-                        ref={field.ref}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <div className="grid grid-cols-2 gap-2">
+                <FormField
+                  control={form.control}
+                  name="age"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Age</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="number" 
+                          placeholder="5" 
+                          value={field.value?.toString() || ""}
+                          onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : null)}
+                          onBlur={field.onBlur}
+                          name={field.name}
+                          ref={field.ref}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="ageUnit"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Unit</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select unit" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="years">Years</SelectItem>
+                          <SelectItem value="months">Months</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
               <FormField
                 control={form.control}
