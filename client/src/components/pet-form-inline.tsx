@@ -111,9 +111,9 @@ export default function PetFormInline({ onClose, clientId, clientName }: PetForm
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="male">Male</SelectItem>
+                <SelectItem value="male neutered">Male Neutered</SelectItem>
                 <SelectItem value="female">Female</SelectItem>
-                <SelectItem value="neutered">Neutered</SelectItem>
-                <SelectItem value="spayed">Spayed</SelectItem>
+                <SelectItem value="female spayed">Female Spayed</SelectItem>
                 <SelectItem value="unknown">Unknown</SelectItem>
               </SelectContent>
             </Select>
