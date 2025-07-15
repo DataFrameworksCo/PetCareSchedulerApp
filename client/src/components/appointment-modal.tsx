@@ -110,11 +110,23 @@ const formSchema = insertAppointmentSchema.extend({
   walkInContactNumber: z.string().optional(),
   walkInClientName: z.string().optional(),
   color: z.string().optional(),
+  endDate: z.string().optional(),
 }).omit({
   organizationId: true,
   id: true,
   createdAt: true,
   updatedAt: true,
+}).refine((data) => {
+  // Validate endDate is after startDate for boarding appointments
+  if (data.type === "boarding" && data.endDate && data.date) {
+    const startDate = new Date(data.date);
+    const endDate = new Date(data.endDate);
+    return endDate > startDate;
+  }
+  return true;
+}, {
+  message: "End date must be after start date",
+  path: ["endDate"],
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -167,6 +179,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       locationId: appointment?.locationId || 1, // Will be updated when locations load
       type: appointment?.type || "grooming",
       date: appointment?.date || selectedDate || new Date().toISOString().split('T')[0],
+      endDate: appointment?.endDate || "",
       time: appointment?.time || "09:00",
       duration: appointment?.duration || "1 hour",
       status: appointment?.status || "scheduled",
@@ -196,6 +209,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
         locationId: appointment.locationId,
         type: appointment.type,
         date: appointment.date,
+        endDate: appointment.endDate || "",
         time: appointment.time,
         duration: appointment.duration,
         status: appointment.status,
@@ -220,6 +234,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
         locationId: 1, // Will be updated when locations load
         type: "grooming",
         date: selectedDate,
+        endDate: "",
         time: "09:00",
         duration: "1 hour",
         status: "scheduled",
@@ -237,6 +252,21 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       setSelectedClientId(null);
     }
   }, [appointment, selectedDate, form]);
+
+  // Watch for service type changes to clear endDate when not boarding
+  useEffect(() => {
+    const subscription = form.watch((value, { name }) => {
+      if (name === "type" && value.type !== "boarding") {
+        form.setValue("endDate", "");
+      } else if (name === "type" && value.type === "boarding" && value.date && !value.endDate) {
+        // Auto-set endDate to the next day when boarding is selected
+        const nextDay = new Date(value.date);
+        nextDay.setDate(nextDay.getDate() + 1);
+        form.setValue("endDate", nextDay.toISOString().split('T')[0]);
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [form]);
 
   const { data: clients = [] } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
@@ -264,6 +294,15 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
     mutationFn: async (data: FormData) => {
       // Remove checkInImmediately from the appointment data
       const { checkInImmediately, ...appointmentData } = data;
+      
+      // Calculate boarding days if this is a boarding appointment with endDate
+      if (appointmentData.type === "boarding" && appointmentData.endDate && appointmentData.date) {
+        const startDate = new Date(appointmentData.date);
+        const endDate = new Date(appointmentData.endDate);
+        const timeDiff = endDate.getTime() - startDate.getTime();
+        const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
+        appointmentData.boardingDays = daysDiff;
+      }
       
       // For walk-in appointments, validate that walk-in fields are filled
       if (appointmentData.isWalkIn) {
@@ -316,6 +355,16 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
     mutationFn: (data: FormData) => {
       // Remove checkInImmediately from the appointment data
       const { checkInImmediately, ...appointmentData } = data;
+      
+      // Calculate boarding days if this is a boarding appointment with endDate
+      if (appointmentData.type === "boarding" && appointmentData.endDate && appointmentData.date) {
+        const startDate = new Date(appointmentData.date);
+        const endDate = new Date(appointmentData.endDate);
+        const timeDiff = endDate.getTime() - startDate.getTime();
+        const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
+        appointmentData.boardingDays = daysDiff;
+      }
+      
       return apiRequest("PUT", `/api/appointments/${appointment?.id}`, appointmentData);
     },
     onSuccess: () => {
@@ -869,7 +918,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
             />
 
             {/* Common appointment fields */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className={`grid grid-cols-1 gap-4 ${form.watch("type") === "boarding" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
               <FormField
                 control={form.control}
                 name="type"
@@ -927,7 +976,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
                 name="date"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Date</FormLabel>
+                    <FormLabel>{form.watch("type") === "boarding" ? "Start Date" : "Date"}</FormLabel>
                     <FormControl>
                       <Input type="date" {...field} />
                     </FormControl>
@@ -935,6 +984,22 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
                   </FormItem>
                 )}
               />
+
+              {form.watch("type") === "boarding" && (
+                <FormField
+                  control={form.control}
+                  name="endDate"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>End Date</FormLabel>
+                      <FormControl>
+                        <Input type="date" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
 
               <FormField
                 control={form.control}
