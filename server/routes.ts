@@ -1097,12 +1097,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
       
-      // Hash the new password
-      const hashedPassword = await bcrypt.hash(newPassword, 10);
-      
       // Update user password and set requirePasswordChange flag
+      // Note: storage.updateUser will handle password hashing internally
       const user = await storage.updateUser(id, { 
-        password: hashedPassword,
+        password: newPassword,
         requirePasswordChange: requirePasswordChange || false
       });
       
@@ -1137,12 +1135,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
       const tempPassword = Array.from({ length: 12 }, () => chars.charAt(Math.floor(Math.random() * chars.length))).join('');
       
-      // Hash the temporary password
-      const hashedPassword = await bcrypt.hash(tempPassword, 10);
-      
       // Update user password and require password change
+      // Note: storage.updateUser will handle password hashing internally
       const user = await storage.updateUser(id, { 
-        password: hashedPassword,
+        password: tempPassword,
         requirePasswordChange: requirePasswordChange
       });
       
@@ -1192,12 +1188,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Current password is incorrect" });
       }
       
-      // Hash the new password
-      const hashedPassword = await bcrypt.hash(newPassword, 10);
-      
       // Update user password and clear requirePasswordChange flag
+      // Note: storage.updateUser will handle password hashing internally
       const updatedUser = await storage.updateUser(userId, { 
-        password: hashedPassword,
+        password: newPassword,
         requirePasswordChange: false
       });
       
