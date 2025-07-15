@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { X, Check, ChevronsUpDown } from "lucide-react";
@@ -95,13 +96,23 @@ export default function PetFormInline({ onClose, clientId, clientName }: PetForm
     age: "",
     weight: "",
     specialNotes: "",
+    tags: [] as number[],
     clientId: clientId,
+  });
+
+  const { data: tags } = useQuery({
+    queryKey: ["/api/tags"],
   });
 
   const createMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
       console.log("Creating pet with data:", data);
-      const response = await apiRequest("POST", "/api/pets", data);
+      // Convert age to number if it's a string
+      const processedData = {
+        ...data,
+        age: data.age ? parseInt(data.age) : null,
+      };
+      const response = await apiRequest("POST", "/api/pets", processedData);
       if (!response.ok) {
         const errorText = await response.text();
         throw new Error(`HTTP error! status: ${response.status}, message: ${errorText}`);
@@ -115,7 +126,7 @@ export default function PetFormInline({ onClose, clientId, clientName }: PetForm
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       toast({ title: "Success", description: "Pet added successfully" });
       onClose();
-      setFormData({ name: "", breed: "", gender: "", color: "", age: "", weight: "", specialNotes: "", clientId: clientId });
+      setFormData({ name: "", breed: "", gender: "", color: "", age: "", weight: "", specialNotes: "", tags: [], clientId: clientId });
     },
     onError: (error: any) => {
       console.error("Pet creation error:", error);
@@ -284,6 +295,30 @@ export default function PetFormInline({ onClose, clientId, clientName }: PetForm
               placeholder="Any special notes about the pet..."
               rows={3}
             />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2">Tags</label>
+            <div className="space-y-2 max-h-32 overflow-y-auto">
+              {tags?.map((tag: any) => (
+                <div key={tag.id} className="flex items-center space-x-2">
+                  <Checkbox
+                    id={`tag-${tag.id}`}
+                    checked={formData.tags.includes(tag.id)}
+                    onCheckedChange={(checked) => {
+                      if (checked) {
+                        setFormData({ ...formData, tags: [...formData.tags, tag.id] });
+                      } else {
+                        setFormData({ ...formData, tags: formData.tags.filter(id => id !== tag.id) });
+                      }
+                    }}
+                  />
+                  <label htmlFor={`tag-${tag.id}`} className="text-sm cursor-pointer">
+                    {tag.name}
+                  </label>
+                </div>
+              ))}
+            </div>
           </div>
 
           <div className="flex items-center justify-end space-x-3 pt-4">

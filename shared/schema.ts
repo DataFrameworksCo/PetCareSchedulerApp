@@ -49,6 +49,7 @@ export const pets = pgTable("pets", {
   age: integer("age"),
   weight: text("weight"),
   specialNotes: text("special_notes"),
+  tags: jsonb("tags"), // Array of tag IDs
 });
 
 export const appointments = pgTable("appointments", {
