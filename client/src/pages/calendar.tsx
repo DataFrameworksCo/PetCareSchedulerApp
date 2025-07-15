@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, User2, FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import AppointmentModal from "@/components/appointment-modal";
 import AppointmentDetailsModal from "@/components/appointment-details-modal";
@@ -281,7 +281,7 @@ export default function Calendar() {
                           {/* Compact Client/Pet Information */}
                           <div className="space-y-1 mb-2">
                             <div className="flex items-center gap-1">
-                              <User size={12} className="text-slate-500" />
+                              <User2 size={12} className="text-slate-500" />
                               <span className="text-xs font-medium text-slate-700">
                                 {appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown Client'}
                               </span>

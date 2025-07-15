@@ -1,4 +1,4 @@
-import { User, LogOut, Settings, Palette, Check } from "lucide-react";
+import { User2, LogOut, Settings, Palette, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,

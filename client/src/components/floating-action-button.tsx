@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Plus, Calendar, User, X } from "lucide-react";
+import { Plus, Calendar, User2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface FloatingActionButtonProps {
@@ -38,7 +38,7 @@ export default function FloatingActionButton({
           variant="secondary"
           className="rounded-full h-12 w-12 shadow-lg hover:shadow-xl touch-manipulation"
         >
-          <User size={20} />
+          <User2 size={20} />
         </Button>
         <Button
           onClick={() => handleAction(onNewAppointment)}
