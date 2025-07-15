@@ -62,12 +62,6 @@ interface MultiServiceAppointmentModalProps {
 const SERVICE_TYPES = [
   { value: "grooming", label: "Pet Grooming", duration: "60", hasDateRange: false },
   { value: "boarding", label: "Pet Boarding", duration: "1440", hasDateRange: true }, // 24 hours
-  { value: "veterinary", label: "Veterinary Care", duration: "30", hasDateRange: false },
-  { value: "daycare", label: "Pet Daycare", duration: "480", hasDateRange: false }, // 8 hours
-  { value: "training", label: "Pet Training", duration: "60", hasDateRange: false },
-  { value: "checkup", label: "Health Checkup", duration: "30", hasDateRange: false },
-  { value: "vaccination", label: "Vaccination", duration: "15", hasDateRange: false },
-  { value: "surgery", label: "Surgery", duration: "120", hasDateRange: false },
 ];
 
 const GROOMING_SERVICES = [

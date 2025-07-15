@@ -934,10 +934,6 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
                       <SelectContent>
                         <SelectItem value="grooming">Grooming</SelectItem>
                         <SelectItem value="boarding">Boarding</SelectItem>
-                        <SelectItem value="training">Training</SelectItem>
-                        <SelectItem value="veterinary">Veterinary</SelectItem>
-                        <SelectItem value="daycare">Daycare</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
