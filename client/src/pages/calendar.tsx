@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronLeft, ChevronRight, Plus, User2, FileText } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, User2, FileText, ChevronDown, ChevronUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import AppointmentModal from "@/components/appointment-modal";
 import AppointmentDetailsModal from "@/components/appointment-details-modal";
@@ -23,6 +23,7 @@ export default function Calendar() {
   const [convertAppointment, setConvertAppointment] = useState<AppointmentWithDetails | null>(null);
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
   const [checkoutAppointment, setCheckoutAppointment] = useState<AppointmentWithDetails | null>(null);
+  const [expandedAppointments, setExpandedAppointments] = useState<Set<number>>(new Set());
 
   const { data: appointments = [] } = useQuery<AppointmentWithDetails[]>({
     queryKey: ["/api/appointments"],
@@ -83,6 +84,18 @@ export default function Calendar() {
     setCheckoutAppointment(appointment);
     setCheckoutModalOpen(true);
     setAppointmentDetailsOpen(false);
+  };
+
+  const toggleAppointmentExpansion = (appointmentId: number) => {
+    setExpandedAppointments(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(appointmentId)) {
+        newSet.delete(appointmentId);
+      } else {
+        newSet.add(appointmentId);
+      }
+      return newSet;
+    });
   };
 
   const handleCloseModal = (open: boolean) => {
@@ -237,86 +250,104 @@ export default function Calendar() {
                       <h4 className="font-medium text-slate-900 text-sm">
                         Appointments ({selectedDateAppointments.length})
                       </h4>
-                      {selectedDateAppointments.map((appointment) => (
-                        <div
-                          key={appointment.id}
-                          className="p-2 border border-slate-200 rounded bg-slate-50"
-                        >
-                          {/* Compact Header */}
-                          <div className="flex items-center justify-between mb-2">
-                            <div className="flex items-center gap-2">
-                              <span className="font-semibold text-sm text-slate-900">
-                                {formatTime(appointment.time)}
-                              </span>
-                              <Badge
-                                style={{ backgroundColor: appointment.color || '#3b82f6' }}
-                                className="text-white text-xs px-1 py-0"
-                              >
-                                {appointment.type}
-                              </Badge>
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <Badge 
-                                variant="outline" 
-                                className={`text-xs px-1 py-0 ${
-                                  appointment.status === 'completed' ? 'bg-green-50 text-green-700 border-green-200' :
-                                  appointment.status === 'checked-in' ? 'bg-blue-50 text-blue-700 border-blue-200' :
-                                  appointment.status === 'cancelled' ? 'bg-red-50 text-red-700 border-red-200' :
-                                  'bg-gray-50 text-gray-700 border-gray-200'
-                                }`}
-                              >
-                                {appointment.status}
-                              </Badge>
+                      {selectedDateAppointments.map((appointment) => {
+                        const isExpanded = expandedAppointments.has(appointment.id);
+                        return (
+                          <div
+                            key={appointment.id}
+                            className="p-2 border border-slate-200 rounded bg-slate-50"
+                          >
+                            {/* Compact Header - Always Visible */}
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2">
+                                <span className="font-semibold text-sm text-slate-900">
+                                  {formatTime(appointment.time)}
+                                </span>
+                                <Badge
+                                  style={{ backgroundColor: appointment.color || '#3b82f6' }}
+                                  className="text-white text-xs px-1 py-0"
+                                >
+                                  {appointment.type}
+                                </Badge>
+                                <Badge 
+                                  variant="outline" 
+                                  className={`text-xs px-1 py-0 ${
+                                    appointment.status === 'completed' ? 'bg-green-50 text-green-700 border-green-200' :
+                                    appointment.status === 'checked-in' ? 'bg-blue-50 text-blue-700 border-blue-200' :
+                                    appointment.status === 'cancelled' ? 'bg-red-50 text-red-700 border-red-200' :
+                                    'bg-gray-50 text-gray-700 border-gray-200'
+                                  }`}
+                                >
+                                  {appointment.status}
+                                </Badge>
+                              </div>
                               <Button
                                 size="sm"
-                                variant="outline"
+                                variant="ghost"
                                 className="h-6 px-2 text-xs"
-                                onClick={() => handleViewAppointmentDetails(appointment)}
+                                onClick={() => toggleAppointmentExpansion(appointment.id)}
                               >
-                                Details
+                                {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                               </Button>
                             </div>
-                          </div>
 
-                          {/* Compact Client/Pet Information */}
-                          <div className="space-y-1 mb-2">
-                            <div className="flex items-center gap-1">
-                              <User2 size={12} className="text-slate-500" />
-                              <span className="text-xs font-medium text-slate-700">
-                                {appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown Client'}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <span className="text-xs text-slate-600">
-                                Pet: {appointment.isWalkIn ? (
+                            {/* Pet Name and Service - Always Visible */}
+                            <div className="mt-1 text-sm text-slate-700">
+                              <span className="font-medium">
+                                {appointment.isWalkIn ? (
                                   appointment.walkInPetName || 'Unknown Pet'
                                 ) : (
                                   appointment.pet ? appointment.pet.name : 'Unknown Pet'
                                 )}
                               </span>
+                              <span className="text-slate-500 ml-2">
+                                {appointment.type}
+                              </span>
                             </div>
-                            <div className="flex items-center gap-2 text-xs text-slate-600">
-                              <span>{appointment.duration}</span>
-                              <span>•</span>
-                              <span>{appointment.location?.name || 'Unknown Location'}</span>
-                              {appointment.price && (
-                                <>
+
+                            {/* Expandable Details */}
+                            {isExpanded && (
+                              <div className="mt-2 space-y-1 border-t border-slate-200 pt-2">
+                                <div className="flex items-center gap-1">
+                                  <User2 size={12} className="text-slate-500" />
+                                  <span className="text-xs font-medium text-slate-700">
+                                    {appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown Client'}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2 text-xs text-slate-600">
+                                  <span>{appointment.duration}</span>
                                   <span>•</span>
-                                  <span>${appointment.price}</span>
-                                </>
-                              )}
-                            </div>
-                            {appointment.notes && (
-                              <div className="flex items-start gap-1">
-                                <FileText size={10} className="text-slate-500 mt-0.5" />
-                                <span className="text-xs text-slate-600 line-clamp-2">
-                                  {appointment.notes}
-                                </span>
+                                  <span>{appointment.location?.name || 'Unknown Location'}</span>
+                                  {appointment.price && (
+                                    <>
+                                      <span>•</span>
+                                      <span>${appointment.price}</span>
+                                    </>
+                                  )}
+                                </div>
+                                {appointment.notes && (
+                                  <div className="flex items-start gap-1">
+                                    <FileText size={10} className="text-slate-500 mt-0.5" />
+                                    <span className="text-xs text-slate-600 line-clamp-2">
+                                      {appointment.notes}
+                                    </span>
+                                  </div>
+                                )}
+                                <div className="flex items-center gap-1 pt-1">
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-6 px-2 text-xs"
+                                    onClick={() => handleViewAppointmentDetails(appointment)}
+                                  >
+                                    Details
+                                  </Button>
+                                </div>
                               </div>
                             )}
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   ) : (
                     <p className="text-sm text-slate-500">
