@@ -8,6 +8,8 @@ This is a full-stack pet grooming management system built with React, Node.js, E
 
 Preferred communication style: Simple, everyday language.
 
+**CRITICAL REQUIREMENT**: This is a live application being used by clients. No changes can be made to functionality, UI, or behavior without explicit user consent. All modifications must be approved before implementation.
+
 ## System Architecture
 
 ### Frontend Architecture
