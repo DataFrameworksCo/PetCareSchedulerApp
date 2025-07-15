@@ -6,12 +6,13 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { MoreVertical, Plus, Search, Edit, Trash2, Calendar, CheckCircle, LogIn, LogOut, Clock, DollarSign, Printer } from "lucide-react";
+import { MoreVertical, Plus, Search, Edit, Trash2, Calendar, CheckCircle, LogIn, LogOut, Clock, DollarSign, Printer, Package } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import AppointmentModal from "@/components/appointment-modal";
+import MultiServiceAppointmentModal from "@/components/multi-service-appointment-modal";
 import CheckoutModal from "@/components/checkout-modal";
 import LateAppointmentModal from "@/components/late-appointment-modal";
 import DailyAppointmentsView from "@/components/daily-appointments-view";
@@ -22,6 +23,7 @@ import { AppointmentWithDetails } from "@shared/schema";
 
 export default function Appointments() {
   const [appointmentModalOpen, setAppointmentModalOpen] = useState(false);
+  const [multiServiceModalOpen, setMultiServiceModalOpen] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState<AppointmentWithDetails | undefined>();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -225,6 +227,14 @@ export default function Appointments() {
           <Button onClick={handleNewAppointment} className="flex items-center space-x-2">
             <Plus size={16} />
             <span>New Appointment</span>
+          </Button>
+          <Button 
+            onClick={() => setMultiServiceModalOpen(true)} 
+            variant="outline" 
+            className="flex items-center space-x-2"
+          >
+            <Package size={16} />
+            <span>Multi-Service</span>
           </Button>
         </div>
       </header>
@@ -514,6 +524,16 @@ export default function Appointments() {
         open={appointmentModalOpen}
         onOpenChange={handleCloseModal}
         appointment={selectedAppointment}
+      />
+
+      {/* Multi-Service Appointment Modal */}
+      <MultiServiceAppointmentModal
+        open={multiServiceModalOpen}
+        onOpenChange={setMultiServiceModalOpen}
+        onComplete={() => {
+          setMultiServiceModalOpen(false);
+          queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+        }}
       />
 
       {/* Check-in Modal */}

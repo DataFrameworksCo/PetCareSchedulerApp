@@ -1810,6 +1810,75 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Multi-service appointment creation
+  app.post("/api/appointments/multi-service", requireAuth, checkPermission("appointments", "create"), async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const { services, clientId, petId, locationId, notes, isWalkIn, walkInClientName, walkInPetName, walkInPetBreed, walkInPetGender, walkInContactNumber } = req.body;
+
+      // Create parent appointment for multi-service booking
+      const parentAppointment = await storage.createAppointment({
+        organizationId,
+        clientId: isWalkIn ? null : clientId,
+        petId: isWalkIn ? null : petId,
+        locationId,
+        type: "multi-service",
+        date: services[0].date,
+        time: services[0].time,
+        duration: "0", // Will be calculated from services
+        status: "scheduled",
+        notes: notes || "",
+        price: "0.00",
+        isMultiService: true,
+        serviceBundle: services,
+        isWalkIn,
+        walkInClientName,
+        walkInPetName,
+        walkInPetBreed,
+        walkInPetGender,
+        walkInContactNumber,
+      });
+
+      // Create individual appointments for each service
+      const createdAppointments = [];
+      for (let i = 0; i < services.length; i++) {
+        const service = services[i];
+        const appointment = await storage.createAppointment({
+          organizationId,
+          clientId: isWalkIn ? null : clientId,
+          petId: isWalkIn ? null : petId,
+          locationId,
+          type: service.type,
+          date: service.date,
+          time: service.time || "00:00",
+          duration: service.duration || "60",
+          status: "scheduled",
+          notes: service.notes || "",
+          price: service.price || "0.00",
+          endDate: service.endDate,
+          boardingDays: service.boardingDays,
+          isMultiService: true,
+          parentAppointmentId: parentAppointment.id,
+          isWalkIn,
+          walkInClientName,
+          walkInPetName,
+          walkInPetBreed,
+          walkInPetGender,
+          walkInContactNumber,
+        });
+        createdAppointments.push(appointment);
+      }
+
+      res.json({
+        parentAppointment,
+        services: createdAppointments,
+      });
+    } catch (error) {
+      console.error("Error creating multi-service appointment:", error);
+      res.status(500).json({ message: "Failed to create multi-service appointment" });
+    }
+  });
+
   // Closure dates routes
   app.get("/api/closure-dates", requireAuth, async (req, res) => {
     try {

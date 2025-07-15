@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Building2, Phone, Mail, CheckCircle, ArrowRight, ArrowLeft, Sparkles, MapPin, Clock, Users, Settings, Calendar, Info, SkipForward } from "lucide-react";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -28,7 +29,7 @@ const businessSetupSchema = z.object({
   weekendScheduling: z.boolean().default(true),
   autoConfirmAppointments: z.boolean().default(false),
   requireClientConfirmation: z.boolean().default(true),
-  defaultServiceType: z.string().optional(),
+  serviceTypes: z.array(z.string()).min(1, "At least one service type is required"),
   timeZone: z.string().default("America/New_York"),
 });
 
@@ -65,7 +66,7 @@ const WIZARD_STEPS = [
     title: 'Final Configuration',
     description: 'Complete your setup',
     icon: Settings,
-    fields: ['requireClientConfirmation', 'defaultServiceType', 'timeZone']
+    fields: ['requireClientConfirmation', 'serviceTypes', 'timeZone']
   },
   {
     id: 'confirmation',
@@ -92,7 +93,7 @@ export default function BusinessSetupWizard({ open, onOpenChange, onComplete }: 
       weekendScheduling: true,
       autoConfirmAppointments: false,
       requireClientConfirmation: true,
-      defaultServiceType: "grooming",
+      serviceTypes: ["grooming"],
       timeZone: "America/New_York",
     },
   });
@@ -425,28 +426,43 @@ export default function BusinessSetupWizard({ open, onOpenChange, onComplete }: 
 
             <FormField
               control={form.control}
-              name="defaultServiceType"
+              name="serviceTypes"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-sm font-medium">Default Service Type</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select service type" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="grooming">Pet Grooming</SelectItem>
-                      <SelectItem value="boarding">Pet Boarding</SelectItem>
-                      <SelectItem value="veterinary">Veterinary Care</SelectItem>
-                      <SelectItem value="daycare">Pet Daycare</SelectItem>
-                      <SelectItem value="training">Pet Training</SelectItem>
-                      <SelectItem value="other">Other Services</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormDescription className="text-xs text-gray-500">
-                    What type of services do you primarily offer?
+                  <FormLabel className="text-sm font-medium">Services Offered</FormLabel>
+                  <FormDescription className="text-xs text-gray-500 mb-3">
+                    Select all services your business offers
                   </FormDescription>
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      { value: "grooming", label: "Pet Grooming" },
+                      { value: "boarding", label: "Pet Boarding" },
+                      { value: "veterinary", label: "Veterinary Care" },
+                      { value: "daycare", label: "Pet Daycare" },
+                      { value: "training", label: "Pet Training" },
+                      { value: "other", label: "Other Services" },
+                    ].map((service) => (
+                      <div key={service.value} className="flex items-center space-x-2">
+                        <Checkbox
+                          id={service.value}
+                          checked={field.value?.includes(service.value)}
+                          onCheckedChange={(checked) => {
+                            if (checked) {
+                              field.onChange([...field.value, service.value]);
+                            } else {
+                              field.onChange(field.value?.filter((v) => v !== service.value));
+                            }
+                          }}
+                        />
+                        <label
+                          htmlFor={service.value}
+                          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                        >
+                          {service.label}
+                        </label>
+                      </div>
+                    ))}
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}

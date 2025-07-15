@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, Clock, User, Phone, Calendar, MapPin, FileText, Eye, Edit, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, Clock, User2, Phone, Calendar, MapPin, FileText, Eye, Edit, Trash2 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -118,9 +118,9 @@ export default function DailyAppointmentsView({
       <CardContent className="space-y-2">
         {sortedAppointments.map((appointment) => {
           const isExpanded = expandedAppointments.has(appointment.id);
-          const clientName = appointment.isWalkIn ? appointment.walkInClientName : appointment.client?.name;
-          const petName = appointment.isWalkIn ? appointment.walkInPetName : appointment.pet?.name;
-          const contactNumber = appointment.isWalkIn ? appointment.walkInContactNumber : appointment.client?.phone;
+          const clientName = appointment.isWalkIn ? appointment.walkInClientName : appointment.client?.name || 'Unknown Client';
+          const petName = appointment.isWalkIn ? appointment.walkInPetName : appointment.pet?.name || 'Unknown Pet';
+          const contactNumber = appointment.isWalkIn ? appointment.walkInContactNumber : appointment.client?.phone || '';
           
           return (
             <Collapsible key={appointment.id}>
@@ -135,7 +135,7 @@ export default function DailyAppointmentsView({
                       <span className="font-medium text-sm">{appointment.time}</span>
                     </div>
                     <div className="flex items-center space-x-1">
-                      <User className="h-3 w-3 text-gray-500" />
+                      <User2 className="h-3 w-3 text-gray-500" />
                       <span className="font-medium text-sm">{clientName}</span>
                     </div>
                     <div className="text-xs text-gray-600">
@@ -167,7 +167,7 @@ export default function DailyAppointmentsView({
                   <div className="grid grid-cols-2 gap-3 text-sm">
                     <div className="space-y-1">
                       <div className="flex items-center gap-1">
-                        <User className="h-3 w-3 text-gray-500" />
+                        <User2 className="h-3 w-3 text-gray-500" />
                         <span className="font-medium text-xs">Client:</span>
                         <span className="text-xs">{clientName}</span>
                       </div>
