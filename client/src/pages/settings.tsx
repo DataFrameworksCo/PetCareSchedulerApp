@@ -24,7 +24,7 @@ import type { Tag as TagType, Location } from "@shared/schema";
 
 // Business Information Card Component
 function BusinessInfoCard() {
-  const { data: authData } = useAuth();
+  const { user, organization } = useAuth();
   const { toast } = useToast();
   const [businessInfo, setBusinessInfo] = useState({
     name: "",
@@ -38,16 +38,17 @@ function BusinessInfoCard() {
 
   // Load current organization data
   useEffect(() => {
-    if (authData?.organization) {
+    console.log("Organization data:", organization);
+    if (organization) {
       setBusinessInfo({
-        name: authData.organization.name || "",
-        phone: authData.organization.phone || "",
-        address: authData.organization.address || "",
-        email: authData.organization.email || "",
-        website: authData.organization.website || ""
+        name: organization.name || "",
+        phone: organization.phone || "",
+        address: organization.address || "",
+        email: organization.email || "",
+        website: organization.website || ""
       });
     }
-  }, [authData]);
+  }, [organization]);
 
   const handleInputChange = (field: keyof typeof businessInfo, value: string) => {
     setBusinessInfo(prev => ({ ...prev, [field]: value }));
