@@ -70,7 +70,7 @@ export default function Dashboard() {
   const today = getTodayDate();
 
   const { data: todayAppointments = [], isLoading: appointmentsLoading } = useQuery<AppointmentWithDetails[]>({
-    queryKey: ["/api/appointments", { date: today }],
+    queryKey: [`/api/appointments?date=${today}`],
   });
 
   const { data: clients = [] } = useQuery<Client[]>({
