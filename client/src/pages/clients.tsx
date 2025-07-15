@@ -10,6 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ClientModal from "@/components/client-modal-fixed";
 import ClientFormInline from "@/components/client-form-inline";
+import PetFormInline from "@/components/pet-form-inline";
 import PetModal from "@/components/pet-modal";
 import PetProfileDetailed from "@/components/pet-profile-detailed";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -19,6 +20,7 @@ import { Client, Pet, AppointmentWithDetails, Tag as TagType } from "@shared/sch
 export default function Clients() {
   const [clientModalOpen, setClientModalOpen] = useState(false);
   const [showInlineForm, setShowInlineForm] = useState(false);
+  const [showPetForm, setShowPetForm] = useState(false);
   const [petModalOpen, setPetModalOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | undefined>();
   const [selectedPet, setSelectedPet] = useState<Pet | undefined>();
@@ -109,7 +111,7 @@ export default function Clients() {
   const handleAddPet = (clientId: number) => {
     setSelectedPet(undefined);
     setSelectedClientId(clientId);
-    setPetModalOpen(true);
+    setShowPetForm(true);
   };
 
   const handleEditPet = (pet: Pet) => {
@@ -247,6 +249,17 @@ export default function Clients() {
       {showInlineForm && (
         <div className="mb-8">
           <ClientFormInline onClose={() => setShowInlineForm(false)} />
+        </div>
+      )}
+
+      {/* Inline Pet Form */}
+      {showPetForm && (
+        <div className="mb-8">
+          <PetFormInline 
+            onClose={() => setShowPetForm(false)} 
+            clientId={selectedClientId}
+            clientName={clients.find(c => c.id === selectedClientId)?.name || "Client"}
+          />
         </div>
       )}
 
