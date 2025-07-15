@@ -1167,6 +1167,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = (req.session as any).userId;
       const { currentPassword, newPassword } = req.body;
       
+      console.log("Password change request for user:", userId);
+      console.log("Request body received:", { currentPassword: "***", newPassword: "***" });
+      
       if (!currentPassword || !newPassword) {
         return res.status(400).json({ message: "Current password and new password are required" });
       }
@@ -1176,12 +1179,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const user = await storage.getUserById(userId);
+      console.log("User found:", user ? "Yes" : "No");
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
       
       // Verify current password
       const isCurrentPasswordValid = await bcrypt.compare(currentPassword, user.password);
+      console.log("Current password valid:", isCurrentPasswordValid);
       if (!isCurrentPasswordValid) {
         return res.status(400).json({ message: "Current password is incorrect" });
       }
@@ -1195,14 +1200,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         requirePasswordChange: false
       });
       
+      console.log("User updated:", updatedUser ? "Yes" : "No");
       if (!updatedUser) {
-        return res.status(404).json({ message: "User not found" });
+        return res.status(404).json({ message: "User not found during update" });
       }
       
       res.json({ message: "Password changed successfully" });
     } catch (error) {
       console.error("Change password error:", error);
-      res.status(500).json({ message: "Failed to change password" });
+      res.status(500).json({ message: "Failed to reset password" });
     }
   });
 
