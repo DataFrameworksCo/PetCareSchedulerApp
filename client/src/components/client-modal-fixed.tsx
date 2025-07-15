@@ -117,8 +117,10 @@ export default function ClientModalFixed({ open, onOpenChange, client }: ClientM
     console.log("Current form values:", form.getValues());
     console.log("Form is valid:", form.formState.isValid);
     
-    // Manually trigger form submission
-    form.handleSubmit(handleSubmit)();
+    // Get current values and submit directly
+    const values = form.getValues();
+    console.log("Direct submission with values:", values);
+    handleSubmit(values);
   };
 
   return (
@@ -218,13 +220,17 @@ export default function ClientModalFixed({ open, onOpenChange, client }: ClientM
               >
                 Cancel
               </Button>
-              <Button
+              <button
                 type="button"
                 disabled={createMutation.isPending || updateMutation.isPending}
-                onClick={handleButtonClick}
+                onClick={() => {
+                  console.log("BUTTON CLICKED - RAW BUTTON");
+                  handleButtonClick();
+                }}
+                className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2"
               >
                 {createMutation.isPending || updateMutation.isPending ? "Saving..." : (client ? "Update Client" : "Add Client")}
-              </Button>
+              </button>
             </div>
           </div>
         </Form>
