@@ -16,8 +16,13 @@ export interface User {
 export interface Organization {
   id: number;
   name: string;
-  slug: string;
+  subdomain: string;
+  industry: string;
   adminUsername: string;
+  phone?: string;
+  address?: string;
+  email?: string;
+  website?: string;
   createdAt: string;
   updatedAt: string;
 }

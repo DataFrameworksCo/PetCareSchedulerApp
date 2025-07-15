@@ -2195,16 +2195,22 @@ export class DatabaseStorage implements IStorage {
     email?: string;
     website?: string;
   }): Promise<Organization | undefined> {
+    console.log("Storage: Updating organization", organizationId, "with data:", businessInfo);
+    
     const updateData: any = {
       updatedAt: new Date(),
       ...businessInfo
     };
+
+    console.log("Storage: Update data:", updateData);
 
     const [updatedOrganization] = await db
       .update(organizations)
       .set(updateData)
       .where(eq(organizations.id, organizationId))
       .returning();
+
+    console.log("Storage: Updated organization result:", updatedOrganization);
 
     return updatedOrganization;
   }

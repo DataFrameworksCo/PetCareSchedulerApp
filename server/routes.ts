@@ -1857,6 +1857,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const organizationId = (req.session as any).organizationId;
       const { name, phone, address, email, website } = req.body;
       
+      console.log("Updating business info for organization:", organizationId);
+      console.log("Request body:", req.body);
+      
       const updatedOrganization = await storage.updateOrganizationBusinessInfo(organizationId, {
         name,
         phone,
@@ -1864,6 +1867,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         email,
         website
       });
+      
+      console.log("Updated organization:", updatedOrganization);
       
       if (!updatedOrganization) {
         return res.status(404).json({ message: "Organization not found" });

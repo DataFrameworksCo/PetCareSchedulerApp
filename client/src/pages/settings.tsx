@@ -56,7 +56,9 @@ function BusinessInfoCard() {
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      await apiRequest("PUT", "/api/organization/business-info", businessInfo);
+      console.log("Saving business info:", businessInfo);
+      const response = await apiRequest("PUT", "/api/organization/business-info", businessInfo);
+      console.log("Save response:", response);
       toast({
         title: "Success",
         description: "Business information updated successfully",
@@ -64,6 +66,7 @@ function BusinessInfoCard() {
       // Refresh auth data to show updated info
       queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
     } catch (error: any) {
+      console.error("Save error:", error);
       toast({
         title: "Error",
         description: error.message || "Failed to update business information",
