@@ -1465,12 +1465,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Locations
-  async getLocations(): Promise<Location[]> {
-    return await db.select().from(locations);
+  async getLocations(organizationId: number): Promise<Location[]> {
+    return await db.select().from(locations).where(eq(locations.organizationId, organizationId));
   }
 
-  async getLocation(id: number): Promise<Location | undefined> {
-    const [location] = await db.select().from(locations).where(eq(locations.id, id));
+  async getLocation(id: number, organizationId: number): Promise<Location | undefined> {
+    const [location] = await db.select().from(locations).where(and(eq(locations.id, id), eq(locations.organizationId, organizationId)));
     return location || undefined;
   }
 
@@ -1482,33 +1482,43 @@ export class DatabaseStorage implements IStorage {
     return location;
   }
 
-  async updateLocation(id: number, updateData: Partial<InsertLocation>): Promise<Location | undefined> {
+  async updateLocation(id: number, updateData: Partial<InsertLocation>, organizationId: number): Promise<Location | undefined> {
     const [location] = await db
       .update(locations)
       .set(updateData)
-      .where(eq(locations.id, id))
+      .where(and(eq(locations.id, id), eq(locations.organizationId, organizationId)))
       .returning();
     return location || undefined;
   }
 
-  async deleteLocation(id: number): Promise<boolean> {
-    const result = await db.delete(locations).where(eq(locations.id, id));
+  async deleteLocation(id: number, organizationId: number): Promise<boolean> {
+    const result = await db.delete(locations).where(and(eq(locations.id, id), eq(locations.organizationId, organizationId)));
     return (result.rowCount || 0) > 0;
   }
 
   // Business hours and closures
-  async getBusinessHours(): Promise<BusinessHours[]> {
+  async getBusinessHours(organizationId?: number): Promise<BusinessHours[]> {
+    if (organizationId) {
+      return await db.select().from(businessHours).where(eq(businessHours.organizationId, organizationId)).orderBy(asc(businessHours.dayOfWeek));
+    }
     return await db.select().from(businessHours).orderBy(asc(businessHours.dayOfWeek));
   }
 
-  async updateBusinessHours(dayOfWeek: number, hours: Partial<InsertBusinessHours>): Promise<BusinessHours> {
-    const [existing] = await db.select().from(businessHours).where(eq(businessHours.dayOfWeek, dayOfWeek));
+  async updateBusinessHours(dayOfWeek: number, hours: Partial<InsertBusinessHours>, organizationId?: number): Promise<BusinessHours> {
+    let query = db.select().from(businessHours).where(eq(businessHours.dayOfWeek, dayOfWeek));
+    if (organizationId) {
+      query = query.where(eq(businessHours.organizationId, organizationId));
+    }
+    const [existing] = await query;
     
     if (existing) {
-      const [updated] = await db.update(businessHours)
+      let updateQuery = db.update(businessHours)
         .set({ ...hours, updatedAt: new Date() })
-        .where(eq(businessHours.dayOfWeek, dayOfWeek))
-        .returning();
+        .where(eq(businessHours.dayOfWeek, dayOfWeek));
+      if (organizationId) {
+        updateQuery = updateQuery.where(eq(businessHours.organizationId, organizationId));
+      }
+      const [updated] = await updateQuery.returning();
       return updated;
     } else {
       const [created] = await db.insert(businessHours)
@@ -1518,7 +1528,10 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getClosureDates(): Promise<ClosureDate[]> {
+  async getClosureDates(organizationId?: number): Promise<ClosureDate[]> {
+    if (organizationId) {
+      return await db.select().from(closureDates).where(eq(closureDates.organizationId, organizationId)).orderBy(asc(closureDates.date));
+    }
     return await db.select().from(closureDates).orderBy(asc(closureDates.date));
   }
 
@@ -1529,9 +1542,13 @@ export class DatabaseStorage implements IStorage {
     return created;
   }
 
-  async deleteClosureDate(id: number): Promise<boolean> {
+  async deleteClosureDate(id: number, organizationId?: number): Promise<boolean> {
     try {
-      const result = await db.delete(closureDates).where(eq(closureDates.id, id));
+      let query = db.delete(closureDates).where(eq(closureDates.id, id));
+      if (organizationId) {
+        query = query.where(eq(closureDates.organizationId, organizationId));
+      }
+      const result = await query;
       return (result.rowCount ?? 0) > 0;
     } catch (error) {
       console.error("Error deleting closure date:", error);

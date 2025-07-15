@@ -18,6 +18,7 @@ import BusinessHoursSettings from "@/components/business-hours-settings";
 import { QuickActionsEditor } from "@/components/quick-actions-editor";
 import { TwoFactorSettings } from "@/components/two-factor-settings";
 import { TwoFactorSetup } from "@/components/two-factor-setup";
+import LocationWizard from "@/components/location-wizard";
 import type { Tag as TagType, Location } from "@shared/schema";
 
 // Password Change Form Component
@@ -245,10 +246,8 @@ export default function Settings() {
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   
   // Location management state
-  const [newLocationName, setNewLocationName] = useState("");
-  const [newLocationAddress, setNewLocationAddress] = useState("");
-  const [newLocationPhone, setNewLocationPhone] = useState("");
-  const [newLocationEmail, setNewLocationEmail] = useState("");
+  const [locationWizardOpen, setLocationWizardOpen] = useState(false);
+  const [editingLocation, setEditingLocation] = useState<Location | null>(null);
   const [show2FASetup, setShow2FASetup] = useState(false);
 
   const { data: tags = [], isLoading: tagsLoading } = useQuery<TagType[]>({
@@ -285,21 +284,15 @@ export default function Settings() {
     },
   });
 
-  const createLocationMutation = useMutation({
-    mutationFn: (locationData: { name: string; address: string; phone?: string; email?: string }) => 
-      apiRequest("POST", "/api/locations", locationData),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
-      setNewLocationName("");
-      setNewLocationAddress("");
-      setNewLocationPhone("");
-      setNewLocationEmail("");
-      toast({ title: "Success", description: "Location added successfully" });
-    },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to add location", variant: "destructive" });
-    },
-  });
+  const openLocationWizard = (location?: Location) => {
+    setEditingLocation(location || null);
+    setLocationWizardOpen(true);
+  };
+
+  const closeLocationWizard = () => {
+    setLocationWizardOpen(false);
+    setEditingLocation(null);
+  };
 
   const deleteLocationMutation = useMutation({
     mutationFn: (locationId: number) => apiRequest("DELETE", `/api/locations/${locationId}`),
@@ -379,18 +372,9 @@ export default function Settings() {
     }
   };
 
-  const handleCreateLocation = () => {
-    if (!newLocationName.trim() || !newLocationAddress.trim()) {
-      toast({ title: "Error", description: "Location name and address are required", variant: "destructive" });
-      return;
-    }
-    
-    createLocationMutation.mutate({
-      name: newLocationName.trim(),
-      address: newLocationAddress.trim(),
-      phone: newLocationPhone.trim() || undefined,
-      email: newLocationEmail.trim() || undefined,
-    });
+  const handleLocationWizardComplete = () => {
+    queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
+    closeLocationWizard();
   };
 
   const handleDeleteLocation = (locationId: number) => {
@@ -652,57 +636,20 @@ export default function Settings() {
             </CardHeader>
             <CardContent className="space-y-6">
               {/* Add New Location */}
-              <div className="space-y-4 border rounded-lg p-4">
-                <h4 className="font-medium">Add New Location</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="location-name">Location Name</Label>
-                    <Input
-                      id="location-name"
-                      placeholder="e.g., Downtown Branch"
-                      value={newLocationName}
-                      onChange={(e) => setNewLocationName(e.target.value)}
-                    />
+              <div className="space-y-4 border rounded-lg p-4 bg-gradient-to-r from-blue-50 to-purple-50">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="font-medium text-gray-900">Manage Your Locations</h4>
+                    <p className="text-sm text-gray-600 mt-1">Use our guided wizard to add or edit business locations</p>
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="location-phone">Phone (Optional)</Label>
-                    <Input
-                      id="location-phone"
-                      placeholder="(555) 123-4567"
-                      value={newLocationPhone}
-                      onChange={(e) => setNewLocationPhone(e.target.value)}
-                    />
-                  </div>
+                  <Button 
+                    onClick={() => openLocationWizard()}
+                    className="flex items-center space-x-2"
+                  >
+                    <Plus size={16} />
+                    <span>Add New Location</span>
+                  </Button>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="location-address">Address</Label>
-                    <Input
-                      id="location-address"
-                      placeholder="123 Main St, City, State 12345"
-                      value={newLocationAddress}
-                      onChange={(e) => setNewLocationAddress(e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="location-email">Email (Optional)</Label>
-                    <Input
-                      id="location-email"
-                      type="email"
-                      placeholder="location@business.com"
-                      value={newLocationEmail}
-                      onChange={(e) => setNewLocationEmail(e.target.value)}
-                    />
-                  </div>
-                </div>
-                <Button 
-                  onClick={handleCreateLocation}
-                  disabled={!newLocationName.trim() || !newLocationAddress.trim() || createLocationMutation.isPending}
-                  className="flex items-center space-x-2"
-                >
-                  <Plus size={16} />
-                  <span>{createLocationMutation.isPending ? "Adding..." : "Add Location"}</span>
-                </Button>
               </div>
 
               {/* Existing Locations */}
@@ -730,15 +677,25 @@ export default function Settings() {
                               <p className="text-sm text-slate-500">Email: {location.email}</p>
                             )}
                           </div>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleDeleteLocation(location.id)}
-                            disabled={locations.length <= 1 || deleteLocationMutation.isPending}
-                            className="text-red-600 hover:text-red-700"
-                          >
-                            <Trash2 size={14} />
-                          </Button>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => openLocationWizard(location)}
+                              className="text-blue-600 hover:text-blue-700"
+                            >
+                              <Edit size={14} />
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleDeleteLocation(location.id)}
+                              disabled={locations.length <= 1 || deleteLocationMutation.isPending}
+                              className="text-red-600 hover:text-red-700"
+                            >
+                              <Trash2 size={14} />
+                            </Button>
+                          </div>
                         </div>
                         {locations.length <= 1 && (
                           <p className="text-xs text-amber-600 bg-amber-50 p-2 rounded">
@@ -1171,6 +1128,13 @@ export default function Settings() {
           </div>
         </DialogContent>
       </Dialog>
+      
+      <LocationWizard
+        open={locationWizardOpen}
+        onOpenChange={setLocationWizardOpen}
+        location={editingLocation}
+        onComplete={handleLocationWizardComplete}
+      />
     </div>
   );
 }
