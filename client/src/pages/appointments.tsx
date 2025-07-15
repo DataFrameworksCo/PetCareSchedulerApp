@@ -549,11 +549,11 @@ export default function Appointments() {
 
       {/* Check-in Modal */}
       <Dialog open={checkInModalOpen} onOpenChange={setCheckInModalOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Check In Pet</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
+          <div className="space-y-4 max-h-[calc(85vh-120px)] overflow-y-auto pr-1">
             {selectedAppointment && (
               <div className="bg-slate-50 p-4 rounded-lg">
                 <h4 className="font-medium text-slate-900">

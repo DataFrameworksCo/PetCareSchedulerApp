@@ -96,7 +96,7 @@ export default function CheckoutModal({ open, onOpenChange, appointment }: Check
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Check className="h-5 w-5 text-green-600" />
@@ -104,7 +104,7 @@ export default function CheckoutModal({ open, onOpenChange, appointment }: Check
           </DialogTitle>
         </DialogHeader>
         
-        <div className="space-y-4">
+        <div className="space-y-4 max-h-[calc(85vh-120px)] overflow-y-auto pr-1">
           {/* Appointment Details */}
           <div className="bg-slate-50 p-4 rounded-lg">
             <h4 className="font-medium text-slate-900 mb-2">Appointment Details</h4>
