@@ -8,7 +8,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { MoreVertical, Plus, Search, Mail, Phone, MapPin, Edit, Trash2, PawPrint, ChevronDown, ChevronRight, Tag, X } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import ClientModal from "@/components/client-modal";
+import ClientModal from "@/components/client-modal-fixed";
 import PetModal from "@/components/pet-modal";
 import PetProfileDetailed from "@/components/pet-profile-detailed";
 import { apiRequest, queryClient } from "@/lib/queryClient";
