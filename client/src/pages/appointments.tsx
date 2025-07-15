@@ -506,15 +506,7 @@ export default function Appointments() {
         open={lateAppointmentModalOpen}
         onOpenChange={setLateAppointmentModalOpen}
         appointment={selectedAppointment}
-        type={lateAppointmentType}
-        onAcknowledge={(type) => {
-          if (selectedAppointment) {
-            lateAppointmentMutation.mutate({ 
-              id: selectedAppointment.id, 
-              type: type
-            });
-          }
-        }}
+        notificationType={lateAppointmentType}
       />
 
       {/* Checkout Modal */}
