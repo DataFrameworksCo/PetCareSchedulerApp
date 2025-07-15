@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { 
   DndContext, 
   closestCenter,
@@ -45,6 +46,7 @@ export default function Dashboard() {
   const [customizationPanelOpen, setCustomizationPanelOpen] = useState(false);
 
   const { user } = useAuth();
+  const [, navigate] = useLocation();
 
   const {
     widgets,
@@ -343,7 +345,7 @@ export default function Dashboard() {
             </Button>
             
             <Button 
-              onClick={() => setClientModalOpen(true)}
+              onClick={() => navigate('/clients?action=add')}
               variant="outline" 
               className="flex-1 sm:flex-none touch-manipulation h-12 sm:h-10 text-sm sm:text-base"
             >

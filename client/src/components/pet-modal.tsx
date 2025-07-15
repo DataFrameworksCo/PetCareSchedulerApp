@@ -243,7 +243,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md" onPointerDownOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>
             {pet ? "Edit Pet" : "Add New Pet"}

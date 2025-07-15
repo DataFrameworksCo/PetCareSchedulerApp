@@ -1,0 +1,192 @@
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { X } from "lucide-react";
+
+interface PetFormInlineProps {
+  onClose: () => void;
+  clientId: number;
+  clientName: string;
+}
+
+export default function PetFormInline({ onClose, clientId, clientName }: PetFormInlineProps) {
+  const { toast } = useToast();
+  const [formData, setFormData] = useState({
+    name: "",
+    breed: "",
+    gender: "",
+    color: "",
+    age: "",
+    weight: "",
+    specialNotes: "",
+    clientId: clientId,
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: typeof formData) => {
+      console.log("Creating pet with data:", data);
+      const response = await apiRequest("POST", "/api/pets", data);
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`HTTP error! status: ${response.status}, message: ${errorText}`);
+      }
+      const result = await response.json();
+      console.log("Pet creation response:", result);
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/pets"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      toast({ title: "Success", description: "Pet added successfully" });
+      onClose();
+      setFormData({ name: "", breed: "", gender: "", color: "", age: "", weight: "", specialNotes: "", clientId: clientId });
+    },
+    onError: (error: any) => {
+      console.error("Pet creation error:", error);
+      toast({ title: "Error", description: error.message || "Failed to add pet", variant: "destructive" });
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    console.log("Form submitted with data:", formData);
+    
+    if (!formData.name || !formData.breed) {
+      toast({ title: "Error", description: "Please fill in name and breed", variant: "destructive" });
+      return;
+    }
+    
+    createMutation.mutate(formData);
+  };
+
+  return (
+    <Card className="w-full max-w-md mx-auto">
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle>Add Pet for {clientName}</CardTitle>
+        <Button variant="ghost" size="sm" onClick={onClose}>
+          <X className="h-4 w-4" />
+        </Button>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="name" className="block text-sm font-medium mb-1">
+              Pet Name *
+            </label>
+            <Input
+              id="name"
+              value={formData.name}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              placeholder="Pet name"
+              required
+            />
+          </div>
+
+          <div>
+            <label htmlFor="breed" className="block text-sm font-medium mb-1">
+              Breed *
+            </label>
+            <Input
+              id="breed"
+              value={formData.breed}
+              onChange={(e) => setFormData({ ...formData, breed: e.target.value })}
+              placeholder="e.g., Labrador Retriever"
+              required
+            />
+          </div>
+
+          <div>
+            <label htmlFor="gender" className="block text-sm font-medium mb-1">
+              Gender
+            </label>
+            <Select value={formData.gender} onValueChange={(value) => setFormData({ ...formData, gender: value })}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select gender" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="male">Male</SelectItem>
+                <SelectItem value="female">Female</SelectItem>
+                <SelectItem value="neutered">Neutered</SelectItem>
+                <SelectItem value="spayed">Spayed</SelectItem>
+                <SelectItem value="unknown">Unknown</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <label htmlFor="color" className="block text-sm font-medium mb-1">
+              Color
+            </label>
+            <Input
+              id="color"
+              value={formData.color}
+              onChange={(e) => setFormData({ ...formData, color: e.target.value })}
+              placeholder="e.g., Golden, Black, Brown"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="age" className="block text-sm font-medium mb-1">
+                Age (years)
+              </label>
+              <Input
+                id="age"
+                type="number"
+                value={formData.age}
+                onChange={(e) => setFormData({ ...formData, age: e.target.value })}
+                placeholder="3"
+                min="0"
+                max="30"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="weight" className="block text-sm font-medium mb-1">
+                Weight
+              </label>
+              <Input
+                id="weight"
+                value={formData.weight}
+                onChange={(e) => setFormData({ ...formData, weight: e.target.value })}
+                placeholder="25 lbs"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="specialNotes" className="block text-sm font-medium mb-1">
+              Special Notes
+            </label>
+            <Textarea
+              id="specialNotes"
+              value={formData.specialNotes}
+              onChange={(e) => setFormData({ ...formData, specialNotes: e.target.value })}
+              placeholder="Any special notes about the pet..."
+              rows={3}
+            />
+          </div>
+
+          <div className="flex items-center justify-end space-x-3 pt-4">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button 
+              type="submit" 
+              disabled={createMutation.isPending}
+              onClick={() => console.log("Submit button clicked")}
+            >
+              {createMutation.isPending ? "Adding..." : "Add Pet"}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
