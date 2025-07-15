@@ -9,6 +9,7 @@ import { MoreVertical, Plus, Search, Mail, Phone, MapPin, Edit, Trash2, PawPrint
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ClientModal from "@/components/client-modal-fixed";
+import ClientFormInline from "@/components/client-form-inline";
 import PetModal from "@/components/pet-modal";
 import PetProfileDetailed from "@/components/pet-profile-detailed";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -17,6 +18,7 @@ import { Client, Pet, AppointmentWithDetails, Tag as TagType } from "@shared/sch
 
 export default function Clients() {
   const [clientModalOpen, setClientModalOpen] = useState(false);
+  const [showInlineForm, setShowInlineForm] = useState(false);
   const [petModalOpen, setPetModalOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | undefined>();
   const [selectedPet, setSelectedPet] = useState<Pet | undefined>();
@@ -101,7 +103,7 @@ export default function Clients() {
 
   const handleNewClient = () => {
     setSelectedClient(undefined);
-    setClientModalOpen(true);
+    setShowInlineForm(true);
   };
 
   const handleAddPet = (clientId: number) => {
@@ -240,6 +242,13 @@ export default function Clients() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Inline Client Form */}
+      {showInlineForm && (
+        <div className="mb-8">
+          <ClientFormInline onClose={() => setShowInlineForm(false)} />
+        </div>
+      )}
 
       {/* Clients Grid */}
       {filteredClients.length === 0 ? (
