@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertClientSchema, insertPetSchema, insertAppointmentSchema, insertUserSchema, insertRoleSchema, insertReportSchema, insertBusinessHoursSchema, insertClosureDateSchema, insertLocationSchema, insertPeriodicReportSchema, strongPasswordSchema, insertTicketSchema, insertTicketResponseSchema, insertHelpdeskTicketSchema, insertHelpdeskMessageSchema, insertNotificationSchema } from "@shared/schema";
+import { insertClientSchema, insertPetSchema, insertAppointmentSchema, insertUserSchema, insertRoleSchema, insertReportSchema, insertBusinessHoursSchema, insertClosureDateSchema, insertLocationSchema, insertPeriodicReportSchema, strongPasswordSchema, insertTicketSchema, insertTicketResponseSchema, insertHelpdeskTicketSchema, insertHelpdeskMessageSchema, insertNotificationSchema, insertCustomBreedSchema } from "@shared/schema";
 import { emailService } from "./email-service";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
@@ -1758,6 +1758,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting location:", error);
       res.status(500).json({ message: "Failed to delete location" });
+    }
+  });
+
+  // Custom Breeds routes
+  app.get("/api/custom-breeds", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const breeds = await storage.getCustomBreeds(organizationId);
+      res.json(breeds);
+    } catch (error) {
+      console.error("Error fetching custom breeds:", error);
+      res.status(500).json({ message: "Failed to fetch custom breeds" });
+    }
+  });
+
+  app.post("/api/custom-breeds", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const breedData = { ...req.body, organizationId };
+      const validatedData = insertCustomBreedSchema.parse(breedData);
+      const breed = await storage.createCustomBreed(validatedData);
+      res.status(201).json(breed);
+    } catch (error) {
+      console.error("Error creating custom breed:", error);
+      res.status(500).json({ message: "Failed to create custom breed" });
+    }
+  });
+
+  app.delete("/api/custom-breeds/:id", requireAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
+      const success = await storage.deleteCustomBreed(id, organizationId);
+      if (!success) {
+        return res.status(404).json({ message: "Custom breed not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting custom breed:", error);
+      res.status(500).json({ message: "Failed to delete custom breed" });
     }
   });
 

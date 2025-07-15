@@ -268,6 +268,14 @@ export const periodicReports = pgTable("periodic_reports", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Custom breeds system
+export const customBreeds = pgTable("custom_breeds", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  name: varchar("name", { length: 100 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Tags system
 export const tags = pgTable("tags", {
   id: serial("id").primaryKey(),
@@ -567,6 +575,11 @@ export const insertPeriodicReportSchema = createInsertSchema(periodicReports).om
   updatedAt: true,
 });
 
+export const insertCustomBreedSchema = createInsertSchema(customBreeds).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertTagSchema = createInsertSchema(tags).omit({
   id: true,
   createdAt: true,
@@ -598,6 +611,8 @@ export type Role = typeof roles.$inferSelect;
 export type UserRole = typeof userRoles.$inferSelect;
 export type InsertReport = z.infer<typeof insertReportSchema>;
 export type Report = typeof reports.$inferSelect;
+export type InsertCustomBreed = z.infer<typeof insertCustomBreedSchema>;
+export type CustomBreed = typeof customBreeds.$inferSelect;
 export type InsertTag = z.infer<typeof insertTagSchema>;
 export type Tag = typeof tags.$inferSelect;
 export type ClientTag = typeof clientTags.$inferSelect;

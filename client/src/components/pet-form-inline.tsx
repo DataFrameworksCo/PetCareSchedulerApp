@@ -4,80 +4,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { X, Check, ChevronsUpDown } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { X } from "lucide-react";
+import { BreedSelector } from "@/components/breed-selector";
 
-// Common dog breeds list
-const DOG_BREEDS = [
-  "Labrador Retriever",
-  "Golden Retriever",
-  "German Shepherd",
-  "French Bulldog",
-  "Bulldog",
-  "Poodle",
-  "Beagle",
-  "Rottweiler",
-  "German Shorthaired Pointer",
-  "Yorkshire Terrier",
-  "Dachshund",
-  "Siberian Husky",
-  "Boxer",
-  "Great Dane",
-  "Pomeranian",
-  "Boston Terrier",
-  "Australian Shepherd",
-  "Shih Tzu",
-  "Bernese Mountain Dog",
-  "Mastiff",
-  "Chihuahua",
-  "Border Collie",
-  "Cocker Spaniel",
-  "Basset Hound",
-  "Newfoundland",
-  "Saint Bernard",
-  "Bloodhound",
-  "Bull Terrier",
-  "Australian Cattle Dog",
-  "Dalmatian",
-  "Afghan Hound",
-  "Akita",
-  "Alaskan Malamute",
-  "American Staffordshire Terrier",
-  "Bichon Frise",
-  "Brittany",
-  "Cavalier King Charles Spaniel",
-  "Chesapeake Bay Retriever",
-  "Collie",
-  "Doberman Pinscher",
-  "English Springer Spaniel",
-  "Havanese",
-  "Irish Setter",
-  "Jack Russell Terrier",
-  "Maltese",
-  "Miniature Schnauzer",
-  "Papillon",
-  "Pembroke Welsh Corgi",
-  "Portuguese Water Dog",
-  "Pug",
-  "Rhodesian Ridgeback",
-  "Samoyed",
-  "Scottish Terrier",
-  "Shetland Sheepdog",
-  "Staffordshire Bull Terrier",
-  "Standard Schnauzer",
-  "Vizsla",
-  "Weimaraner",
-  "West Highland White Terrier",
-  "Whippet",
-  "Mixed Breed",
-  "Other"
-].sort();
+// Removed DOG_BREEDS - now handled by BreedSelector component
 
 interface PetFormInlineProps {
   onClose: () => void;
@@ -173,56 +107,10 @@ export default function PetFormInline({ onClose, clientId, clientName }: PetForm
             <label className="block text-sm font-medium mb-1">
               Breed *
             </label>
-            <Popover open={breedOpen} onOpenChange={setBreedOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  role="combobox"
-                  className={cn(
-                    "w-full justify-between",
-                    !formData.breed && "text-muted-foreground"
-                  )}
-                >
-                  {formData.breed || "Select breed..."}
-                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-full p-0">
-                <Command>
-                  <CommandInput placeholder="Search breeds..." />
-                  <CommandList>
-                    <CommandEmpty>No breed found.</CommandEmpty>
-                    <CommandGroup>
-                      {DOG_BREEDS.map((breed) => (
-                        <CommandItem
-                          key={breed}
-                          value={breed}
-                          onSelect={() => {
-                            if (breed === "Other") {
-                              const customBreed = prompt("Enter custom breed:");
-                              if (customBreed) {
-                                setFormData({ ...formData, breed: customBreed });
-                              }
-                            } else {
-                              setFormData({ ...formData, breed: breed });
-                            }
-                            setBreedOpen(false);
-                          }}
-                        >
-                          <Check
-                            className={cn(
-                              "mr-2 h-4 w-4",
-                              formData.breed === breed ? "opacity-100" : "opacity-0"
-                            )}
-                          />
-                          {breed}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
+            <BreedSelector
+              value={formData.breed}
+              onChange={(value) => setFormData({ ...formData, breed: value })}
+            />
           </div>
 
           <div>

@@ -16,6 +16,7 @@ import MultiServiceAppointmentModal from "@/components/multi-service-appointment
 import CheckoutModal from "@/components/checkout-modal";
 import LateAppointmentModal from "@/components/late-appointment-modal";
 import DailyAppointmentsView from "@/components/daily-appointments-view";
+import { PrintAppointmentInfo } from "@/components/print-appointment-info";
 import { formatDate, formatTime, getTodayDate } from "@/lib/utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -35,6 +36,8 @@ export default function Appointments() {
   const [checkInNotes, setCheckInNotes] = useState("");
   const [viewMode, setViewMode] = useState<'table' | 'daily'>('table');
   const [selectedDate, setSelectedDate] = useState(getTodayDate());
+  const [printModalOpen, setPrintModalOpen] = useState(false);
+  const [printAppointment, setPrintAppointment] = useState<AppointmentWithDetails | null>(null);
   const { toast } = useToast();
 
   const { data: appointments = [], isLoading } = useQuery<AppointmentWithDetails[]>({
@@ -83,6 +86,12 @@ export default function Appointments() {
       toast({ title: "Success", description: "Pet checked in successfully" });
       setCheckInModalOpen(false);
       setCheckInNotes("");
+      
+      // Open print modal after successful check-in
+      if (selectedAppointment) {
+        setPrintAppointment(selectedAppointment);
+        setPrintModalOpen(true);
+      }
     },
     onError: () => {
       toast({ title: "Error", description: "Failed to check in", variant: "destructive" });
@@ -590,6 +599,17 @@ export default function Appointments() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Print Modal */}
+      {printModalOpen && printAppointment && (
+        <PrintAppointmentInfo 
+          appointment={printAppointment} 
+          onClose={() => {
+            setPrintModalOpen(false);
+            setPrintAppointment(null);
+          }}
+        />
+      )}
     </div>
   );
 }

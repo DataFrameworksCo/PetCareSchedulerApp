@@ -1,4 +1,4 @@
-import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport } from "@shared/schema";
+import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, gte, lte, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -53,6 +53,11 @@ export interface IStorage {
   createNewsletterCampaign(campaign: { title: string; subject: string; content: string; targetOrganizations?: number[]; createdBySuperAdmin: number }): Promise<any>;
   getNewsletterCampaigns(): Promise<any[]>;
   markNewsletterSent(campaignId: number): Promise<void>;
+  
+  // Custom Breeds
+  getCustomBreeds(organizationId: number): Promise<CustomBreed[]>;
+  createCustomBreed(breed: InsertCustomBreed): Promise<CustomBreed>;
+  deleteCustomBreed(id: number, organizationId: number): Promise<boolean>;
   
   // Clients
   getClients(organizationId: number): Promise<Client[]>;
@@ -2181,6 +2186,49 @@ export class DatabaseStorage implements IStorage {
     // For now, just return the settings since we don't have a business settings table
     // In a real implementation, you would update a businessSettings table
     return { ...settings, organizationId };
+  }
+
+  // Custom Breeds
+  async getCustomBreeds(organizationId: number): Promise<CustomBreed[]> {
+    try {
+      const breeds = await db
+        .select()
+        .from(customBreeds)
+        .where(eq(customBreeds.organizationId, organizationId))
+        .orderBy(asc(customBreeds.name));
+      return breeds;
+    } catch (error) {
+      console.error("Error fetching custom breeds:", error);
+      return [];
+    }
+  }
+
+  async createCustomBreed(breed: InsertCustomBreed): Promise<CustomBreed> {
+    try {
+      const [newBreed] = await db
+        .insert(customBreeds)
+        .values(breed)
+        .returning();
+      return newBreed;
+    } catch (error) {
+      console.error("Error creating custom breed:", error);
+      throw error;
+    }
+  }
+
+  async deleteCustomBreed(id: number, organizationId: number): Promise<boolean> {
+    try {
+      const result = await db
+        .delete(customBreeds)
+        .where(and(
+          eq(customBreeds.id, id),
+          eq(customBreeds.organizationId, organizationId)
+        ));
+      return result.rowCount > 0;
+    } catch (error) {
+      console.error("Error deleting custom breed:", error);
+      return false;
+    }
   }
 }
 

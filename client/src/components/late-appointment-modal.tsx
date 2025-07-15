@@ -120,7 +120,7 @@ export default function LateAppointmentModal({
           {/* Action Buttons */}
           <div className="flex justify-end space-x-2 pt-4">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              OK
             </Button>
             <Button 
               onClick={handleAcknowledge}
