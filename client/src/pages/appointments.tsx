@@ -34,6 +34,8 @@ export default function Appointments() {
   const [lateAppointmentModalOpen, setLateAppointmentModalOpen] = useState(false);
   const [lateAppointmentType, setLateAppointmentType] = useState<'late' | 'no-show'>('late');
   const [checkInNotes, setCheckInNotes] = useState("");
+  const [healthNotes, setHealthNotes] = useState("");
+  const [emergencyContact, setEmergencyContact] = useState("");
   const [viewMode, setViewMode] = useState<'table' | 'daily'>('table');
   const [selectedDate, setSelectedDate] = useState(getTodayDate());
   const [printModalOpen, setPrintModalOpen] = useState(false);
@@ -79,13 +81,24 @@ export default function Appointments() {
   });
 
   const checkInMutation = useMutation({
-    mutationFn: ({ id, notes }: { id: number; notes?: string }) => 
-      apiRequest("POST", `/api/appointments/${id}/check-in`, { notes }),
+    mutationFn: ({ id, notes, healthNotes, emergencyContact }: { 
+      id: number; 
+      notes?: string; 
+      healthNotes?: string; 
+      emergencyContact?: string;
+    }) => 
+      apiRequest("POST", `/api/appointments/${id}/check-in`, { 
+        notes, 
+        healthNotes, 
+        emergencyContact 
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
       toast({ title: "Success", description: "Pet checked in successfully" });
       setCheckInModalOpen(false);
       setCheckInNotes("");
+      setHealthNotes("");
+      setEmergencyContact("");
       
       // Open print modal after successful check-in
       if (selectedAppointment) {
@@ -541,53 +554,120 @@ export default function Appointments() {
 
       {/* Check-in Modal */}
       <Dialog open={checkInModalOpen} onOpenChange={setCheckInModalOpen}>
-        <DialogContent className="sm:max-w-md max-h-[85vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Check In Pet</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 max-h-[calc(85vh-120px)] overflow-y-auto pr-1">
+          <div className="space-y-6 max-h-[calc(85vh-120px)] overflow-y-auto pr-1">
             {selectedAppointment && (
-              <div className="bg-slate-50 p-4 rounded-lg">
-                <h4 className="font-medium text-slate-900">
-                  {selectedAppointment.isWalkIn ? 
-                    selectedAppointment.walkInPetName || 'Walk-in Pet' : 
-                    selectedAppointment.pet?.name || 'Unknown Pet'
-                  }
-                </h4>
-                <p className="text-sm text-slate-600">
-                  Owner: {selectedAppointment.isWalkIn ? 
-                    'Walk-in Customer' : 
-                    selectedAppointment.client?.name || 'Unknown Client'
-                  }
-                </p>
-                <p className="text-sm text-slate-600">Service: {selectedAppointment.type}</p>
-                <p className="text-sm text-slate-600">Time: {formatTime(selectedAppointment.time)}</p>
-              </div>
+              <>
+                {/* Appointment Details */}
+                <div className="bg-slate-50 p-4 rounded-lg">
+                  <h4 className="font-medium text-slate-900 mb-2">
+                    {selectedAppointment.isWalkIn ? 
+                      selectedAppointment.walkInPetName || 'Walk-in Pet' : 
+                      selectedAppointment.pet?.name || 'Unknown Pet'
+                    }
+                  </h4>
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <p className="text-slate-600">
+                        Owner: {selectedAppointment.isWalkIn ? 
+                          'Walk-in Customer' : 
+                          selectedAppointment.client?.name || 'Unknown Client'
+                        }
+                      </p>
+                      <p className="text-slate-600">Service: {selectedAppointment.type}</p>
+                    </div>
+                    <div>
+                      <p className="text-slate-600">Time: {formatTime(selectedAppointment.time)}</p>
+                      <p className="text-slate-600">Duration: {selectedAppointment.duration}</p>
+                    </div>
+                  </div>
+                  {selectedAppointment.price && (
+                    <p className="text-sm text-slate-600 mt-2">Price: {selectedAppointment.price}</p>
+                  )}
+                </div>
+
+                {/* Emergency Contact */}
+                <div className="space-y-2">
+                  <Label htmlFor="emergency-contact">Emergency Contact (Optional)</Label>
+                  <Input
+                    id="emergency-contact"
+                    placeholder="Emergency contact name and phone number"
+                    value={emergencyContact}
+                    onChange={(e) => setEmergencyContact(e.target.value)}
+                  />
+                </div>
+
+                {/* Health & Special Instructions */}
+                <div className="space-y-2">
+                  <Label htmlFor="health-notes">Health Notes & Special Instructions</Label>
+                  <Textarea
+                    id="health-notes"
+                    placeholder="Any health conditions, medications, behavioral notes, or special care instructions..."
+                    value={healthNotes}
+                    onChange={(e) => setHealthNotes(e.target.value)}
+                    className="min-h-[80px]"
+                  />
+                </div>
+
+                {/* Check-in Notes */}
+                <div className="space-y-2">
+                  <Label htmlFor="check-in-notes">Check-in Observations</Label>
+                  <Textarea
+                    id="check-in-notes"
+                    placeholder="Pet's condition upon arrival, any observations or concerns..."
+                    value={checkInNotes}
+                    onChange={(e) => setCheckInNotes(e.target.value)}
+                    className="min-h-[60px]"
+                  />
+                </div>
+
+                {/* Service Confirmation */}
+                <div className="bg-blue-50 p-4 rounded-lg">
+                  <h5 className="font-medium text-blue-900 mb-2">Service Confirmation</h5>
+                  <p className="text-sm text-blue-800">
+                    Please confirm the services to be performed: <strong>{selectedAppointment.type}</strong>
+                  </p>
+                  {selectedAppointment.notes && (
+                    <p className="text-sm text-blue-700 mt-2">
+                      Original Notes: {selectedAppointment.notes}
+                    </p>
+                  )}
+                </div>
+              </>
             )}
-            <div>
-              <Label htmlFor="check-in-notes">Notes (Optional)</Label>
-              <Textarea
-                id="check-in-notes"
-                placeholder="Any special instructions or observations..."
-                value={checkInNotes}
-                onChange={(e) => setCheckInNotes(e.target.value)}
-                className="mt-1"
-              />
-            </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setCheckInModalOpen(false)}>
-              Cancel
-            </Button>
+          <DialogFooter className="flex justify-between">
             <Button 
-              onClick={() => selectedAppointment && checkInMutation.mutate({ 
-                id: selectedAppointment.id, 
-                notes: checkInNotes 
-              })}
-              disabled={checkInMutation.isPending}
+              variant="outline" 
+              onClick={() => {
+                if (selectedAppointment) {
+                  setPrintAppointment(selectedAppointment);
+                  setPrintModalOpen(true);
+                }
+              }}
             >
-              {checkInMutation.isPending ? "Checking In..." : "Check In"}
+              <Printer className="w-4 h-4 mr-2" />
+              Print Info
             </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setCheckInModalOpen(false)}>
+                Cancel
+              </Button>
+              <Button 
+                onClick={() => selectedAppointment && checkInMutation.mutate({ 
+                  id: selectedAppointment.id, 
+                  notes: checkInNotes,
+                  healthNotes: healthNotes,
+                  emergencyContact: emergencyContact
+                })}
+                disabled={checkInMutation.isPending}
+              >
+                {checkInMutation.isPending ? "Checking In..." : "Check In"}
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -72,6 +72,8 @@ export const appointments = pgTable("appointments", {
   checkedOutAt: timestamp("checked_out_at"),
   serviceNotes: text("service_notes"), // Notes about the actual service performed
   totalAmount: text("total_amount"), // Final amount charged
+  healthNotes: text("health_notes"), // Health conditions, medications, behavioral notes
+  emergencyContact: text("emergency_contact"), // Emergency contact name and phone
   
   // Enhanced payment breakdown
   serviceFee: text("service_fee").default("0.00"), // Base service fee

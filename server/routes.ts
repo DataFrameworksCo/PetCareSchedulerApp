@@ -1557,8 +1557,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const id = parseInt(req.params.id);
       const organizationId = (req.session as any).organizationId;
-      const { notes } = req.body;
-      const appointment = await storage.checkInAppointment(id, notes, organizationId);
+      const { notes, healthNotes, emergencyContact } = req.body;
+      const appointment = await storage.checkInAppointment(id, {
+        notes,
+        healthNotes,
+        emergencyContact
+      }, organizationId);
       if (!appointment) {
         return res.status(404).json({ message: "Appointment not found" });
       }

@@ -792,15 +792,27 @@ export class DatabaseStorage implements IStorage {
     return (result.rowCount || 0) > 0;
   }
 
-  async checkInAppointment(id: number, notes?: string, organizationId?: number): Promise<AppointmentWithDetails | undefined> {
+  async checkInAppointment(id: number, checkInData?: {
+    notes?: string;
+    healthNotes?: string;
+    emergencyContact?: string;
+  }, organizationId?: number): Promise<AppointmentWithDetails | undefined> {
     const updateData: any = {
       status: "checked-in",
       checkedInAt: new Date(),
       updatedAt: new Date()
     };
     
-    if (notes) {
-      updateData.notes = notes;
+    if (checkInData?.notes) {
+      updateData.notes = checkInData.notes;
+    }
+    
+    if (checkInData?.healthNotes) {
+      updateData.healthNotes = checkInData.healthNotes;
+    }
+    
+    if (checkInData?.emergencyContact) {
+      updateData.emergencyContact = checkInData.emergencyContact;
     }
 
     const [appointment] = await db
