@@ -2157,6 +2157,31 @@ export class DatabaseStorage implements IStorage {
       openTickets: openTickets.count,
     };
   }
+
+  // Business settings
+  async getBusinessSettings(organizationId: number): Promise<any> {
+    // For now, return default settings since we don't have a business settings table
+    // In a real implementation, you would query from a businessSettings table
+    return {
+      businessName: "",
+      businessPhone: "",
+      businessEmail: "",
+      businessAddress: "",
+      businessDescription: "",
+      defaultAppointmentDuration: "60",
+      weekendScheduling: true,
+      autoConfirmAppointments: false,
+      requireClientConfirmation: true,
+      defaultServiceType: "grooming",
+      timeZone: "America/New_York",
+    };
+  }
+
+  async updateBusinessSettings(organizationId: number, settings: any): Promise<any> {
+    // For now, just return the settings since we don't have a business settings table
+    // In a real implementation, you would update a businessSettings table
+    return { ...settings, organizationId };
+  }
 }
 
 export const storage = new DatabaseStorage();

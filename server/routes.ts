@@ -1786,6 +1786,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Business settings routes
+  app.get("/api/business-settings", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const settings = await storage.getBusinessSettings(organizationId);
+      res.json(settings || {});
+    } catch (error) {
+      console.error("Error fetching business settings:", error);
+      res.status(500).json({ message: "Failed to fetch business settings" });
+    }
+  });
+
+  app.put("/api/business-settings", requireAuth, checkPermission("settings", "edit"), async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const settingsData = { ...req.body, organizationId };
+      const settings = await storage.updateBusinessSettings(organizationId, settingsData);
+      res.json(settings);
+    } catch (error) {
+      console.error("Error updating business settings:", error);
+      res.status(500).json({ message: "Failed to update business settings" });
+    }
+  });
+
   // Closure dates routes
   app.get("/api/closure-dates", requireAuth, async (req, res) => {
     try {

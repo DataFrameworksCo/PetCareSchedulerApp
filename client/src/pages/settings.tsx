@@ -19,6 +19,7 @@ import { QuickActionsEditor } from "@/components/quick-actions-editor";
 import { TwoFactorSettings } from "@/components/two-factor-settings";
 import { TwoFactorSetup } from "@/components/two-factor-setup";
 import LocationWizard from "@/components/location-wizard";
+import BusinessSetupWizard from "@/components/business-setup-wizard";
 import type { Tag as TagType, Location } from "@shared/schema";
 
 // Password Change Form Component
@@ -248,6 +249,7 @@ export default function Settings() {
   // Location management state
   const [locationWizardOpen, setLocationWizardOpen] = useState(false);
   const [editingLocation, setEditingLocation] = useState<Location | null>(null);
+  const [businessSetupWizardOpen, setBusinessSetupWizardOpen] = useState(false);
   const [show2FASetup, setShow2FASetup] = useState(false);
 
   const { data: tags = [], isLoading: tagsLoading } = useQuery<TagType[]>({
@@ -635,20 +637,30 @@ export default function Settings() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              {/* Add New Location */}
+              {/* Business Setup and Location Management */}
               <div className="space-y-4 border rounded-lg p-4 bg-gradient-to-r from-blue-50 to-purple-50">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="font-medium text-gray-900">Manage Your Locations</h4>
-                    <p className="text-sm text-gray-600 mt-1">Use our guided wizard to add or edit business locations</p>
+                    <h4 className="font-medium text-gray-900">Business Configuration</h4>
+                    <p className="text-sm text-gray-600 mt-1">Set up your business details and manage locations</p>
                   </div>
-                  <Button 
-                    onClick={() => openLocationWizard()}
-                    className="flex items-center space-x-2"
-                  >
-                    <Plus size={16} />
-                    <span>Add New Location</span>
-                  </Button>
+                  <div className="flex items-center space-x-2">
+                    <Button 
+                      onClick={() => setBusinessSetupWizardOpen(true)}
+                      variant="outline"
+                      className="flex items-center space-x-2"
+                    >
+                      <SettingsIcon size={16} />
+                      <span>Run Setup Wizard</span>
+                    </Button>
+                    <Button 
+                      onClick={() => openLocationWizard()}
+                      className="flex items-center space-x-2"
+                    >
+                      <Plus size={16} />
+                      <span>Add Location</span>
+                    </Button>
+                  </div>
                 </div>
               </div>
 
@@ -1134,6 +1146,17 @@ export default function Settings() {
         onOpenChange={setLocationWizardOpen}
         location={editingLocation}
         onComplete={handleLocationWizardComplete}
+      />
+      
+      <BusinessSetupWizard
+        open={businessSetupWizardOpen}
+        onOpenChange={setBusinessSetupWizardOpen}
+        onComplete={() => {
+          toast({
+            title: "Business Setup Complete",
+            description: "Your business has been configured successfully",
+          });
+        }}
       />
     </div>
   );
