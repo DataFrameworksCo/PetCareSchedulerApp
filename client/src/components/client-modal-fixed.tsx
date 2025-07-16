@@ -31,6 +31,8 @@ export default function ClientModalFixed({ open, onOpenChange, client }: ClientM
       phone: "",
       address: "",
       notes: "",
+      alternateContactName: "",
+      alternateContactPhone: "",
     },
   });
 
@@ -43,6 +45,8 @@ export default function ClientModalFixed({ open, onOpenChange, client }: ClientM
         phone: client.phone,
         address: client.address || "",
         notes: client.notes || "",
+        alternateContactName: client.alternateContactName || "",
+        alternateContactPhone: client.alternateContactPhone || "",
       });
     } else {
       form.reset({
@@ -51,6 +55,8 @@ export default function ClientModalFixed({ open, onOpenChange, client }: ClientM
         phone: "",
         address: "",
         notes: "",
+        alternateContactName: "",
+        alternateContactPhone: "",
       });
     }
   }, [client, form]);
@@ -168,6 +174,34 @@ export default function ClientModalFixed({ open, onOpenChange, client }: ClientM
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Phone</FormLabel>
+                  <FormControl>
+                    <Input placeholder="(555) 123-4567" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="alternateContactName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Alternate Contact Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Emergency contact name" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="alternateContactPhone"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Alternate Contact Phone</FormLabel>
                   <FormControl>
                     <Input placeholder="(555) 123-4567" {...field} />
                   </FormControl>

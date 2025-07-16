@@ -144,8 +144,10 @@ export default function Clients() {
   // Filter clients by search term
   const filteredClients = clients.filter(client =>
     client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    client.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    client.phone.includes(searchTerm)
+    (client.email && client.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
+    client.phone.includes(searchTerm) ||
+    (client.alternateContactName && client.alternateContactName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+    (client.alternateContactPhone && client.alternateContactPhone.includes(searchTerm))
   );
 
   // Get pets and appointments for each client
@@ -290,10 +292,12 @@ export default function Clients() {
                     <div className="flex-1">
                       <CardTitle className="text-lg mb-1">{client.name}</CardTitle>
                       <div className="flex items-center space-x-4 text-sm text-slate-600">
-                        <div className="flex items-center">
-                          <Mail size={14} className="mr-1" />
-                          <span className="truncate">{client.email}</span>
-                        </div>
+                        {client.email && (
+                          <div className="flex items-center">
+                            <Mail size={14} className="mr-1" />
+                            <span className="truncate">{client.email}</span>
+                          </div>
+                        )}
                       </div>
                     </div>
                     <DropdownMenu>
@@ -326,6 +330,15 @@ export default function Clients() {
                       <Phone size={14} className="mr-2" />
                       <span>{client.phone}</span>
                     </div>
+                    {client.alternateContactName && (
+                      <div className="flex items-center text-slate-600">
+                        <Phone size={14} className="mr-2" />
+                        <span className="text-xs">
+                          {client.alternateContactName}
+                          {client.alternateContactPhone && ` - ${client.alternateContactPhone}`}
+                        </span>
+                      </div>
+                    )}
                     {client.address && (
                       <div className="flex items-start text-slate-600">
                         <MapPin size={14} className="mr-2 mt-0.5 flex-shrink-0" />

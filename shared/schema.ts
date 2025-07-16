@@ -32,10 +32,12 @@ export const clients = pgTable("clients", {
   id: serial("id").primaryKey(),
   organizationId: integer("organization_id").notNull().references(() => organizations.id),
   name: text("name").notNull(),
-  email: text("email").notNull(),
+  email: text("email"),
   phone: text("phone").notNull(),
   address: text("address"),
   notes: text("notes"),
+  alternateContactName: text("alternate_contact_name"),
+  alternateContactPhone: text("alternate_contact_phone"),
 });
 
 export const pets = pgTable("pets", {

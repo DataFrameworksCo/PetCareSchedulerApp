@@ -20,6 +20,8 @@ export default function ClientFormInline({ onClose }: ClientFormInlineProps) {
     phone: "",
     address: "",
     notes: "",
+    alternateContactName: "",
+    alternateContactPhone: "",
   });
 
   const createMutation = useMutation({
@@ -38,7 +40,7 @@ export default function ClientFormInline({ onClose }: ClientFormInlineProps) {
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       toast({ title: "Success", description: "Client created successfully" });
       onClose();
-      setFormData({ name: "", email: "", phone: "", address: "", notes: "" });
+      setFormData({ name: "", email: "", phone: "", address: "", notes: "", alternateContactName: "", alternateContactPhone: "" });
     },
     onError: (error: any) => {
       console.error("Client creation error:", error);
@@ -50,7 +52,7 @@ export default function ClientFormInline({ onClose }: ClientFormInlineProps) {
     e.preventDefault();
     console.log("Form submitted with data:", formData);
     
-    if (!formData.name || !formData.email || !formData.phone) {
+    if (!formData.name || !formData.phone) {
       toast({ title: "Error", description: "Please fill in all required fields", variant: "destructive" });
       return;
     }
@@ -83,7 +85,7 @@ export default function ClientFormInline({ onClose }: ClientFormInlineProps) {
 
           <div>
             <label htmlFor="email" className="block text-sm font-medium mb-1">
-              Email *
+              Email
             </label>
             <Input
               id="email"
@@ -91,7 +93,6 @@ export default function ClientFormInline({ onClose }: ClientFormInlineProps) {
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               placeholder="client@email.com"
-              required
             />
           </div>
 
@@ -105,6 +106,30 @@ export default function ClientFormInline({ onClose }: ClientFormInlineProps) {
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
               placeholder="(555) 123-4567"
               required
+            />
+          </div>
+
+          <div>
+            <label htmlFor="alternateContactName" className="block text-sm font-medium mb-1">
+              Alternate Contact Name
+            </label>
+            <Input
+              id="alternateContactName"
+              value={formData.alternateContactName}
+              onChange={(e) => setFormData({ ...formData, alternateContactName: e.target.value })}
+              placeholder="Emergency contact name"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="alternateContactPhone" className="block text-sm font-medium mb-1">
+              Alternate Contact Phone
+            </label>
+            <Input
+              id="alternateContactPhone"
+              value={formData.alternateContactPhone}
+              onChange={(e) => setFormData({ ...formData, alternateContactPhone: e.target.value })}
+              placeholder="(555) 123-4567"
             />
           </div>
 
