@@ -1,0 +1,51 @@
+Multi Service
+
+·        Add “Bath Only” to Multi Service where right now it only has Pet Grooming and Pet Boarding as the options to select
+
+Client
+
+·        Add a spot for an alternate contact person and phone number
+
+·        Make email not mandatory when entering a new client
+
+·        Make it where we can add tags to clients like we can add tags to pets
+
+·        Have them sort in ABC order
+
+Pet
+
+·        Be able to search by pet name as well as client name on the “Clients” tab like you can under appointments
+
+·        The delete a tag option isn’t working
+
+·        It stopped letting us add a breed. It was working great, then it randomly stopped working
+
+·        Be able to mark a pet as deceased
+
+·        Be able to move a Pet and all of its history to a different owner so all of its history and tags, etc move to that client when someone re-homes their dog
+
+·        Age needs to have an option for “months” old for puppies
+
+o   Can do it where we input the birthday for each pet and it calculates the age instead of just putting in “2 years” so next year it will have accurate ages for each pet instead of it still saying 1 year or 6 months etc.
+
+Check In and Out
+
+·        When an appointment is marked as late you still need to be able to check it in when they show up
+
+·        Check in sheet needs to print 1 page that just shows client name, clients phone number & alternate number, pet name, age, color, sex, and previous notes for what was done last time, tags, and what the owner wants done on groom this time
+
+·        After Checking out A Pop Up can happen that asks “do you want to reschedule”
+
+·        When checking out, needs to have “fee” added (Service fee, Tax Amount, Fee amount, Tip, and Total Amount)
+
+o   Also carry this over to reports as well
+
+Scheduling
+
+·        Automatic Appointment Option
+
+o   If there is a way to input for a pet that they come every other week or every 4 weeks, etc and it automatically schedule them and keep them on the schedule every 4 weeks. It does need to be able to have appointments rescheduled in case it falls on a day that they can’t come or something, but we have a lot of regulars and it is hard to keep up with who all needs to stay on the schedule each week or month
+
+o   Pop up asking if you need to reschedule doesn’t need to happen for these pets that have automatic appointments
+
+·        Option to mark a day as CLOSED or mark an employee as absent that day or as having an appointment etc

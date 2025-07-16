@@ -91,6 +91,7 @@ interface MultiServiceAppointmentModalProps {
 
 const SERVICE_TYPES = [
   { value: "grooming", label: "Pet Grooming", duration: "60", hasDateRange: false },
+  { value: "bath-only", label: "Bath Only", duration: "30", hasDateRange: false },
   { value: "boarding", label: "Pet Boarding", duration: "1440", hasDateRange: true }, // 24 hours
 ];
 
