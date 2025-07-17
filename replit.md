@@ -179,3 +179,4 @@ The system uses a relational database with the following main entities:
 - **Enhanced appointment scheduling** - Implemented date range selection for boarding appointments and ability to combine multiple services in single booking
 - **API integration completed** - Added multi-service appointment endpoint with proper organization isolation and parent-child appointment relationship structure
 - **Pet deceased status functionality implemented** - Added ability to mark pets as deceased with date tracking, visual indicators, and status management through pet profile dropdown menu
+- **Pet ownership transfer functionality implemented** - Added ability to transfer pets between clients while preserving all history, tags, and appointments through pet profile dropdown menu

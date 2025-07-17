@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { MoreVertical, Edit, Trash2, Tag, X, Plus, Heart, HeartOff } from "lucide-react";
+import { MoreVertical, Edit, Trash2, Tag, X, Plus, Heart, HeartOff, UserCheck } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -23,6 +23,8 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
   const [selectedTagId, setSelectedTagId] = useState<string>("");
   const [deceasedDialogOpen, setDeceasedDialogOpen] = useState(false);
   const [deceasedDate, setDeceasedDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [transferDialogOpen, setTransferDialogOpen] = useState(false);
+  const [selectedNewClientId, setSelectedNewClientId] = useState<string>("");
   const { toast } = useToast();
 
   const { data: allTags = [] } = useQuery<TagType[]>({
@@ -31,6 +33,10 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
 
   const { data: petTags = [] } = useQuery({
     queryKey: [`/api/pets/${pet.id}/tags`],
+  });
+
+  const { data: allClients = [] } = useQuery({
+    queryKey: ["/api/clients"],
   });
 
   const addPetTagMutation = useMutation({
@@ -80,6 +86,28 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
     },
   });
 
+  const transferOwnershipMutation = useMutation({
+    mutationFn: (newClientId: number) => 
+      apiRequest("PUT", `/api/pets/${pet.id}/transfer`, { newClientId }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/pets"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      toast({ 
+        title: "Success", 
+        description: "Pet ownership transferred successfully"
+      });
+      setTransferDialogOpen(false);
+      setSelectedNewClientId("");
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error", 
+        description: error.message || "Failed to transfer pet ownership",
+        variant: "destructive"
+      });
+    },
+  });
+
   const handleAddTag = () => {
     if (selectedTagId) {
       addPetTagMutation.mutate(parseInt(selectedTagId));
@@ -102,6 +130,12 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
     updateDeceasedStatusMutation.mutate({
       deceased: false
     });
+  };
+
+  const handleTransferOwnership = () => {
+    if (selectedNewClientId) {
+      transferOwnershipMutation.mutate(parseInt(selectedNewClientId));
+    }
   };
 
   const assignedTagIds = Array.isArray(petTags) 
@@ -134,6 +168,11 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
               <DropdownMenuItem onClick={() => onEdit(pet)}>
                 <Edit size={12} className="mr-2" />
                 Edit
+              </DropdownMenuItem>
+              
+              <DropdownMenuItem onClick={() => setTransferDialogOpen(true)}>
+                <UserCheck size={12} className="mr-2" />
+                Transfer Ownership
               </DropdownMenuItem>
               
               {pet.deceased ? (
@@ -294,6 +333,55 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
                 className="bg-red-600 hover:bg-red-700"
               >
                 {updateDeceasedStatusMutation.isPending ? "Marking..." : "Mark as Deceased"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Transfer Ownership Dialog */}
+      <Dialog open={transferDialogOpen} onOpenChange={setTransferDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Transfer Pet Ownership</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <div className="space-y-2">
+              <Label htmlFor="new-client">Select New Owner</Label>
+              <Select value={selectedNewClientId} onValueChange={setSelectedNewClientId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose a client..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {allClients
+                    .filter((client: any) => client.id !== pet.clientId)
+                    .map((client: any) => (
+                      <SelectItem key={client.id} value={client.id.toString()}>
+                        {client.name}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="text-sm text-gray-600">
+              <p>
+                <strong>Note:</strong> This will transfer {pet.name} and all associated history, 
+                tags, and appointments to the selected client.
+              </p>
+            </div>
+            <div className="flex justify-end space-x-2">
+              <Button
+                variant="outline"
+                onClick={() => setTransferDialogOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleTransferOwnership}
+                disabled={!selectedNewClientId || transferOwnershipMutation.isPending}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                {transferOwnershipMutation.isPending ? "Transferring..." : "Transfer Ownership"}
               </Button>
             </div>
           </div>

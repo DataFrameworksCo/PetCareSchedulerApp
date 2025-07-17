@@ -1521,6 +1521,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put("/api/pets/:id/transfer", requireAuth, async (req, res) => {
+    try {
+      const petId = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
+      const { newClientId } = req.body;
+      
+      if (!newClientId) {
+        return res.status(400).json({ message: "New client ID is required" });
+      }
+      
+      const pet = await storage.transferPetOwnership(petId, newClientId, organizationId);
+      if (!pet) {
+        return res.status(404).json({ message: "Pet not found" });
+      }
+      res.json(pet);
+    } catch (error) {
+      console.error("Transfer pet ownership error:", error);
+      res.status(500).json({ message: error.message || "Failed to transfer pet ownership" });
+    }
+  });
+
   // Appointment routes
   app.get("/api/appointments", requireAuth, async (req, res) => {
     try {

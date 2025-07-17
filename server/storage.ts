@@ -74,6 +74,7 @@ export interface IStorage {
   createPet(pet: InsertPet): Promise<Pet>;
   updatePet(id: number, pet: Partial<InsertPet>, organizationId: number): Promise<Pet | undefined>;
   deletePet(id: number, organizationId: number): Promise<boolean>;
+  transferPetOwnership(petId: number, newClientId: number, organizationId: number): Promise<Pet | undefined>;
 
   // Appointments
   getAppointments(organizationId: number): Promise<AppointmentWithDetails[]>;
@@ -669,6 +670,28 @@ export class DatabaseStorage implements IStorage {
   async deletePet(id: number, organizationId: number): Promise<boolean> {
     const result = await db.delete(pets).where(and(eq(pets.id, id), eq(pets.organizationId, organizationId)));
     return (result.rowCount || 0) > 0;
+  }
+
+  async transferPetOwnership(petId: number, newClientId: number, organizationId: number): Promise<Pet | undefined> {
+    // Verify that both the pet and new client exist and belong to the same organization
+    const pet = await this.getPet(petId, organizationId);
+    if (!pet) {
+      throw new Error("Pet not found");
+    }
+
+    const newClient = await this.getClient(newClientId, organizationId);
+    if (!newClient) {
+      throw new Error("New client not found");
+    }
+
+    // Update the pet's clientId to the new owner
+    const [updatedPet] = await db
+      .update(pets)
+      .set({ clientId: newClientId })
+      .where(and(eq(pets.id, petId), eq(pets.organizationId, organizationId)))
+      .returning();
+
+    return updatedPet || undefined;
   }
 
   async getAppointments(organizationId: number): Promise<AppointmentWithDetails[]> {
