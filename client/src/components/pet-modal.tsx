@@ -138,6 +138,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
       color: pet?.color || "",
       age: pet?.age || undefined,
       ageUnit: pet?.ageUnit || "years",
+      birthDate: pet?.birthDate || undefined,
       weight: pet?.weight || "",
       specialNotes: pet?.specialNotes || "",
     },
@@ -154,6 +155,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
         color: pet.color || "",
         age: pet.age || undefined,
         ageUnit: pet.ageUnit || "years",
+        birthDate: pet.birthDate || undefined,
         weight: pet.weight || "",
         specialNotes: pet.specialNotes || "",
       });
@@ -166,12 +168,13 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
         color: "",
         age: undefined,
         ageUnit: "years",
+        birthDate: undefined,
         weight: "",
         specialNotes: "",
       });
       setSelectedTags([]);
     }
-  }, [pet, clientId]);
+  }, [pet, clientId, form]);
 
   // Set selected tags for existing pet (separate useEffect)
   useEffect(() => {

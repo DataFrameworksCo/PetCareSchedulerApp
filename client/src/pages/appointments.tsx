@@ -413,7 +413,7 @@ export default function Appointments() {
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center space-x-2">
-                              {appointment.status === 'scheduled' && (
+                              {(appointment.status === 'scheduled' || appointment.status === 'late') && (
                                 <Button
                                   size="sm"
                                   onClick={() => {

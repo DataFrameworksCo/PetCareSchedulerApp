@@ -468,7 +468,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  {appointment.status === "scheduled" && (
+                  {(appointment.status === "scheduled" || appointment.status === "late") && (
                     <Button 
                       variant="outline" 
                       onClick={() => handleCheckIn(appointment.id)}
