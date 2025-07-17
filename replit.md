@@ -182,3 +182,5 @@ The system uses a relational database with the following main entities:
 - **Post-checkout reschedule prompt implemented** - Added reschedule confirmation dialog after appointment checkout with options to schedule next appointment or skip
 - **Pet deceased status functionality implemented** - Added ability to mark pets as deceased with date tracking, visual indicators, and status management through pet profile dropdown menu
 - **Pet ownership transfer functionality implemented** - Added ability to transfer pets between clients while preserving all history, tags, and appointments through pet profile dropdown menu
+- **Fixed pet birth date field** - Restored missing birth date field in pet-form-inline component for inline pet creation with proper date input and processing
+- **Enhanced client search in appointments** - Implemented searchable client selector in appointment modal using Command component for easy client lookup, similar to breed selection functionality

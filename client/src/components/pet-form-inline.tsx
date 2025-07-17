@@ -29,6 +29,7 @@ export default function PetFormInline({ onClose, clientId, clientName }: PetForm
     color: "",
     age: "",
     ageUnit: "years",
+    birthDate: "",
     weight: "",
     specialNotes: "",
     tags: [] as number[],
@@ -42,10 +43,11 @@ export default function PetFormInline({ onClose, clientId, clientName }: PetForm
   const createMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
       console.log("Creating pet with data:", data);
-      // Convert age to number if it's a string
+      // Convert age to number if it's a string, handle birthDate
       const processedData = {
         ...data,
         age: data.age ? parseInt(data.age) : null,
+        birthDate: data.birthDate ? new Date(data.birthDate) : null,
       };
       const response = await apiRequest("POST", "/api/pets", processedData);
       if (!response.ok) {
@@ -61,7 +63,7 @@ export default function PetFormInline({ onClose, clientId, clientName }: PetForm
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       toast({ title: "Success", description: "Pet added successfully" });
       onClose();
-      setFormData({ name: "", breed: "", gender: "", color: "", age: "", ageUnit: "years", weight: "", specialNotes: "", tags: [], clientId: clientId });
+      setFormData({ name: "", breed: "", gender: "", color: "", age: "", ageUnit: "years", birthDate: "", weight: "", specialNotes: "", tags: [], clientId: clientId });
     },
     onError: (error: any) => {
       console.error("Pet creation error:", error);
@@ -190,6 +192,18 @@ export default function PetFormInline({ onClose, clientId, clientName }: PetForm
                 placeholder="25 lbs"
               />
             </div>
+          </div>
+
+          <div>
+            <label htmlFor="birthDate" className="block text-sm font-medium mb-1">
+              Birth Date (optional)
+            </label>
+            <Input
+              id="birthDate"
+              type="date"
+              value={formData.birthDate}
+              onChange={(e) => setFormData({ ...formData, birthDate: e.target.value })}
+            />
           </div>
 
           <div>
