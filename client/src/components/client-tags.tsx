@@ -28,6 +28,8 @@ export default function ClientTags({ client }: ClientTagsProps) {
     mutationFn: (tagId: number) => apiRequest("POST", `/api/clients/${client.id}/tags`, { tagId }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/clients/${client.id}/tags`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/client-tags"] });
       toast({ title: "Success", description: "Tag added to client" });
       setSelectedTagId("");
     },
@@ -40,6 +42,8 @@ export default function ClientTags({ client }: ClientTagsProps) {
     mutationFn: (tagId: number) => apiRequest("DELETE", `/api/clients/${client.id}/tags/${tagId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/clients/${client.id}/tags`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/client-tags"] });
       toast({ title: "Success", description: "Tag removed from client" });
     },
     onError: () => {

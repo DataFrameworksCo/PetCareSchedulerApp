@@ -75,6 +75,9 @@ export default function Clients() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/pets"] });
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      // Clear selected pet if it was the one deleted
+      setSelectedPet(undefined);
       toast({ title: "Success", description: "Pet deleted successfully" });
     },
     onError: () => {
@@ -85,8 +88,9 @@ export default function Clients() {
   const addPetTagMutation = useMutation({
     mutationFn: ({ petId, tagId }: { petId: number; tagId: number }) => 
       apiRequest("POST", `/api/pets/${petId}/tags`, { tagId }),
-    onSuccess: () => {
+    onSuccess: (_, { petId }) => {
       queryClient.invalidateQueries({ queryKey: ["/api/pets"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/pets", petId, "tags"] });
       toast({ title: "Success", description: "Tag added to pet" });
     },
     onError: () => {
@@ -97,8 +101,9 @@ export default function Clients() {
   const removePetTagMutation = useMutation({
     mutationFn: ({ petId, tagId }: { petId: number; tagId: number }) => 
       apiRequest("DELETE", `/api/pets/${petId}/tags/${tagId}`),
-    onSuccess: () => {
+    onSuccess: (_, { petId }) => {
       queryClient.invalidateQueries({ queryKey: ["/api/pets"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/pets", petId, "tags"] });
       toast({ title: "Success", description: "Tag removed from pet" });
     },
     onError: () => {

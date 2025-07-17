@@ -32,6 +32,8 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
     mutationFn: (tagId: number) => apiRequest("POST", `/api/pets/${pet.id}/tags`, { tagId }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/pets/${pet.id}/tags`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/pets"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       toast({ title: "Success", description: "Tag added to pet" });
       setSelectedTagId("");
     },
@@ -45,6 +47,8 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
     onSuccess: () => {
       console.log('Tag removed successfully');
       queryClient.invalidateQueries({ queryKey: [`/api/pets/${pet.id}/tags`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/pets"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       toast({ title: "Success", description: "Tag removed from pet" });
     },
     onError: (error) => {

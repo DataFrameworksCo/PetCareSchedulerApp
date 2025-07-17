@@ -157,11 +157,6 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
         weight: pet.weight || "",
         specialNotes: pet.specialNotes || "",
       });
-      // Set selected tags for existing pet
-      const assignedTagIds = Array.isArray(petTags) 
-        ? petTags.map((pt: any) => pt.tag?.id || pt.tagId).filter(Boolean)
-        : [];
-      setSelectedTags(assignedTagIds);
     } else {
       form.reset({
         clientId: clientId,
@@ -176,7 +171,19 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
       });
       setSelectedTags([]);
     }
-  }, [pet, clientId, form, petTags]);
+  }, [pet, clientId, form]);
+
+  // Set selected tags for existing pet (separate useEffect)
+  useEffect(() => {
+    if (pet && petTags.length > 0) {
+      const assignedTagIds = Array.isArray(petTags) 
+        ? petTags.map((pt: any) => pt.tag?.id || pt.tagId).filter(Boolean)
+        : [];
+      setSelectedTags(assignedTagIds);
+    } else if (!pet) {
+      setSelectedTags([]);
+    }
+  }, [pet?.id, petTags]);
 
   const createMutation = useMutation({
     mutationFn: async (data: FormData) => {
