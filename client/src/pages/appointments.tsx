@@ -548,9 +548,11 @@ export default function Appointments() {
         open={checkOutModalOpen}
         onOpenChange={setCheckOutModalOpen}
         appointment={selectedAppointment}
-        onCheckout={(data) => {
+        onScheduleNext={() => {
           if (selectedAppointment) {
-            checkOutMutation.mutate({ id: selectedAppointment.id, data });
+            // Pre-fill the appointment modal with the same client and pet
+            setSelectedAppointment(undefined);
+            setAppointmentModalOpen(true);
           }
         }}
       />

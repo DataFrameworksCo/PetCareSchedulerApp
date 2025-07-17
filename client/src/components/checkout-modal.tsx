@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { AppointmentWithDetails } from "@shared/schema";
+import ReschedulePrompt from "./reschedule-prompt";
 
 const checkoutSchema = z.object({
   serviceNotes: z.string().optional(),
@@ -30,11 +31,13 @@ interface CheckoutModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   appointment: AppointmentWithDetails | null;
+  onScheduleNext?: () => void;
 }
 
-export default function CheckoutModal({ open, onOpenChange, appointment }: CheckoutModalProps) {
+export default function CheckoutModal({ open, onOpenChange, appointment, onScheduleNext }: CheckoutModalProps) {
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState(false);
+  const [showReschedulePrompt, setShowReschedulePrompt] = useState(false);
 
   const form = useForm<CheckoutFormData>({
     resolver: zodResolver(checkoutSchema),
@@ -76,6 +79,11 @@ export default function CheckoutModal({ open, onOpenChange, appointment }: Check
       });
       onOpenChange(false);
       form.reset();
+      
+      // Show reschedule prompt after successful checkout
+      if (onScheduleNext) {
+        setShowReschedulePrompt(true);
+      }
     },
     onError: (error: Error) => {
       toast({
@@ -324,6 +332,18 @@ export default function CheckoutModal({ open, onOpenChange, appointment }: Check
           </Form>
         </div>
       </DialogContent>
+      
+      {/* Reschedule Prompt */}
+      <ReschedulePrompt
+        open={showReschedulePrompt}
+        onOpenChange={setShowReschedulePrompt}
+        appointment={appointment}
+        onScheduleNext={() => {
+          if (onScheduleNext) {
+            onScheduleNext();
+          }
+        }}
+      />
     </Dialog>
   );
 }

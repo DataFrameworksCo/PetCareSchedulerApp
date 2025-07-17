@@ -411,6 +411,14 @@ export default function Calendar() {
         appointment={checkoutAppointment}
         open={checkoutModalOpen}
         onOpenChange={setCheckoutModalOpen}
+        onScheduleNext={() => {
+          if (checkoutAppointment) {
+            // Pre-fill the appointment modal with the same client and pet
+            setSelectedAppointment(undefined);
+            setSelectedDate(new Date());
+            setAppointmentModalOpen(true);
+          }
+        }}
       />
     </div>
   );
