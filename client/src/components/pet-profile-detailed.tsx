@@ -202,10 +202,39 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
       <CardContent className="space-y-3">
         {/* Pet Details */}
         <div className="grid grid-cols-2 gap-3 text-sm">
-          {pet.age && (
+          {(pet.age || pet.birthDate) && (
             <div>
               <span className="font-medium text-slate-600">Age:</span>
-              <span className="ml-1">{pet.age} years</span>
+              <span className="ml-1">
+                {pet.birthDate ? (
+                  (() => {
+                    const birthDate = new Date(pet.birthDate);
+                    const today = new Date();
+                    const diffTime = today.getTime() - birthDate.getTime();
+                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                    
+                    if (diffDays < 30) {
+                      return `${diffDays} days`;
+                    } else if (diffDays < 365) {
+                      const months = Math.floor(diffDays / 30);
+                      return `${months} months`;
+                    } else {
+                      const years = Math.floor(diffDays / 365);
+                      const remainingDays = diffDays % 365;
+                      const months = Math.floor(remainingDays / 30);
+                      return months > 0 ? `${years} years, ${months} months` : `${years} years`;
+                    }
+                  })()
+                ) : (
+                  `${pet.age} ${pet.ageUnit || 'years'}`
+                )}
+              </span>
+            </div>
+          )}
+          {pet.birthDate && (
+            <div>
+              <span className="font-medium text-slate-600">Birthday:</span>
+              <span className="ml-1">{new Date(pet.birthDate).toLocaleDateString()}</span>
             </div>
           )}
           {pet.weight && (

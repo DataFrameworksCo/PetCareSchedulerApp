@@ -50,6 +50,7 @@ export const pets = pgTable("pets", {
   color: text("color"), // 'black', 'brown', 'white', 'gray', 'golden', 'mixed', etc.
   age: integer("age"),
   ageUnit: text("age_unit").default("years"), // "years" or "months"
+  birthDate: timestamp("birth_date"), // Optional birthday for automatic age calculation
   weight: text("weight"),
   specialNotes: text("special_notes"),
   tags: jsonb("tags"), // Array of tag IDs
