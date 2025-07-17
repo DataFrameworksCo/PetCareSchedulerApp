@@ -53,6 +53,8 @@ export const pets = pgTable("pets", {
   weight: text("weight"),
   specialNotes: text("special_notes"),
   tags: jsonb("tags"), // Array of tag IDs
+  deceased: boolean("deceased").default(false),
+  deceasedDate: timestamp("deceased_date"),
 });
 
 export const appointments = pgTable("appointments", {

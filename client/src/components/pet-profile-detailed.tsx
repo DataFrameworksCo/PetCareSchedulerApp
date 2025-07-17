@@ -4,8 +4,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { MoreVertical, Edit, Trash2, Tag, X, Plus } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { MoreVertical, Edit, Trash2, Tag, X, Plus, Heart, HeartOff } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Pet, Tag as TagType } from "@shared/schema";
@@ -18,6 +21,8 @@ interface PetProfileDetailedProps {
 
 export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfileDetailedProps) {
   const [selectedTagId, setSelectedTagId] = useState<string>("");
+  const [deceasedDialogOpen, setDeceasedDialogOpen] = useState(false);
+  const [deceasedDate, setDeceasedDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const { toast } = useToast();
 
   const { data: allTags = [] } = useQuery<TagType[]>({
@@ -57,6 +62,24 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
     },
   });
 
+  const updateDeceasedStatusMutation = useMutation({
+    mutationFn: (data: { deceased: boolean; deceasedDate?: string }) => 
+      apiRequest("PUT", `/api/pets/${pet.id}/deceased`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/pets"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      setDeceasedDialogOpen(false);
+      toast({ 
+        title: "Success", 
+        description: pet.deceased ? "Pet marked as alive" : "Pet marked as deceased"
+      });
+    },
+    onError: (error) => {
+      console.error('Error updating deceased status:', error);
+      toast({ title: "Error", description: "Failed to update pet status", variant: "destructive" });
+    },
+  });
+
   const handleAddTag = () => {
     if (selectedTagId) {
       addPetTagMutation.mutate(parseInt(selectedTagId));
@@ -66,6 +89,19 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
   const handleRemoveTag = (tagId: number) => {
     console.log('Removing tag:', tagId, 'from pet:', pet.id);
     removePetTagMutation.mutate(tagId);
+  };
+
+  const handleMarkDeceased = () => {
+    updateDeceasedStatusMutation.mutate({
+      deceased: true,
+      deceasedDate: deceasedDate
+    });
+  };
+
+  const handleMarkAlive = () => {
+    updateDeceasedStatusMutation.mutate({
+      deceased: false
+    });
   };
 
   const assignedTagIds = Array.isArray(petTags) 
@@ -81,6 +117,12 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
           <div className="flex items-center space-x-2">
             <CardTitle className="text-base">{pet.name}</CardTitle>
             <Badge variant="outline" className="text-xs">{pet.breed}</Badge>
+            {pet.deceased && (
+              <Badge variant="destructive" className="text-xs">
+                <HeartOff size={10} className="mr-1" />
+                Deceased
+              </Badge>
+            )}
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -93,6 +135,19 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
                 <Edit size={12} className="mr-2" />
                 Edit
               </DropdownMenuItem>
+              
+              {pet.deceased ? (
+                <DropdownMenuItem onClick={handleMarkAlive}>
+                  <Heart size={12} className="mr-2" />
+                  Mark as Alive
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem onClick={() => setDeceasedDialogOpen(true)}>
+                  <HeartOff size={12} className="mr-2" />
+                  Mark as Deceased
+                </DropdownMenuItem>
+              )}
+              
               <DropdownMenuItem 
                 onClick={() => onDelete(pet)}
                 className="text-red-600"
@@ -118,6 +173,14 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
             <div>
               <span className="font-medium text-slate-600">Weight:</span>
               <span className="ml-1">{pet.weight}</span>
+            </div>
+          )}
+          {pet.deceased && pet.deceasedDate && (
+            <div className="col-span-2">
+              <span className="font-medium text-slate-600">Deceased:</span>
+              <span className="ml-1">
+                {new Date(pet.deceasedDate).toLocaleDateString()}
+              </span>
             </div>
           )}
         </div>
@@ -201,6 +264,41 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
           )}
         </div>
       </CardContent>
+      
+      {/* Deceased Status Dialog */}
+      <Dialog open={deceasedDialogOpen} onOpenChange={setDeceasedDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Mark Pet as Deceased</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <div className="space-y-2">
+              <Label htmlFor="deceased-date">Date of Death</Label>
+              <Input
+                id="deceased-date"
+                type="date"
+                value={deceasedDate}
+                onChange={(e) => setDeceasedDate(e.target.value)}
+              />
+            </div>
+            <div className="flex justify-end space-x-2">
+              <Button
+                variant="outline"
+                onClick={() => setDeceasedDialogOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleMarkDeceased}
+                disabled={updateDeceasedStatusMutation.isPending}
+                className="bg-red-600 hover:bg-red-700"
+              >
+                {updateDeceasedStatusMutation.isPending ? "Marking..." : "Mark as Deceased"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

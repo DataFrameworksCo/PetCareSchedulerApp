@@ -1499,6 +1499,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put("/api/pets/:id/deceased", requireAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
+      const { deceased, deceasedDate } = req.body;
+      
+      const petData = {
+        deceased: deceased,
+        deceasedDate: deceased ? (deceasedDate ? new Date(deceasedDate) : new Date()) : null
+      };
+      
+      const pet = await storage.updatePet(id, petData, organizationId);
+      if (!pet) {
+        return res.status(404).json({ message: "Pet not found" });
+      }
+      res.json(pet);
+    } catch (error) {
+      console.error("Update pet deceased status error:", error);
+      res.status(500).json({ message: "Failed to update pet status" });
+    }
+  });
+
   // Appointment routes
   app.get("/api/appointments", requireAuth, async (req, res) => {
     try {
