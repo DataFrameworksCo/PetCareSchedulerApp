@@ -1400,6 +1400,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Client Tags routes
+  app.get("/api/clients/:clientId/tags", requireAuth, async (req, res) => {
+    try {
+      const clientId = parseInt(req.params.clientId);
+      const clientTags = await storage.getClientTags(clientId);
+      res.json(clientTags);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch client tags" });
+    }
+  });
+
+  app.post("/api/clients/:clientId/tags", requireAuth, async (req, res) => {
+    try {
+      const clientId = parseInt(req.params.clientId);
+      const { tagId } = req.body;
+      const clientTag = await storage.addClientTag(clientId, tagId);
+      res.status(201).json(clientTag);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to add tag to client" });
+    }
+  });
+
+  app.delete("/api/clients/:clientId/tags/:tagId", requireAuth, async (req, res) => {
+    try {
+      const clientId = parseInt(req.params.clientId);
+      const tagId = parseInt(req.params.tagId);
+      const success = await storage.removeClientTag(clientId, tagId);
+      if (!success) {
+        return res.status(404).json({ message: "Client tag not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to remove tag from client" });
+    }
+  });
+
   // Pet routes
   app.get("/api/pets", requireAuth, async (req, res) => {
     try {

@@ -13,6 +13,7 @@ import ClientFormInline from "@/components/client-form-inline";
 import PetFormInline from "@/components/pet-form-inline";
 import PetModal from "@/components/pet-modal";
 import PetProfileDetailed from "@/components/pet-profile-detailed";
+import ClientTags from "@/components/client-tags";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Client, Pet, AppointmentWithDetails, Tag as TagType } from "@shared/schema";
@@ -43,6 +44,19 @@ export default function Clients() {
 
   const { data: tags = [] } = useQuery<TagType[]>({
     queryKey: ["/api/tags"],
+  });
+
+  // Get all client tags for search functionality
+  const { data: allClientTags = [] } = useQuery({
+    queryKey: ["/api/client-tags"],
+    enabled: clients.length > 0,
+    queryFn: async () => {
+      const clientTagPromises = clients.map(client => 
+        apiRequest("GET", `/api/clients/${client.id}/tags`).then(res => res.json())
+      );
+      const clientTagsResults = await Promise.all(clientTagPromises);
+      return clientTagsResults.flat();
+    },
   });
 
   const deleteMutation = useMutation({
@@ -142,13 +156,22 @@ export default function Clients() {
   };
 
   // Filter clients by search term
-  const filteredClients = clients.filter(client =>
-    client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (client.email && client.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
-    client.phone.includes(searchTerm) ||
-    (client.alternateContactName && client.alternateContactName.toLowerCase().includes(searchTerm.toLowerCase())) ||
-    (client.alternateContactPhone && client.alternateContactPhone.includes(searchTerm))
-  );
+  const filteredClients = clients.filter(client => {
+    // Basic client information search
+    const basicMatch = client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (client.email && client.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      client.phone.includes(searchTerm) ||
+      (client.alternateContactName && client.alternateContactName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (client.alternateContactPhone && client.alternateContactPhone.includes(searchTerm));
+
+    // Client tags search
+    const clientTagsForClient = allClientTags.filter((ct: any) => ct.clientId === client.id);
+    const tagMatch = clientTagsForClient.some((ct: any) => 
+      ct.tag?.name?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    return basicMatch || tagMatch;
+  });
 
   // Get pets and appointments for each client
   const getClientPets = (clientId: number) => {
@@ -345,6 +368,11 @@ export default function Clients() {
                         <span className="text-xs leading-relaxed">{client.address}</span>
                       </div>
                     )}
+                  </div>
+
+                  {/* Client Tags Section */}
+                  <div className="pb-2">
+                    <ClientTags client={client} />
                   </div>
 
                   {/* Pets Section */}
