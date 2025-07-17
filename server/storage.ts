@@ -1469,7 +1469,13 @@ export class DatabaseStorage implements IStorage {
     return result.rowCount > 0;
   }
 
-  async removePetTag(petId: number, tagId: number): Promise<boolean> {
+  async removePetTag(petId: number, tagId: number, organizationId: number): Promise<boolean> {
+    // First verify the pet belongs to the organization
+    const pet = await this.getPet(petId, organizationId);
+    if (!pet) {
+      return false;
+    }
+    
     const result = await db.delete(petTags)
       .where(and(eq(petTags.petId, petId), eq(petTags.tagId, tagId)));
     return result.rowCount > 0;

@@ -43,10 +43,12 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
   const removePetTagMutation = useMutation({
     mutationFn: (tagId: number) => apiRequest("DELETE", `/api/pets/${pet.id}/tags/${tagId}`),
     onSuccess: () => {
+      console.log('Tag removed successfully');
       queryClient.invalidateQueries({ queryKey: [`/api/pets/${pet.id}/tags`] });
       toast({ title: "Success", description: "Tag removed from pet" });
     },
-    onError: () => {
+    onError: (error) => {
+      console.error('Error removing tag:', error);
       toast({ title: "Error", description: "Failed to remove tag", variant: "destructive" });
     },
   });
@@ -58,6 +60,7 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
   };
 
   const handleRemoveTag = (tagId: number) => {
+    console.log('Removing tag:', tagId, 'from pet:', pet.id);
     removePetTagMutation.mutate(tagId);
   };
 
