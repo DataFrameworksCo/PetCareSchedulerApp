@@ -14,6 +14,11 @@ export function PrintAppointmentInfo({ appointment, onClose }: PrintAppointmentI
     queryKey: ["/api/auth/me"],
   });
 
+  const { data: petTags = [] } = useQuery({
+    queryKey: ["/api/pets", appointment.pet?.id, "tags"],
+    enabled: !!appointment.pet?.id && !appointment.isWalkIn,
+  });
+
   useEffect(() => {
     // Auto-print when component mounts
     const timer = setTimeout(() => {
@@ -58,99 +63,168 @@ export function PrintAppointmentInfo({ appointment, onClose }: PrintAppointmentI
         </div>
 
         <div className="border-2 border-gray-300 rounded-lg p-6 mb-6">
-          <h3 className="text-lg font-semibold mb-4 text-gray-900">Appointment Details</h3>
+          <h3 className="text-lg font-semibold mb-4 text-gray-900">Check-In Sheet</h3>
           
-          <div className="grid grid-cols-2 gap-4 mb-4">
-            <div>
-              <p className="font-medium text-gray-700">Client:</p>
-              <p className="text-gray-900">
-                {appointment.isWalkIn 
-                  ? appointment.walkInClientName || 'Walk-in Customer'
-                  : appointment.client?.name || 'Unknown Client'
-                }
-              </p>
-            </div>
-            
-            <div>
-              <p className="font-medium text-gray-700">Pet:</p>
-              <p className="text-gray-900">
-                {appointment.isWalkIn 
-                  ? appointment.walkInPetName || 'Walk-in Pet'
-                  : appointment.pet?.name || 'Unknown Pet'
-                }
-              </p>
-            </div>
-            
-            <div>
-              <p className="font-medium text-gray-700">Service:</p>
-              <p className="text-gray-900">{appointment.type}</p>
-            </div>
-            
-            <div>
-              <p className="font-medium text-gray-700">Duration:</p>
-              <p className="text-gray-900">{appointment.duration}</p>
-            </div>
-            
-            <div>
-              <p className="font-medium text-gray-700">Date:</p>
-              <p className="text-gray-900">{formatDate(appointment.date)}</p>
-            </div>
-            
-            <div>
-              <p className="font-medium text-gray-700">Time:</p>
-              <p className="text-gray-900">{formatTime(appointment.time)}</p>
+          {/* Client Information */}
+          <div className="mb-6">
+            <h4 className="font-semibold text-gray-800 mb-2">Client Information</h4>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <p className="font-medium text-gray-700">Client Name:</p>
+                <p className="text-gray-900 text-lg">
+                  {appointment.isWalkIn 
+                    ? appointment.walkInClientName || 'Walk-in Customer'
+                    : appointment.client?.name || 'Unknown Client'
+                  }
+                </p>
+              </div>
+              
+              <div>
+                <p className="font-medium text-gray-700">Phone Number:</p>
+                <p className="text-gray-900 text-lg">
+                  {appointment.isWalkIn 
+                    ? appointment.walkInContactNumber || 'Not provided'
+                    : appointment.client?.phone || 'Not provided'
+                  }
+                </p>
+              </div>
+              
+              {appointment.client?.alternateContactPhone && (
+                <div>
+                  <p className="font-medium text-gray-700">Alternate Contact:</p>
+                  <p className="text-gray-900">
+                    {appointment.client?.alternateContactName || 'Alternate Contact'}: {appointment.client?.alternateContactPhone}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 
-          {appointment.pet && !appointment.isWalkIn && (
-            <div className="grid grid-cols-2 gap-4 mb-4">
+          {/* Pet Information */}
+          <div className="mb-6">
+            <h4 className="font-semibold text-gray-800 mb-2">Pet Information</h4>
+            <div className="grid grid-cols-2 gap-4">
               <div>
-                <p className="font-medium text-gray-700">Breed:</p>
-                <p className="text-gray-900">{appointment.pet.breed || 'Not specified'}</p>
+                <p className="font-medium text-gray-700">Pet Name:</p>
+                <p className="text-gray-900 text-lg">
+                  {appointment.isWalkIn 
+                    ? appointment.walkInPetName || 'Walk-in Pet'
+                    : appointment.pet?.name || 'Unknown Pet'
+                  }
+                </p>
               </div>
               
               <div>
                 <p className="font-medium text-gray-700">Age:</p>
-                <p className="text-gray-900">{appointment.pet.age || 'Not specified'}</p>
+                <p className="text-gray-900">
+                  {appointment.pet?.birthDate ? (
+                    (() => {
+                      const birthDate = new Date(appointment.pet.birthDate);
+                      const today = new Date();
+                      const diffTime = today.getTime() - birthDate.getTime();
+                      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                      
+                      if (diffDays < 30) {
+                        return `${diffDays} days`;
+                      } else if (diffDays < 365) {
+                        const months = Math.floor(diffDays / 30);
+                        return `${months} months`;
+                      } else {
+                        const years = Math.floor(diffDays / 365);
+                        const remainingDays = diffDays % 365;
+                        const months = Math.floor(remainingDays / 30);
+                        return months > 0 ? `${years} years, ${months} months` : `${years} years`;
+                      }
+                    })()
+                  ) : (
+                    appointment.pet?.age ? `${appointment.pet.age} ${appointment.pet.ageUnit || 'years'}` : 'Not specified'
+                  )}
+                </p>
               </div>
               
               <div>
                 <p className="font-medium text-gray-700">Color:</p>
-                <p className="text-gray-900">{appointment.pet.color || 'Not specified'}</p>
+                <p className="text-gray-900">{appointment.pet?.color || 'Not specified'}</p>
               </div>
               
               <div>
                 <p className="font-medium text-gray-700">Gender:</p>
-                <p className="text-gray-900">{appointment.pet.gender || 'Not specified'}</p>
+                <p className="text-gray-900">{appointment.pet?.gender || 'Not specified'}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Service Information */}
+          <div className="mb-6">
+            <h4 className="font-semibold text-gray-800 mb-2">Service Information</h4>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <p className="font-medium text-gray-700">Service Type:</p>
+                <p className="text-gray-900 text-lg">{appointment.type}</p>
+              </div>
+              
+              <div>
+                <p className="font-medium text-gray-700">Duration:</p>
+                <p className="text-gray-900">{appointment.duration}</p>
+              </div>
+              
+              <div>
+                <p className="font-medium text-gray-700">Date:</p>
+                <p className="text-gray-900">{formatDate(appointment.date)}</p>
+              </div>
+              
+              <div>
+                <p className="font-medium text-gray-700">Time:</p>
+                <p className="text-gray-900">{formatTime(appointment.time)}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Pet Tags */}
+          {appointment.pet && !appointment.isWalkIn && (
+            <div className="mb-6">
+              <h4 className="font-semibold text-gray-800 mb-2">Pet Tags</h4>
+              <div className="flex flex-wrap gap-2">
+                {petTags && petTags.length > 0 ? (
+                  petTags.map((tagData: any, index: number) => (
+                    <span 
+                      key={index} 
+                      className="px-2 py-1 border border-gray-300 rounded text-sm"
+                      style={{ backgroundColor: tagData.tag?.color || '#f3f4f6', color: '#000' }}
+                    >
+                      {tagData.tag?.name || 'Unknown Tag'}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-gray-500 italic">No tags assigned</span>
+                )}
               </div>
             </div>
           )}
 
-          {appointment.isWalkIn && (
-            <div className="grid grid-cols-2 gap-4 mb-4">
-              <div>
-                <p className="font-medium text-gray-700">Breed:</p>
-                <p className="text-gray-900">{appointment.walkInPetBreed || 'Not specified'}</p>
-              </div>
-              
-              <div>
-                <p className="font-medium text-gray-700">Gender:</p>
-                <p className="text-gray-900">{appointment.walkInPetGender || 'Not specified'}</p>
-              </div>
-              
-              <div>
-                <p className="font-medium text-gray-700">Contact:</p>
-                <p className="text-gray-900">{appointment.walkInContactNumber || 'Not provided'}</p>
-              </div>
+          {/* Previous Service Notes */}
+          <div className="mb-6">
+            <h4 className="font-semibold text-gray-800 mb-2">Previous Service Notes</h4>
+            <div className="border border-gray-300 rounded p-3 bg-gray-50">
+              {appointment.pet?.specialNotes ? (
+                <p className="text-gray-900">{appointment.pet.specialNotes}</p>
+              ) : (
+                <p className="text-gray-500 italic">No previous service notes on file</p>
+              )}
             </div>
-          )}
+          </div>
 
-          {appointment.notes && (
-            <div className="mb-4">
-              <p className="font-medium text-gray-700">Notes:</p>
-              <p className="text-gray-900">{appointment.notes}</p>
+          {/* Current Service Requirements */}
+          <div className="mb-6">
+            <h4 className="font-semibold text-gray-800 mb-2">Current Service Requirements</h4>
+            <div className="border border-gray-300 rounded p-3 bg-gray-50">
+              {appointment.notes ? (
+                <p className="text-gray-900">{appointment.notes}</p>
+              ) : (
+                <p className="text-gray-500 italic">No specific requirements noted</p>
+              )}
             </div>
-          )}
+          </div>
 
           <div className="border-t pt-4">
             <p className="font-medium text-gray-700">Status:</p>
