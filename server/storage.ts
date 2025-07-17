@@ -1406,8 +1406,10 @@ export class DatabaseStorage implements IStorage {
     return tag;
   }
 
-  async deleteTag(id: number): Promise<boolean> {
-    const result = await db.delete(tags).where(eq(tags.id, id));
+  async deleteTag(id: number, organizationId: number): Promise<boolean> {
+    const result = await db.delete(tags).where(
+      and(eq(tags.id, id), eq(tags.organizationId, organizationId))
+    );
     return result.rowCount > 0;
   }
 

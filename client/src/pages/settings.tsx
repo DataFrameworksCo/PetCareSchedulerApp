@@ -409,9 +409,14 @@ export default function Settings() {
     mutationFn: (tagId: number) => apiRequest("DELETE", `/api/tags/${tagId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/tags"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/pets"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/client-tags"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/pet-tags"] });
       toast({ title: "Success", description: "Tag deleted successfully" });
     },
-    onError: () => {
+    onError: (error) => {
+      console.error("Error deleting tag:", error);
       toast({ title: "Error", description: "Failed to delete tag", variant: "destructive" });
     },
   });

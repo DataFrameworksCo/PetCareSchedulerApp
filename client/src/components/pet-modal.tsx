@@ -171,7 +171,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
       });
       setSelectedTags([]);
     }
-  }, [pet, clientId, form]);
+  }, [pet, clientId]);
 
   // Set selected tags for existing pet (separate useEffect)
   useEffect(() => {
