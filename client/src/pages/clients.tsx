@@ -155,7 +155,7 @@ export default function Clients() {
     }
   };
 
-  // Filter clients by search term
+  // Filter clients by search term and sort alphabetically
   const filteredClients = clients.filter(client => {
     // Basic client information search
     const basicMatch = client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -170,8 +170,14 @@ export default function Clients() {
       ct.tag?.name?.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
-    return basicMatch || tagMatch;
-  });
+    // Pet name search
+    const clientPets = pets.filter(pet => pet.clientId === client.id);
+    const petMatch = clientPets.some(pet => 
+      pet.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    return basicMatch || tagMatch || petMatch;
+  }).sort((a, b) => a.name.localeCompare(b.name));
 
   // Get pets and appointments for each client
   const getClientPets = (clientId: number) => {
@@ -238,7 +244,7 @@ export default function Clients() {
         <div className="relative max-w-md">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={16} />
           <Input
-            placeholder="Search clients..."
+            placeholder="Search clients, pets, or tags..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10"
