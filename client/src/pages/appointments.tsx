@@ -187,10 +187,30 @@ export default function Appointments() {
     return matchesSearch && matchesStatus && matchesType;
   }) : appointments;
 
-  // Split appointments into current and past
+  // Split appointments into today, upcoming, and past
   const today = getTodayDate();
-  const currentAppointments = filteredAppointments.filter(app => app.date >= today);
+  const todayAppointments = filteredAppointments.filter(app => app.date === today);
+  const upcomingAppointments = filteredAppointments.filter(app => app.date > today);
   const pastAppointments = filteredAppointments.filter(app => app.date < today);
+  
+  // Sort appointments by date and time
+  const sortedTodayAppointments = todayAppointments.sort((a, b) => {
+    const timeA = a.time.split(':').map(Number);
+    const timeB = b.time.split(':').map(Number);
+    return (timeA[0] * 60 + timeA[1]) - (timeB[0] * 60 + timeB[1]);
+  });
+  
+  const sortedUpcomingAppointments = upcomingAppointments.sort((a, b) => {
+    const dateA = new Date(`${a.date}T${a.time}`);
+    const dateB = new Date(`${b.date}T${b.time}`);
+    return dateA.getTime() - dateB.getTime();
+  });
+  
+  const sortedPastAppointments = pastAppointments.sort((a, b) => {
+    const dateA = new Date(`${a.date}T${a.time}`);
+    const dateB = new Date(`${b.date}T${b.time}`);
+    return dateB.getTime() - dateA.getTime(); // Most recent first
+  });
 
   const handleNewAppointment = () => {
     setSelectedAppointment(undefined);
@@ -352,23 +372,140 @@ export default function Appointments() {
         />
       ) : (
         <>
-          {/* Current Appointments */}
-          <Card className="border-slate-200 mb-8">
+          {/* Today's Appointments */}
+          <Card className="border-slate-200 mb-6">
             <CardHeader>
-              <CardTitle>Current Appointments ({currentAppointments.length})</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <Clock className="h-5 w-5 text-blue-600" />
+                Today's Appointments ({sortedTodayAppointments.length})
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              {currentAppointments.length === 0 ? (
-                <div className="text-center py-12">
+              {sortedTodayAppointments.length === 0 ? (
+                <div className="text-center py-8">
+                  <p className="text-slate-500 mb-4">No appointments scheduled for today.</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Time</TableHead>
+                        <TableHead>Client</TableHead>
+                        <TableHead>Pet</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {sortedTodayAppointments.map((appointment) => (
+                        <TableRow key={appointment.id} className="hover:bg-blue-50">
+                          <TableCell>
+                            <div className="font-medium text-blue-700">{formatTime(appointment.time)}</div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="font-medium">
+                              {appointment.isWalkIn ? appointment.walkInClientName : appointment.client?.name}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="font-medium">
+                              {appointment.isWalkIn ? appointment.walkInPetName : appointment.pet?.name}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge className={appointment.type === "grooming" ? "bg-blue-100 text-blue-800" : "bg-purple-100 text-purple-800"}>
+                              {appointment.type === "grooming" ? "Grooming" : "Boarding"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            {getStatusBadge(appointment.status)}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center space-x-2">
+                              {(appointment.status === 'scheduled' || appointment.status === 'late') && (
+                                <Button
+                                  size="sm"
+                                  onClick={() => {
+                                    setSelectedAppointment(appointment);
+                                    setCheckInModalOpen(true);
+                                  }}
+                                >
+                                  Check In
+                                </Button>
+                              )}
+                              {appointment.status === 'checked-in' && (
+                                <Button
+                                  size="sm"
+                                  onClick={() => {
+                                    setSelectedAppointment(appointment);
+                                    setCheckOutModalOpen(true);
+                                  }}
+                                >
+                                  Check Out
+                                </Button>
+                              )}
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="sm">
+                                    <MoreVertical className="h-4 w-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent>
+                                  <DropdownMenuItem onClick={() => handleEditAppointment(appointment)}>
+                                    <Edit className="h-4 w-4 mr-2" />
+                                    Edit
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem 
+                                    onClick={() => {
+                                      setPrintAppointment(appointment);
+                                      setPrintModalOpen(true);
+                                    }}
+                                  >
+                                    <Printer className="h-4 w-4 mr-2" />
+                                    Print Info
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem 
+                                    onClick={() => deleteMutation.mutate(appointment.id)}
+                                    className="text-red-600"
+                                  >
+                                    <Trash2 className="h-4 w-4 mr-2" />
+                                    Delete
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Upcoming Appointments */}
+          <Card className="border-slate-200 mb-6">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Calendar className="h-5 w-5 text-green-600" />
+                Upcoming Appointments ({sortedUpcomingAppointments.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {sortedUpcomingAppointments.length === 0 ? (
+                <div className="text-center py-8">
                   <p className="text-slate-500 mb-4">
                     {searchTerm || statusFilter !== "all" || typeFilter !== "all"
-                      ? "No current appointments found matching your filters."
-                      : "No appointments scheduled yet."
+                      ? "No upcoming appointments found matching your filters."
+                      : "No upcoming appointments scheduled."
                     }
                   </p>
                   <Button onClick={handleNewAppointment}>
                     <Plus size={16} className="mr-2" />
-                    Schedule First Appointment
+                    Schedule Appointment
                   </Button>
                 </div>
               ) : (
@@ -385,12 +522,12 @@ export default function Appointments() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {currentAppointments.map((appointment) => (
-                        <TableRow key={appointment.id}>
+                      {sortedUpcomingAppointments.map((appointment) => (
+                        <TableRow key={appointment.id} className="hover:bg-green-50">
                           <TableCell>
                             <div>
-                              <div className="font-medium">{formatDate(appointment.date)}</div>
-                              <div className="text-sm text-slate-600">{formatTime(appointment.time)}</div>
+                              <div className="font-medium text-green-700">{formatDate(appointment.date)}</div>
+                              <div className="text-sm text-green-600">{formatTime(appointment.time)}</div>
                             </div>
                           </TableCell>
                           <TableCell>
@@ -464,10 +601,13 @@ export default function Appointments() {
           </Card>
 
           {/* Past Appointments */}
-          {pastAppointments.length > 0 && (
+          {sortedPastAppointments.length > 0 && (
             <Card className="border-slate-200">
               <CardHeader>
-                <CardTitle>Past Appointments ({pastAppointments.length})</CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                  <CheckCircle className="h-5 w-5 text-gray-600" />
+                  Past Appointments ({sortedPastAppointments.length})
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="overflow-x-auto">
@@ -483,21 +623,21 @@ export default function Appointments() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {pastAppointments.map((appointment) => (
-                        <TableRow key={appointment.id}>
+                      {sortedPastAppointments.map((appointment) => (
+                        <TableRow key={appointment.id} className="hover:bg-gray-50">
                           <TableCell>
                             <div>
-                              <div className="font-medium">{formatDate(appointment.date)}</div>
+                              <div className="font-medium text-gray-700">{formatDate(appointment.date)}</div>
                               <div className="text-sm text-slate-600">{formatTime(appointment.time)}</div>
                             </div>
                           </TableCell>
                           <TableCell>
-                            <div className="font-medium">
+                            <div className="font-medium text-gray-700">
                               {appointment.isWalkIn ? appointment.walkInClientName : appointment.client?.name}
                             </div>
                           </TableCell>
                           <TableCell>
-                            <div className="font-medium">
+                            <div className="font-medium text-gray-700">
                               {appointment.isWalkIn ? appointment.walkInPetName : appointment.pet?.name}
                             </div>
                           </TableCell>
