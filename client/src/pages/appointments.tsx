@@ -46,28 +46,10 @@ export default function Appointments() {
     queryKey: ["/api/appointments"],
   });
 
-  // Debug logging to understand appointment data
-  useEffect(() => {
-    if (appointments.length > 0) {
-      console.log('All appointments:', appointments);
-      console.log('Today date:', getTodayDate());
-      appointments.forEach(apt => {
-        console.log(`Appointment ${apt.id}: date=${apt.date}, time=${apt.time}, status=${apt.status}`);
-      });
-    }
-  }, [appointments]);
-
   // Check for late appointments
   useEffect(() => {
     const now = new Date();
     const today = now.toISOString().split('T')[0];
-    
-    console.log('Late appointment check:', {
-      now: now.toISOString(),
-      today,
-      appointmentsCount: appointments.length,
-      lateAppointmentModalOpen
-    });
     
     const lateAppointments = appointments.filter(appointment => {
       if (appointment.status !== 'scheduled' || appointment.date !== today) return false;
@@ -76,25 +58,11 @@ export default function Appointments() {
       const appointmentTime = new Date(`${appointment.date}T${appointment.time}`);
       const timeDiff = (now.getTime() - appointmentTime.getTime()) / (1000 * 60); // minutes
       
-      console.log('Checking appointment:', {
-        id: appointment.id,
-        time: appointment.time,
-        date: appointment.date,
-        status: appointment.status,
-        appointmentTime: appointmentTime.toISOString(),
-        timeDiff,
-        isLate: timeDiff > 15,
-        lateAcknowledgedAt: appointment.lateAcknowledgedAt
-      });
-      
       return timeDiff > 15 && !appointment.lateAcknowledgedAt;
     });
     
-    console.log('Late appointments found:', lateAppointments.length);
-    
     // Show late appointment modal for the first unacknowledged late appointment
     if (lateAppointments.length > 0 && !lateAppointmentModalOpen) {
-      console.log('Showing late appointment modal for:', lateAppointments[0]);
       setSelectedAppointment(lateAppointments[0]);
       setLateAppointmentType('late');
       setLateAppointmentModalOpen(true);
@@ -204,30 +172,6 @@ export default function Appointments() {
   const upcomingAppointments = filteredAppointments.filter(app => app.date > today);
   const pastAppointments = filteredAppointments.filter(app => app.date < today);
 
-  // Debug logging for appointment filtering
-  useEffect(() => {
-    if (filteredAppointments.length > 0) {
-      console.log('=== APPOINTMENT FILTERING DEBUG ===');
-      console.log('Today date:', today);
-      console.log('Total filtered appointments:', filteredAppointments.length);
-      console.log('Today appointments:', todayAppointments.length);
-      console.log('Upcoming appointments:', upcomingAppointments.length);
-      console.log('Past appointments:', pastAppointments.length);
-      
-      console.log('\nAll appointments with date comparison:');
-      filteredAppointments.forEach(apt => {
-        console.log(`Appointment ${apt.id}: date="${apt.date}" vs today="${today}"`);
-        console.log(`  - Date comparison: ${apt.date > today ? 'FUTURE' : apt.date === today ? 'TODAY' : 'PAST'}`);
-      });
-      
-      console.log('\nUpcoming appointments:');
-      upcomingAppointments.forEach(apt => {
-        console.log(`  - ${apt.id}: ${apt.date} at ${apt.time}`);
-      });
-      console.log('=== END DEBUG ===');
-    }
-  }, [filteredAppointments, todayAppointments, upcomingAppointments, pastAppointments, today]);
-  
   // Sort appointments by date and time
   const sortedTodayAppointments = todayAppointments.sort((a, b) => {
     const timeA = a.time.split(':').map(Number);
