@@ -46,17 +46,10 @@ export default function Clients() {
     queryKey: ["/api/tags"],
   });
 
-  // Get all client tags for search functionality
+  // Get all client tags efficiently in a single API call
   const { data: allClientTags = [] } = useQuery({
-    queryKey: ["/api/client-tags"],
+    queryKey: ["/api/all-client-tags"],
     enabled: clients.length > 0,
-    queryFn: async () => {
-      const clientTagPromises = clients.map(client => 
-        apiRequest("GET", `/api/clients/${client.id}/tags`).then(res => res.json())
-      );
-      const clientTagsResults = await Promise.all(clientTagPromises);
-      return clientTagsResults.flat();
-    },
   });
 
   const deleteMutation = useMutation({
@@ -161,6 +154,7 @@ export default function Clients() {
   };
 
   // Filter clients by search term and sort alphabetically
+  // Enhanced filtering with tag search (more efficient than before)
   const filteredClients = clients.filter(client => {
     // Basic client information search
     const basicMatch = client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -169,19 +163,19 @@ export default function Clients() {
       (client.alternateContactName && client.alternateContactName.toLowerCase().includes(searchTerm.toLowerCase())) ||
       (client.alternateContactPhone && client.alternateContactPhone.includes(searchTerm));
 
-    // Client tags search
-    const clientTagsForClient = allClientTags.filter((ct: any) => ct.clientId === client.id);
-    const tagMatch = clientTagsForClient.some((ct: any) => 
-      ct.tag?.name?.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-
     // Pet name search
     const clientPets = pets.filter(pet => pet.clientId === client.id);
     const petMatch = clientPets.some(pet => 
       pet.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
-    return basicMatch || tagMatch || petMatch;
+    // Client tags search (now efficient with single API call)
+    const clientTagsForClient = allClientTags.filter((ct: any) => ct.clientId === client.id);
+    const tagMatch = clientTagsForClient.some((ct: any) => 
+      ct.tag?.name?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    return basicMatch || petMatch || tagMatch;
   }).sort((a, b) => a.name.localeCompare(b.name));
 
   // Get pets and appointments for each client
@@ -299,7 +293,7 @@ export default function Clients() {
         </div>
       )}
 
-      {/* Clients Grid */}
+      {/* Compact Clients List */}
       {filteredClients.length === 0 ? (
         <Card className="border-slate-200">
           <CardContent className="p-12 text-center">
@@ -313,161 +307,160 @@ export default function Clients() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredClients.map((client) => {
-            const clientPets = getClientPets(client.id);
-            const clientAppointments = getClientAppointments(client.id);
-            const upcomingAppointments = clientAppointments.filter(apt => apt.status === "scheduled");
+        <Card className="border-slate-200">
+          <CardContent className="p-0">
+            <div className="divide-y divide-slate-100">
+              {filteredClients.map((client) => {
+                const clientPets = getClientPets(client.id);
+                const upcomingAppointments = getClientAppointments(client.id).filter(apt => apt.status === "scheduled");
+                const isExpanded = expandedClients.has(client.id);
 
-            return (
-              <Card key={client.id} className="border-slate-200 hover:shadow-md transition-shadow">
-                <CardHeader className="pb-3">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <CardTitle className="text-lg mb-1">{client.name}</CardTitle>
-                      <div className="flex items-center space-x-4 text-sm text-slate-600">
-                        {client.email && (
+                return (
+                  <Collapsible key={client.id} open={isExpanded} onOpenChange={() => toggleClientExpanded(client.id)}>
+                    <CollapsibleTrigger asChild>
+                      <div className="flex items-center justify-between p-4 hover:bg-slate-50 cursor-pointer transition-colors">
+                        <div className="flex items-center space-x-4 flex-1">
                           <div className="flex items-center">
-                            <Mail size={14} className="mr-1" />
-                            <span className="truncate">{client.email}</span>
+                            {isExpanded ? <ChevronDown size={16} className="text-slate-400" /> : <ChevronRight size={16} className="text-slate-400" />}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center space-x-3">
+                              <h3 className="font-semibold text-slate-900 truncate">{client.name}</h3>
+                              <div className="flex items-center space-x-2">
+                                <Badge variant="outline" className="text-xs">
+                                  {clientPets.length} {clientPets.length === 1 ? 'pet' : 'pets'}
+                                </Badge>
+                                {upcomingAppointments.length > 0 && (
+                                  <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
+                                    {upcomingAppointments.length} upcoming
+                                  </Badge>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex items-center space-x-4 mt-1 text-sm text-slate-600">
+                              <div className="flex items-center space-x-1">
+                                <Phone size={12} />
+                                <span>{client.phone}</span>
+                              </div>
+                              {client.email && (
+                                <div className="flex items-center space-x-1">
+                                  <Mail size={12} />
+                                  <span className="truncate max-w-48">{client.email}</span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center space-x-2" onClick={(e) => e.stopPropagation()}>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="sm" className="h-8 w-8 p-0 hover:bg-slate-100">
+                                <MoreVertical size={14} />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => handleEditClient(client)}>
+                                <Edit size={14} className="mr-2" />
+                                Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuItem 
+                                onClick={() => handleDeleteClient(client)}
+                                className="text-red-600"
+                              >
+                                <Trash2 size={14} className="mr-2" />
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                      </div>
+                    </CollapsibleTrigger>
+                    
+                    <CollapsibleContent className="px-4 pb-4">
+                      <div className="space-y-3 pt-2">
+                        {/* Contact Details */}
+                        {(client.alternateContactName || client.address) && (
+                          <div className="space-y-1 text-sm text-slate-600">
+                            {client.alternateContactName && (
+                              <div className="flex items-center space-x-1">
+                                <Phone size={12} />
+                                <span className="text-xs">
+                                  {client.alternateContactName}
+                                  {client.alternateContactPhone && ` - ${client.alternateContactPhone}`}
+                                </span>
+                              </div>
+                            )}
+                            {client.address && (
+                              <div className="flex items-start space-x-1">
+                                <MapPin size={12} className="mt-0.5 flex-shrink-0" />
+                                <span className="text-xs leading-relaxed">{client.address}</span>
+                              </div>
+                            )}
                           </div>
                         )}
-                      </div>
-                    </div>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                          <MoreVertical size={16} />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => handleEditClient(client)}>
-                          <Edit size={14} className="mr-2" />
-                          Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuItem 
-                          onClick={() => handleDeleteClient(client)}
-                          className="text-red-600"
-                        >
-                          <Trash2 size={14} className="mr-2" />
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </CardHeader>
-                
-                <CardContent className="space-y-4">
-                  {/* Contact Info */}
-                  <div className="space-y-2 text-sm">
-                    <div className="flex items-center text-slate-600">
-                      <Phone size={14} className="mr-2" />
-                      <span>{client.phone}</span>
-                    </div>
-                    {client.alternateContactName && (
-                      <div className="flex items-center text-slate-600">
-                        <Phone size={14} className="mr-2" />
-                        <span className="text-xs">
-                          {client.alternateContactName}
-                          {client.alternateContactPhone && ` - ${client.alternateContactPhone}`}
-                        </span>
-                      </div>
-                    )}
-                    {client.address && (
-                      <div className="flex items-start text-slate-600">
-                        <MapPin size={14} className="mr-2 mt-0.5 flex-shrink-0" />
-                        <span className="text-xs leading-relaxed">{client.address}</span>
-                      </div>
-                    )}
-                  </div>
 
-                  {/* Client Tags Section */}
-                  <div className="pb-2">
-                    <ClientTags client={client} />
-                  </div>
+                        {/* Client Tags - Load on demand */}
+                        <div className="pb-1">
+                          <ClientTags client={client} />
+                        </div>
 
-                  {/* Pets Section */}
-                  <div>
-                    <Collapsible 
-                      open={expandedClients.has(client.id)} 
-                      onOpenChange={() => toggleClientExpanded(client.id)}
-                    >
-                      <div className="flex items-center justify-between mb-2">
-                        <CollapsibleTrigger asChild>
-                          <Button variant="ghost" className="h-auto p-0 font-medium text-slate-900 hover:bg-transparent">
-                            <div className="flex items-center">
-                              {expandedClients.has(client.id) ? (
-                                <ChevronDown size={14} className="mr-1" />
-                              ) : (
-                                <ChevronRight size={14} className="mr-1" />
-                              )}
+                        {/* Pets Section */}
+                        <div>
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-sm font-medium text-slate-900">
                               Pets ({clientPets.length})
-                            </div>
-                          </Button>
-                        </CollapsibleTrigger>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleAddPet(client.id)}
-                          className="h-6 w-6 p-0"
-                        >
-                          <Plus size={12} />
-                        </Button>
-                      </div>
-                      
-                      <CollapsibleContent className="space-y-2">
-                        {clientPets.length > 0 ? (
-                          <div className="space-y-2">
-                            {clientPets.map((pet) => (
-                              <PetProfileDetailed
-                                key={pet.id}
-                                pet={pet}
-                                onEdit={handleEditPet}
-                                onDelete={handleDeletePet}
-                              />
-                            ))}
-                          </div>
-                        ) : (
-                          <div className="text-center py-4">
-                            <p className="text-xs text-slate-500 mb-2">No pets registered</p>
+                            </span>
                             <Button
                               size="sm"
-                              variant="outline"
+                              variant="ghost"
                               onClick={() => handleAddPet(client.id)}
-                              className="text-xs h-7"
+                              className="h-6 w-6 p-0"
                             >
-                              <PawPrint size={12} className="mr-1" />
-                              Add Pet
+                              <Plus size={12} />
                             </Button>
                           </div>
+                          
+                          {clientPets.length > 0 ? (
+                            <div className="space-y-2">
+                              {clientPets.map((pet) => (
+                                <PetProfileDetailed
+                                  key={pet.id}
+                                  pet={pet}
+                                  onEdit={handleEditPet}
+                                  onDelete={handleDeletePet}
+                                />
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="text-center py-3">
+                              <p className="text-xs text-slate-500 mb-2">No pets registered</p>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleAddPet(client.id)}
+                                className="text-xs h-7"
+                              >
+                                <PawPrint size={12} className="mr-1" />
+                                Add Pet
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Notes */}
+                        {client.notes && (
+                          <div className="border-t border-slate-200 pt-2">
+                            <p className="text-xs text-slate-600 line-clamp-3">{client.notes}</p>
+                          </div>
                         )}
-                      </CollapsibleContent>
-                    </Collapsible>
-                  </div>
-
-                  {/* Stats */}
-                  <div className="flex justify-between text-sm border-t border-slate-200 pt-3">
-                    <div>
-                      <span className="font-medium text-slate-900">{upcomingAppointments.length}</span>
-                      <span className="text-slate-600 ml-1">upcoming</span>
-                    </div>
-                    <div>
-                      <span className="font-medium text-slate-900">{clientAppointments.length}</span>
-                      <span className="text-slate-600 ml-1">total visits</span>
-                    </div>
-                  </div>
-
-                  {/* Notes */}
-                  {client.notes && (
-                    <div className="border-t border-slate-200 pt-3">
-                      <p className="text-xs text-slate-600 line-clamp-2">{client.notes}</p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
+                      </div>
+                    </CollapsibleContent>
+                  </Collapsible>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       <ClientModal

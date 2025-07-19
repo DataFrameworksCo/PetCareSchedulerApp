@@ -1749,6 +1749,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Efficient endpoint to get all client tags in one call
+  app.get("/api/all-client-tags", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const allClientTags = await storage.getAllClientTags(organizationId);
+      res.json(allClientTags);
+    } catch (error) {
+      console.error("Error fetching all client tags:", error);
+      res.status(500).json({ message: "Failed to fetch client tags" });
+    }
+  });
+
   // Pet tag routes
   app.get("/api/pets/:id/tags", requireAuth, async (req, res) => {
     try {

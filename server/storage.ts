@@ -138,6 +138,7 @@ export interface IStorage {
 
   // Tag associations
   getClientTags(clientId: number, organizationId?: number): Promise<(ClientTag & { tag: Tag })[]>;
+  getAllClientTags(organizationId: number): Promise<(ClientTag & { tag: Tag })[]>;
   getPetTags(petId: number, organizationId?: number): Promise<(PetTag & { tag: Tag })[]>;
   getAppointmentTags(appointmentId: number, organizationId?: number): Promise<(AppointmentTag & { tag: Tag })[]>;
   addClientTag(clientId: number, tagId: number, organizationId?: number): Promise<ClientTag>;
@@ -1447,6 +1448,18 @@ export class DatabaseStorage implements IStorage {
     }).from(clientTags)
       .innerJoin(tags, eq(clientTags.tagId, tags.id))
       .where(eq(clientTags.clientId, clientId));
+  }
+
+  async getAllClientTags(organizationId: number): Promise<(ClientTag & { tag: Tag })[]> {
+    return await db.select({
+      id: clientTags.id,
+      clientId: clientTags.clientId,
+      tagId: clientTags.tagId,
+      createdAt: clientTags.createdAt,
+      tag: tags,
+    }).from(clientTags)
+      .innerJoin(tags, eq(clientTags.tagId, tags.id))
+      .where(eq(tags.organizationId, organizationId));
   }
 
   async getPetTags(petId: number): Promise<(PetTag & { tag: Tag })[]> {
