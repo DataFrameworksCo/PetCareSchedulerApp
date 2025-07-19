@@ -406,49 +406,75 @@ export default function Clients() {
             const lastVisit = getClientAppointments(client.id)
               .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
 
+            const isExpanded = expandedClients.has(client.id);
+            const toggleExpanded = () => {
+              const newExpanded = new Set(expandedClients);
+              if (isExpanded) {
+                newExpanded.delete(client.id);
+              } else {
+                newExpanded.add(client.id);
+              }
+              setExpandedClients(newExpanded);
+            };
+
             return (
-              <Card key={client.id} className="border-slate-200 hover:shadow-md transition-shadow">
-                <CardHeader className="pb-2">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1 min-w-0">
-                      <CardTitle className="text-lg font-semibold text-slate-900 truncate">
-                        {client.name}
-                      </CardTitle>
-                      <div className="flex items-center space-x-2 mt-1">
-                        <Badge variant="outline" className="text-xs">
-                          <PawPrint className="h-3 w-3 mr-1" />
-                          {clientPets.length} {clientPets.length === 1 ? 'pet' : 'pets'}
-                        </Badge>
-                        {upcomingAppointments.length > 0 && (
-                          <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
-                            <Calendar className="h-3 w-3 mr-1" />
-                            {upcomingAppointments.length} upcoming
-                          </Badge>
-                        )}
+              <Collapsible key={client.id} open={isExpanded} onOpenChange={toggleExpanded}>
+                <Card className="border-slate-200 hover:shadow-md transition-shadow">
+                  <CollapsibleTrigger className="w-full">
+                    <CardHeader className="pb-2">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center space-x-2">
+                            <CardTitle className="text-lg font-semibold text-slate-900 truncate">
+                              {client.name}
+                            </CardTitle>
+                            {isExpanded ? (
+                              <ChevronDown className="h-4 w-4 text-slate-400" />
+                            ) : (
+                              <ChevronRight className="h-4 w-4 text-slate-400" />
+                            )}
+                          </div>
+                          <div className="flex items-center space-x-2 mt-1">
+                            <Badge variant="outline" className="text-xs">
+                              <PawPrint className="h-3 w-3 mr-1" />
+                              {clientPets.length} {clientPets.length === 1 ? 'pet' : 'pets'}
+                            </Badge>
+                            {upcomingAppointments.length > 0 && (
+                              <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
+                                <Calendar className="h-3 w-3 mr-1" />
+                                {upcomingAppointments.length} upcoming
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button 
+                              variant="ghost" 
+                              size="sm" 
+                              className="h-6 w-6 p-0"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => handleEditClient(client)}>
+                              <Edit className="h-4 w-4 mr-2" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem 
+                              onClick={() => handleDeleteClient(client)}
+                              className="text-red-600"
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
-                    </div>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => handleEditClient(client)}>
-                          <Edit className="h-4 w-4 mr-2" />
-                          Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuItem 
-                          onClick={() => handleDeleteClient(client)}
-                          className="text-red-600"
-                        >
-                          <Trash2 className="h-4 w-4 mr-2" />
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </CardHeader>
+                    </CardHeader>
+                  </CollapsibleTrigger>
                 <CardContent className="pt-0">
                   <div className="space-y-2 text-sm text-slate-600">
                     <div className="flex items-center space-x-1">
@@ -513,7 +539,31 @@ export default function Clients() {
                     </div>
                   </div>
                 </CardContent>
-              </Card>
+                  
+                  <CollapsibleContent>
+                    <div className="px-6 pb-6">
+                      <div className="border-t border-slate-100 pt-4">
+                        <div className="space-y-4">
+                          {clientPets.map((pet) => (
+                            <PetProfileDetailed
+                              key={pet.id}
+                              pet={pet}
+                              onEdit={handleEditPet}
+                              onDelete={handleDeletePet}
+                            />
+                          ))}
+                          {clientPets.length === 0 && (
+                            <div className="text-center py-6 text-slate-500">
+                              <PawPrint className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                              <p className="text-sm">No pets yet</p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </CollapsibleContent>
+                </Card>
+              </Collapsible>
             );
           })}
         </div>
