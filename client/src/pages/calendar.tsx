@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronLeft, ChevronRight, Plus, User2, FileText, ChevronDown, ChevronUp } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ChevronLeft, ChevronRight, Plus, User2, FileText, ChevronDown, ChevronUp, ArrowUpDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import AppointmentModal from "@/components/appointment-modal";
 import AppointmentDetailsModal from "@/components/appointment-details-modal";
@@ -26,6 +27,7 @@ export default function Calendar() {
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
   const [checkoutAppointment, setCheckoutAppointment] = useState<AppointmentWithDetails | null>(null);
   const [expandedAppointments, setExpandedAppointments] = useState<Set<number>>(new Set());
+  const [sortBy, setSortBy] = useState<'time' | 'entry' | 'alphabetical'>('time');
 
   const { data: appointments = [] } = useQuery<AppointmentWithDetails[]>({
     queryKey: ["/api/appointments"],
@@ -114,6 +116,23 @@ export default function Calendar() {
   };
 
   const selectedDateAppointments = selectedDate ? getAppointmentsForDate(selectedDate) : [];
+
+  // Sort appointments based on the selected sort method
+  const sortedAppointments = [...selectedDateAppointments].sort((a, b) => {
+    switch (sortBy) {
+      case 'time':
+        return a.time.localeCompare(b.time);
+      case 'entry':
+        // Sort by creation time (id is auto-incrementing, so higher id = more recent)
+        return b.id - a.id;
+      case 'alphabetical':
+        const nameA = a.isWalkIn ? (a.walkInPetName || 'Unknown') : (a.pet?.name || 'Unknown');
+        const nameB = b.isWalkIn ? (b.walkInPetName || 'Unknown') : (b.pet?.name || 'Unknown');
+        return nameA.localeCompare(nameB);
+      default:
+        return 0;
+    }
+  });
 
   return (
     <div className="p-8">
@@ -261,10 +280,25 @@ export default function Calendar() {
                   
                   {selectedDateAppointments.length > 0 ? (
                     <div className="space-y-2">
-                      <h4 className="font-medium text-slate-900 text-sm">
-                        Appointments ({selectedDateAppointments.length})
-                      </h4>
-                      {selectedDateAppointments.map((appointment) => {
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-medium text-slate-900 text-sm">
+                          Appointments ({selectedDateAppointments.length})
+                        </h4>
+                        <div className="flex items-center gap-2">
+                          <ArrowUpDown size={14} className="text-slate-500" />
+                          <Select value={sortBy} onValueChange={(value: 'time' | 'entry' | 'alphabetical') => setSortBy(value)}>
+                            <SelectTrigger className="h-7 w-32 text-xs">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="time">By Time</SelectItem>
+                              <SelectItem value="entry">By Entry</SelectItem>
+                              <SelectItem value="alphabetical">A-Z Pet Name</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      {sortedAppointments.map((appointment) => {
                         const isExpanded = expandedAppointments.has(appointment.id);
                         return (
                           <div

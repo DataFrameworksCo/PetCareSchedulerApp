@@ -6,9 +6,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { MoreVertical, Edit, Trash2, Tag, X, Plus, Heart, HeartOff, UserCheck } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { MoreVertical, Edit, Trash2, Tag, X, Plus, Heart, HeartOff, UserCheck, Check, ChevronsUpDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Pet, Tag as TagType } from "@shared/schema";
@@ -25,6 +28,7 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
   const [deceasedDate, setDeceasedDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [transferDialogOpen, setTransferDialogOpen] = useState(false);
   const [selectedNewClientId, setSelectedNewClientId] = useState<string>("");
+  const [clientSearchOpen, setClientSearchOpen] = useState(false);
   const { toast } = useToast();
 
   const { data: allTags = [] } = useQuery<TagType[]>({
@@ -377,20 +381,53 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
           <div className="space-y-4 pt-4">
             <div className="space-y-2">
               <Label htmlFor="new-client">Select New Owner</Label>
-              <Select value={selectedNewClientId} onValueChange={setSelectedNewClientId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Choose a client..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {allClients
-                    .filter((client: any) => client.id !== pet.clientId)
-                    .map((client: any) => (
-                      <SelectItem key={client.id} value={client.id.toString()}>
-                        {client.name}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
+              <Popover open={clientSearchOpen} onOpenChange={setClientSearchOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className={cn(
+                      "w-full justify-between",
+                      !selectedNewClientId && "text-muted-foreground"
+                    )}
+                  >
+                    {selectedNewClientId
+                      ? allClients.find((client: any) => client.id.toString() === selectedNewClientId)?.name
+                      : "Choose a client..."}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-full p-0">
+                  <Command>
+                    <CommandInput placeholder="Search clients..." />
+                    <CommandList>
+                      <CommandEmpty>No client found.</CommandEmpty>
+                      <CommandGroup>
+                        {allClients
+                          .filter((client: any) => client.id !== pet.clientId)
+                          .map((client: any) => (
+                            <CommandItem
+                              key={client.id}
+                              value={client.name}
+                              onSelect={() => {
+                                setSelectedNewClientId(client.id.toString());
+                                setClientSearchOpen(false);
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  selectedNewClientId === client.id.toString() ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              {client.name}
+                            </CommandItem>
+                          ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
             </div>
             <div className="text-sm text-gray-600">
               <p>
