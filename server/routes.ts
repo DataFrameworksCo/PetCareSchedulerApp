@@ -81,16 +81,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Standard Replit domain: subdomain.replit.dev
           subdomain = hostname.split('.')[0];
         } else if (hostname.includes('.kirk.replit.dev')) {
-          // Development Replit domain - use default test organization
-          console.log("Development environment detected, using test organization");
-          subdomain = 'test';
+          // Development Replit domain - no organization, show login
+          console.log("Development environment detected, no organization auto-selection");
+          return res.status(404).json({ message: "Organization not found" });
         } else if (hostname.includes('.petschedularpro.app')) {
           // Custom domain: subdomain.petschedularpro.app
           subdomain = hostname.split('.')[0];
         } else if (hostname.includes(':') || hostname === 'localhost' || hostname === '127.0.0.1') {
-          // Local development - use test organization
-          console.log("Local development detected, using test organization");
-          subdomain = 'test';
+          // Local development - no organization, show login
+          console.log("Local development detected, no organization auto-selection");
+          return res.status(404).json({ message: "Organization not found" });
         } else {
           // Default extraction
           subdomain = hostname.split('.')[0];
@@ -147,16 +147,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Standard Replit domain: subdomain.replit.dev
           targetSubdomain = hostname.split('.')[0];
         } else if (hostname.includes('.kirk.replit.dev')) {
-          // Development Replit domain - use default test organization
-          console.log("Development environment detected, using test organization");
-          targetSubdomain = 'test';
+          // Development Replit domain - require manual subdomain input
+          console.log("Development environment detected, requiring manual subdomain");
+          return res.status(400).json({ message: "Organization subdomain required" });
         } else if (hostname.includes('.petschedularpro.app')) {
           // Custom domain: subdomain.petschedularpro.app
           targetSubdomain = hostname.split('.')[0];
         } else if (hostname.includes(':') || hostname === 'localhost' || hostname === '127.0.0.1') {
-          // Local development - use test organization
-          console.log("Local development detected, using test organization");
-          targetSubdomain = 'test';
+          // Local development - require manual subdomain input
+          console.log("Local development detected, requiring manual subdomain");
+          return res.status(400).json({ message: "Organization subdomain required" });
         } else {
           // Default extraction
           targetSubdomain = hostname.split('.')[0];
