@@ -14,11 +14,13 @@ import { useLocation } from "wouter";
 import { Building, Shield, Users, Calendar, BarChart3, ChevronDown, Check, Star, Crown } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { industryTypes, strongPasswordSchema } from "@shared/schema";
+import Turnstile from "@/components/turnstile";
 
 const loginSchema = z.object({
   subdomain: z.string().min(2, "Subdomain is required").optional(),
   username: z.string().min(2, "Username is required"),
   password: z.string().min(6, "Password must be at least 6 characters"),
+  turnstileToken: z.string().min(1, "Please complete the security verification"),
 });
 
 const createOrgSchema = z.object({
@@ -29,6 +31,7 @@ const createOrgSchema = z.object({
   adminPassword: strongPasswordSchema,
   subscriptionPlan: z.enum(["free", "silver", "gold"]).default("free"),
   billingCycle: z.enum(["monthly", "yearly"]).default("monthly"),
+  turnstileToken: z.string().min(1, "Please complete the security verification"),
 });
 
 export default function LoginPage() {
@@ -69,6 +72,7 @@ export default function LoginPage() {
       subdomain: "",
       username: "",
       password: "",
+      turnstileToken: "",
     },
   });
 
@@ -82,6 +86,7 @@ export default function LoginPage() {
       adminPassword: "",
       subscriptionPlan: "free",
       billingCycle: "monthly",
+      turnstileToken: "",
     },
   });
 
@@ -187,7 +192,8 @@ export default function LoginPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             username: data.username,
-            password: data.password
+            password: data.password,
+            turnstileToken: data.turnstileToken
           }),
           credentials: "include",
         });
@@ -207,7 +213,8 @@ export default function LoginPage() {
             body: JSON.stringify({
               subdomain: data.subdomain,
               username: data.username,
-              password: data.password
+              password: data.password,
+              turnstileToken: data.turnstileToken
             }),
             credentials: "include",
           });
@@ -451,6 +458,37 @@ export default function LoginPage() {
                             <FormLabel>Password</FormLabel>
                             <FormControl>
                               <Input type="password" placeholder="Enter your password" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={loginForm.control}
+                        name="turnstileToken"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Security Verification</FormLabel>
+                            <FormControl>
+                              <Turnstile
+                                onVerify={(token) => {
+                                  field.onChange(token);
+                                }}
+                                onError={() => {
+                                  field.onChange("");
+                                  toast({
+                                    title: "Security verification failed",
+                                    description: "Please try again",
+                                    variant: "destructive",
+                                  });
+                                }}
+                                onExpire={() => {
+                                  field.onChange("");
+                                }}
+                                theme="auto"
+                                size="normal"
+                              />
                             </FormControl>
                             <FormMessage />
                           </FormItem>

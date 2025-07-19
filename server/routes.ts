@@ -9,6 +9,7 @@ import { pool } from "./db";
 import speakeasy from "speakeasy";
 import QRCode from "qrcode";
 import bcrypt from "bcryptjs";
+import { requireTurnstile, verifyTurnstileToken } from "./turnstile";
 
 // Authentication middleware
 const requireAuth = (req: any, res: any, next: any) => {
@@ -126,7 +127,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Unified login endpoint supporting both subdomain detection and manual input
   app.post("/api/login", async (req, res) => {
     try {
-      const { subdomain, username, password } = req.body;
+      const { subdomain, username, password, turnstileToken } = req.body;
+      
+      // Verify Turnstile token
+      const remoteIP = req.ip || req.connection.remoteAddress;
+      const isTurnstileValid = await verifyTurnstileToken(turnstileToken, remoteIP);
+      
+      if (!isTurnstileValid) {
+        return res.status(400).json({ 
+          message: "Security verification failed. Please complete the security check and try again.",
+          code: "TURNSTILE_FAILED" 
+        });
+      }
       
       if (!username || !password) {
         return res.status(400).json({ message: "Username and password required" });
@@ -196,7 +208,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Organization creation endpoint
   app.post("/api/organizations", async (req, res) => {
     try {
-      const { name, subdomain, industry, adminUsername, adminPassword, subscriptionPlan = "free", billingCycle = "monthly" } = req.body;
+      const { name, subdomain, industry, adminUsername, adminPassword, subscriptionPlan = "free", billingCycle = "monthly", turnstileToken } = req.body;
+      
+      // Verify Turnstile token
+      const remoteIP = req.ip || req.connection.remoteAddress;
+      const isTurnstileValid = await verifyTurnstileToken(turnstileToken, remoteIP);
+      
+      if (!isTurnstileValid) {
+        return res.status(400).json({ 
+          message: "Security verification failed. Please complete the security check and try again.",
+          code: "TURNSTILE_FAILED" 
+        });
+      }
       
       if (!name || !subdomain || !industry || !adminUsername || !adminPassword) {
         return res.status(400).json({ message: "All fields required" });
