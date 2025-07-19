@@ -74,7 +74,7 @@ export default function Appointments() {
       setLateAppointmentType('late');
       setLateAppointmentModalOpen(true);
     }
-  }, [appointments, lateAppointmentModalOpen, isLoading]);
+  }, [appointments, lateAppointmentModalOpen, isLoading, acknowledgedAppointmentIds]);
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/appointments/${id}`),
@@ -668,7 +668,10 @@ export default function Appointments() {
         appointment={selectedAppointment}
         notificationType={lateAppointmentType}
         onAcknowledged={(appointmentId) => {
+          // Add to acknowledged set to prevent re-triggering
           setAcknowledgedAppointmentIds(prev => new Set(prev.add(appointmentId)));
+          // Ensure modal closes
+          setLateAppointmentModalOpen(false);
         }}
       />
 

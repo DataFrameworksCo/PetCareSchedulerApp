@@ -31,22 +31,21 @@ export default function LateAppointmentModal({
       const response = await apiRequest("POST", `/api/appointments/${id}/acknowledge-late`, { type });
       return response.json();
     },
-    onSuccess: async (data, variables) => {
-      // Notify parent component immediately
+    onSuccess: (data, variables) => {
+      // Close modal immediately
+      onOpenChange(false);
+      
+      // Notify parent component to track acknowledged appointment
       if (onAcknowledged) {
         onAcknowledged(variables.id);
       }
       
-      // Close modal immediately to prevent re-triggering
-      onOpenChange(false);
-      
-      // Force refresh appointments data
-      await queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
-      await queryClient.refetchQueries({ queryKey: ["/api/appointments"] });
+      // Invalidate queries to refresh data
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
       
       toast({
         title: "Acknowledged",
-        description: `Appointment marked as ${notificationType === 'late' ? 'late' : 'no-show'} successfully`,
+        description: `Appointment ${notificationType === 'late' ? 'marked as late' : 'marked as no-show'}`,
       });
     },
     onError: (error: Error) => {
@@ -58,15 +57,13 @@ export default function LateAppointmentModal({
     },
   });
 
-  const handleAcknowledge = async () => {
+  const handleAcknowledge = () => {
     if (!appointment) return;
     
-    setIsProcessing(true);
-    await acknowledgeLateMutation.mutateAsync({ 
+    acknowledgeLateMutation.mutate({ 
       id: appointment.id, 
       type: notificationType 
     });
-    setIsProcessing(false);
   };
 
   if (!appointment) return null;
@@ -129,17 +126,15 @@ export default function LateAppointmentModal({
             </p>
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex justify-end space-x-2 pt-4">
-            <Button type="button" variant="outline" onClick={handleAcknowledge}>
-              OK
-            </Button>
+          {/* Action Button */}
+          <div className="flex justify-center pt-4">
             <Button 
               onClick={handleAcknowledge}
-              disabled={isProcessing || acknowledgeLateMutation.isPending}
+              disabled={acknowledgeLateMutation.isPending}
               variant={isLate ? "default" : "destructive"}
+              className="min-w-32"
             >
-              {isProcessing || acknowledgeLateMutation.isPending 
+              {acknowledgeLateMutation.isPending 
                 ? "Processing..." 
                 : isLate 
                   ? "Acknowledge Late" 
