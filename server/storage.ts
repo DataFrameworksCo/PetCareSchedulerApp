@@ -1,4 +1,4 @@
-import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed } from "@shared/schema";
+import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, appointmentReminders, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type AppointmentReminder, type InsertAppointmentReminder } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, gte, lte, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -2312,6 +2312,81 @@ export class DatabaseStorage implements IStorage {
       console.error("Error deleting custom breed:", error);
       return false;
     }
+  }
+
+  // Service Templates
+  async getServiceTemplates(organizationId: number): Promise<ServiceTemplate[]> {
+    return await db.select().from(serviceTemplates)
+      .where(eq(serviceTemplates.organizationId, organizationId))
+      .orderBy(asc(serviceTemplates.name));
+  }
+
+  async createServiceTemplate(data: InsertServiceTemplate): Promise<ServiceTemplate> {
+    const [template] = await db.insert(serviceTemplates).values(data).returning();
+    return template;
+  }
+
+  async updateServiceTemplate(id: number, organizationId: number, data: Partial<InsertServiceTemplate>): Promise<ServiceTemplate> {
+    const [template] = await db.update(serviceTemplates)
+      .set(data)
+      .where(and(eq(serviceTemplates.id, id), eq(serviceTemplates.organizationId, organizationId)))
+      .returning();
+    return template;
+  }
+
+  async deleteServiceTemplate(id: number, organizationId: number): Promise<void> {
+    await db.delete(serviceTemplates)
+      .where(and(eq(serviceTemplates.id, id), eq(serviceTemplates.organizationId, organizationId)));
+  }
+
+  // Waitlist
+  async getWaitlist(organizationId: number): Promise<Waitlist[]> {
+    return await db.select().from(waitlist)
+      .where(eq(waitlist.organizationId, organizationId))
+      .orderBy(desc(waitlist.createdAt));
+  }
+
+  async createWaitlistEntry(data: InsertWaitlist): Promise<Waitlist> {
+    const [entry] = await db.insert(waitlist).values(data).returning();
+    return entry;
+  }
+
+  async updateWaitlistEntry(id: number, organizationId: number, data: Partial<InsertWaitlist>): Promise<Waitlist> {
+    const [entry] = await db.update(waitlist)
+      .set(data)
+      .where(and(eq(waitlist.id, id), eq(waitlist.organizationId, organizationId)))
+      .returning();
+    return entry;
+  }
+
+  async deleteWaitlistEntry(id: number, organizationId: number): Promise<void> {
+    await db.delete(waitlist)
+      .where(and(eq(waitlist.id, id), eq(waitlist.organizationId, organizationId)));
+  }
+
+  // Recurring Appointments
+  async getRecurringAppointments(organizationId: number): Promise<RecurringAppointment[]> {
+    return await db.select().from(recurringAppointments)
+      .where(eq(recurringAppointments.organizationId, organizationId))
+      .orderBy(asc(recurringAppointments.nextScheduledDate));
+  }
+
+  async createRecurringAppointment(data: InsertRecurringAppointment): Promise<RecurringAppointment> {
+    const [appointment] = await db.insert(recurringAppointments).values(data).returning();
+    return appointment;
+  }
+
+  async updateRecurringAppointment(id: number, organizationId: number, data: Partial<InsertRecurringAppointment>): Promise<RecurringAppointment> {
+    const [appointment] = await db.update(recurringAppointments)
+      .set(data)
+      .where(and(eq(recurringAppointments.id, id), eq(recurringAppointments.organizationId, organizationId)))
+      .returning();
+    return appointment;
+  }
+
+  async deleteRecurringAppointment(id: number, organizationId: number): Promise<void> {
+    await db.delete(recurringAppointments)
+      .where(and(eq(recurringAppointments.id, id), eq(recurringAppointments.organizationId, organizationId)));
   }
 }
 

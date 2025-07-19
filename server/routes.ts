@@ -2403,6 +2403,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
 
+  // Service Templates API
+  app.get("/api/service-templates", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const templates = await storage.getServiceTemplates(req.user!.organizationId);
+      res.json(templates);
+    } catch (error) {
+      console.error("Error fetching service templates:", error);
+      res.status(500).json({ message: "Failed to fetch service templates" });
+    }
+  });
+
+  app.post("/api/service-templates", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const data = { ...req.body, organizationId: req.user!.organizationId };
+      const template = await storage.createServiceTemplate(data);
+      res.status(201).json(template);
+    } catch (error) {
+      console.error("Error creating service template:", error);
+      res.status(500).json({ message: "Failed to create service template" });
+    }
+  });
+
+  app.patch("/api/service-templates/:id", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const template = await storage.updateServiceTemplate(id, req.user!.organizationId, req.body);
+      res.json(template);
+    } catch (error) {
+      console.error("Error updating service template:", error);
+      res.status(500).json({ message: "Failed to update service template" });
+    }
+  });
+
+  app.delete("/api/service-templates/:id", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteServiceTemplate(id, req.user!.organizationId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting service template:", error);
+      res.status(500).json({ message: "Failed to delete service template" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

@@ -38,6 +38,17 @@ export const clients = pgTable("clients", {
   notes: text("notes"),
   alternateContactName: text("alternate_contact_name"),
   alternateContactPhone: text("alternate_contact_phone"),
+  
+  // Communication preferences
+  reminderPreference: text("reminder_preference").default("both"), // 'sms', 'email', 'both', 'none'
+  reminderTiming: integer("reminder_timing").default(24), // Hours before appointment
+  
+  // Loyalty program
+  totalVisits: integer("total_visits").default(0),
+  loyaltyPoints: integer("loyalty_points").default(0),
+  vipStatus: boolean("vip_status").default(false),
+  firstVisit: timestamp("first_visit"),
+  lastVisit: timestamp("last_visit"),
 });
 
 export const pets = pgTable("pets", {
@@ -56,6 +67,14 @@ export const pets = pgTable("pets", {
   tags: jsonb("tags"), // Array of tag IDs
   deceased: boolean("deceased").default(false),
   deceasedDate: timestamp("deceased_date"),
+  
+  // New features
+  photos: jsonb("photos"), // Array of photo URLs/paths
+  lastGroomingDate: timestamp("last_grooming_date"),
+  groomingFrequency: integer("grooming_frequency"), // Recommended days between grooming
+  quickAlerts: jsonb("quick_alerts"), // Array of staff alerts: [{text: "Aggressive", color: "red", priority: "high"}]
+  loyaltyVisits: integer("loyalty_visits").default(0), // Track visits for loyalty program
+  preferredGroomer: integer("preferred_groomer").references(() => users.id),
 });
 
 export const appointments = pgTable("appointments", {
@@ -281,6 +300,68 @@ export const customBreeds = pgTable("custom_breeds", {
   id: serial("id").primaryKey(),
   organizationId: integer("organization_id").notNull().references(() => organizations.id),
   name: varchar("name", { length: 100 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Service Templates for quick appointment booking
+export const serviceTemplates = pgTable("service_templates", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  name: text("name").notNull(), // "Full Grooming - Large Dog"
+  type: text("type").notNull(), // 'grooming', 'boarding', etc.
+  duration: text("duration").notNull(), // "120" (minutes)
+  basePrice: text("base_price").notNull(), // "75.00"
+  description: text("description"),
+  breedCategories: jsonb("breed_categories"), // Array: ["large", "medium"] or specific breeds
+  services: jsonb("services"), // Array: ["bath", "cut", "nails", "ears"]
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Waitlist for when appointments are full
+export const waitlist = pgTable("waitlist", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  clientId: integer("client_id").notNull().references(() => clients.id),
+  petId: integer("pet_id").notNull().references(() => pets.id),
+  preferredDate: text("preferred_date"), // "2024-01-15"
+  preferredTime: text("preferred_time"), // "morning", "afternoon", "anytime", or specific time
+  serviceType: text("service_type").notNull(),
+  urgency: text("urgency").default("normal"), // "urgent", "normal", "flexible"
+  notes: text("notes"),
+  notified: boolean("notified").default(false), // Has client been notified of opening?
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Recurring Appointments
+export const recurringAppointments = pgTable("recurring_appointments", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  clientId: integer("client_id").notNull().references(() => clients.id),
+  petId: integer("pet_id").notNull().references(() => pets.id),
+  serviceTemplateId: integer("service_template_id").references(() => serviceTemplates.id),
+  frequency: text("frequency").notNull(), // "weekly", "biweekly", "monthly", "6-weeks", "8-weeks"
+  dayOfWeek: integer("day_of_week"), // 0-6 (Sunday-Saturday), null for specific date
+  preferredTime: text("preferred_time"), // "10:00"
+  startDate: text("start_date").notNull(),
+  endDate: text("end_date"), // Optional end date
+  isActive: boolean("is_active").default(true),
+  nextScheduledDate: text("next_scheduled_date"),
+  autoBook: boolean("auto_book").default(false), // Automatically create appointments
+  lastBooked: timestamp("last_booked"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Appointment Reminders Log
+export const appointmentReminders = pgTable("appointment_reminders", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  appointmentId: integer("appointment_id").notNull().references(() => appointments.id),
+  reminderType: text("reminder_type").notNull(), // 'sms', 'email'
+  status: text("status").notNull().default("pending"), // 'pending', 'sent', 'failed'
+  scheduledFor: timestamp("scheduled_for").notNull(),
+  sentAt: timestamp("sent_at"),
+  errorMessage: text("error_message"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -588,6 +669,26 @@ export const insertCustomBreedSchema = createInsertSchema(customBreeds).omit({
   createdAt: true,
 });
 
+export const insertServiceTemplateSchema = createInsertSchema(serviceTemplates).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertWaitlistSchema = createInsertSchema(waitlist).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertRecurringAppointmentSchema = createInsertSchema(recurringAppointments).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAppointmentReminderSchema = createInsertSchema(appointmentReminders).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertTagSchema = createInsertSchema(tags).omit({
   id: true,
   createdAt: true,
@@ -621,6 +722,14 @@ export type InsertReport = z.infer<typeof insertReportSchema>;
 export type Report = typeof reports.$inferSelect;
 export type InsertCustomBreed = z.infer<typeof insertCustomBreedSchema>;
 export type CustomBreed = typeof customBreeds.$inferSelect;
+export type InsertServiceTemplate = z.infer<typeof insertServiceTemplateSchema>;
+export type ServiceTemplate = typeof serviceTemplates.$inferSelect;
+export type InsertWaitlist = z.infer<typeof insertWaitlistSchema>;
+export type Waitlist = typeof waitlist.$inferSelect;
+export type InsertRecurringAppointment = z.infer<typeof insertRecurringAppointmentSchema>;
+export type RecurringAppointment = typeof recurringAppointments.$inferSelect;
+export type InsertAppointmentReminder = z.infer<typeof insertAppointmentReminderSchema>;
+export type AppointmentReminder = typeof appointmentReminders.$inferSelect;
 export type InsertTag = z.infer<typeof insertTagSchema>;
 export type Tag = typeof tags.$inferSelect;
 export type ClientTag = typeof clientTags.$inferSelect;

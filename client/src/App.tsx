@@ -16,6 +16,7 @@ import LoginPage from "@/pages/login-page";
 import CreateOrganization from "@/pages/create-organization";
 import UserManagement from "@/pages/user-management";
 import FormsBuilder from "@/pages/forms-builder";
+import ServiceTemplatesPage from "@/pages/service-templates-page";
 import HelpPage from "@/pages/help-page";
 import SupportPage from "@/pages/support-page";
 import NotFound from "@/pages/not-found";
@@ -68,6 +69,7 @@ const otherNavigationItems = [
   { path: "/user-management", label: "Users", icon: Users },
   { path: "/settings", label: "Settings", icon: SettingsIcon },
   { path: "/forms-builder", label: "Forms Builder", icon: FormInput },
+  { path: "/service-templates", label: "Service Templates", icon: FileText },
   { path: "/support", label: "Support", icon: HelpCircle },
   { path: "/help", label: "Help", icon: HelpCircle },
 ];
@@ -274,6 +276,7 @@ function Router() {
             <Route path="/user-management" component={UserManagement} />
             <Route path="/settings" component={Settings} />
             <Route path="/forms-builder" component={FormsBuilder} />
+            <Route path="/service-templates" component={ServiceTemplatesPage} />
             <Route path="/support" component={SupportPage} />
             <Route path="/help" component={HelpPage} />
             <Route component={NotFound} />

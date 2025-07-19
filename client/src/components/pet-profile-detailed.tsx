@@ -14,6 +14,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { cn } from "@/lib/utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import PetPhotoGallery from "./pet-photo-gallery";
+import PetQuickAlerts from "./pet-quick-alerts";
 import type { Pet, Tag as TagType } from "@shared/schema";
 
 interface PetProfileDetailedProps {
@@ -453,6 +455,12 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
           </div>
         </DialogContent>
       </Dialog>
+      
+      {/* Photo Gallery and Quick Alerts */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+        <PetPhotoGallery pet={pet} editable />
+        <PetQuickAlerts pet={pet} editable />
+      </div>
     </Card>
   );
 }
