@@ -458,8 +458,8 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
       
       {/* Photo Gallery and Quick Alerts */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-        <PetPhotoGallery pet={pet} editable />
-        <PetQuickAlerts pet={pet} editable />
+        <PetPhotoGallery pet={pet} />
+        <PetQuickAlerts pet={pet} />
       </div>
     </Card>
   );
