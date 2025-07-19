@@ -77,12 +77,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log("Extracting subdomain from hostname:", hostname);
         
         // Handle different domain patterns
-        if (hostname.includes('.replit.app')) {
-          // Replit domain: subdomain.replit.app
+        if (hostname.includes('.replit.dev') && !hostname.includes('.kirk.replit.dev')) {
+          // Standard Replit domain: subdomain.replit.dev
           subdomain = hostname.split('.')[0];
+        } else if (hostname.includes('.kirk.replit.dev')) {
+          // Development Replit domain - use default test organization
+          console.log("Development environment detected, using test organization");
+          subdomain = 'test';
         } else if (hostname.includes('.petschedularpro.app')) {
           // Custom domain: subdomain.petschedularpro.app
           subdomain = hostname.split('.')[0];
+        } else if (hostname.includes(':') || hostname === 'localhost' || hostname === '127.0.0.1') {
+          // Local development - use test organization
+          console.log("Local development detected, using test organization");
+          subdomain = 'test';
         } else {
           // Default extraction
           subdomain = hostname.split('.')[0];
@@ -90,8 +98,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         console.log("Extracted subdomain:", subdomain);
         
-        if (!subdomain || subdomain === 'localhost' || subdomain.includes(':') || subdomain === 'petschedularpro') {
-          console.log("Invalid subdomain, returning 404");
+        if (subdomain === 'petschedularpro') {
+          console.log("Main domain detected, returning 404");
           return res.status(404).json({ message: "Organization not found" });
         }
       }
@@ -135,12 +143,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log("Login: Extracting subdomain from hostname:", hostname);
         
         // Handle different domain patterns
-        if (hostname.includes('.replit.app')) {
-          // Replit domain: subdomain.replit.app
+        if (hostname.includes('.replit.dev') && !hostname.includes('.kirk.replit.dev')) {
+          // Standard Replit domain: subdomain.replit.dev
           targetSubdomain = hostname.split('.')[0];
+        } else if (hostname.includes('.kirk.replit.dev')) {
+          // Development Replit domain - use default test organization
+          console.log("Development environment detected, using test organization");
+          targetSubdomain = 'test';
         } else if (hostname.includes('.petschedularpro.app')) {
           // Custom domain: subdomain.petschedularpro.app
           targetSubdomain = hostname.split('.')[0];
+        } else if (hostname.includes(':') || hostname === 'localhost' || hostname === '127.0.0.1') {
+          // Local development - use test organization
+          console.log("Local development detected, using test organization");
+          targetSubdomain = 'test';
         } else {
           // Default extraction
           targetSubdomain = hostname.split('.')[0];
@@ -148,9 +164,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         console.log("Login: Extracted subdomain:", targetSubdomain);
         
-        // Check if we're on the main domain or localhost
-        if (!targetSubdomain || targetSubdomain === 'localhost' || targetSubdomain.includes(':') || targetSubdomain === 'petschedularpro') {
-          console.log("Login: Invalid subdomain, returning 400");
+        // Check if we're on the main domain
+        if (targetSubdomain === 'petschedularpro') {
+          console.log("Login: Main domain detected, manual subdomain required");
           return res.status(400).json({ message: "Organization subdomain required" });
         }
       }

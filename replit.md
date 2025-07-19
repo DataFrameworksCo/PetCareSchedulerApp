@@ -190,3 +190,5 @@ The system uses a relational database with the following main entities:
 - **Fixed check-in sheet unknown tags** - Resolved "unknown tags" display issue by filtering out invalid tag data and proper null checking in print appointment component
 - **Enhanced checkout flexibility** - Allow checkout for past appointments and completed status to enable updates to checkout information regardless of date
 - **Added delete functionality to daily view** - Added delete appointment button to daily appointments view with confirmation dialog for better appointment management
+- **Fixed critical authentication bug** - Resolved login failure issue caused by incorrect subdomain extraction in development environment, now properly handles .kirk.replit.dev domains and defaults to test organization
+- **Optimized clients tab performance** - Restructured clients interface from large card layout to compact collapsible list format, eliminating hundreds of individual API calls with new batch client tag fetching endpoint
