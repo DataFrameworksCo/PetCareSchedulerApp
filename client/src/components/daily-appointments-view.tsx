@@ -238,6 +238,20 @@ export default function DailyAppointmentsView({
                         <Edit className="h-3 w-3 mr-1" />
                         Edit
                       </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-6 px-2 text-xs text-red-600 border-red-200 hover:bg-red-50"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (confirm(`Are you sure you want to delete this appointment for ${appointment.isWalkIn ? appointment.walkInPetName : appointment.pet?.name}?`)) {
+                            onDeleteAppointment(appointment);
+                          }
+                        }}
+                      >
+                        <Trash2 className="h-3 w-3 mr-1" />
+                        Delete
+                      </Button>
                     </div>
                     
                     <div className="flex items-center space-x-1">
@@ -253,7 +267,7 @@ export default function DailyAppointmentsView({
                           Check In
                         </Button>
                       )}
-                      {appointment.status === 'checked-in' && (
+                      {(appointment.status === 'checked-in' || appointment.status === 'completed') && (
                         <Button
                           size="sm"
                           className="h-6 px-2 text-xs"
@@ -262,7 +276,7 @@ export default function DailyAppointmentsView({
                             onCheckOutAppointment(appointment);
                           }}
                         >
-                          Check Out
+                          {appointment.status === 'completed' ? 'Update Checkout' : 'Check Out'}
                         </Button>
                       )}
                     </div>

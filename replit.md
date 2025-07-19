@@ -185,3 +185,8 @@ The system uses a relational database with the following main entities:
 - **Fixed pet birth date field** - Restored missing birth date field in pet-form-inline component for inline pet creation with proper date input and processing
 - **Enhanced client search in appointments** - Implemented searchable client selector in appointment modal using Command component for easy client lookup, similar to breed selection functionality
 - **Enhanced appointments tab visibility** - Separated appointments into Today's Appointments, Upcoming Appointments, and Past Appointments sections with improved sorting and visual indicators for better upcoming appointment visibility
+- **Fixed pet tagging system** - Enhanced pet modal with comprehensive tag management including create new tag capability, proper tag display, and add/remove functionality with search interface
+- **Fixed auto check-in restrictions** - Prevented auto check-in for future scheduled appointments, now only applies to walk-in appointments on current date to avoid premature status changes
+- **Fixed check-in sheet unknown tags** - Resolved "unknown tags" display issue by filtering out invalid tag data and proper null checking in print appointment component
+- **Enhanced checkout flexibility** - Allow checkout for past appointments and completed status to enable updates to checkout information regardless of date
+- **Added delete functionality to daily view** - Added delete appointment button to daily appointments view with confirmation dialog for better appointment management

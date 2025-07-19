@@ -329,11 +329,17 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       // Create the appointment
       const response: any = await apiRequest("POST", "/api/appointments", appointmentData);
       
-      // If checkInImmediately is true, immediately check in the appointment
-      if (checkInImmediately && response?.id) {
-        await apiRequest("POST", `/api/appointments/${response.id}/check-in`, { 
-          notes: appointmentData.notes || "Walk-in appointment - checked in immediately" 
-        });
+      // Only auto check-in for walk-in appointments on today's date
+      if (checkInImmediately && response?.id && appointmentData.isWalkIn) {
+        const appointmentDate = new Date(appointmentData.date);
+        const today = new Date();
+        const isToday = appointmentDate.toDateString() === today.toDateString();
+        
+        if (isToday) {
+          await apiRequest("POST", `/api/appointments/${response.id}/check-in`, { 
+            notes: appointmentData.notes || "Walk-in appointment - checked in immediately" 
+          });
+        }
       }
       
       return response;
@@ -479,14 +485,14 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
                       Check In
                     </Button>
                   )}
-                  {appointment.status === "checked-in" && (
+                  {(appointment.status === "checked-in" || appointment.status === "completed") && (
                     <Button 
                       variant="outline" 
                       onClick={() => setCheckoutModalOpen(true)}
                       className="text-green-700 border-green-200 hover:bg-green-50"
                     >
                       <LogOut size={14} className="mr-1" />
-                      Check Out
+                      {appointment.status === "completed" ? "Update Checkout" : "Check Out"}
                     </Button>
                   )}
                   <Button 

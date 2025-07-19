@@ -11,7 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
-import { Check, ChevronsUpDown, Tag, X } from "lucide-react";
+import { Check, ChevronsUpDown, Tag, X, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -118,6 +118,9 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
   const { toast } = useToast();
   const [breedOpen, setBreedOpen] = useState(false);
   const [selectedTags, setSelectedTags] = useState<number[]>([]);
+  const [showCreateTag, setShowCreateTag] = useState(false);
+  const [newTagName, setNewTagName] = useState("");
+  const [newTagColor, setNewTagColor] = useState("#3b82f6");
 
   const { data: allTags = [] } = useQuery<TagType[]>({
     queryKey: ["/api/tags"],
@@ -245,6 +248,30 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
       toast({ title: "Error", description: error.message || "Failed to update pet", variant: "destructive" });
     },
   });
+
+  const createTagMutation = useMutation({
+    mutationFn: async (tagData: { name: string; color: string }) => {
+      const response = await apiRequest("POST", "/api/tags", tagData);
+      return response.json();
+    },
+    onSuccess: (newTag) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tags"] });
+      setSelectedTags(prev => [...prev, newTag.id]);
+      setShowCreateTag(false);
+      setNewTagName("");
+      setNewTagColor("#3b82f6");
+      toast({ title: "Success", description: "Tag created and added to pet" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to create tag", variant: "destructive" });
+    },
+  });
+
+  const handleCreateTag = () => {
+    if (newTagName.trim()) {
+      createTagMutation.mutate({ name: newTagName.trim(), color: newTagColor });
+    }
+  };
 
   const onSubmit = (data: FormData) => {
     if (pet) {
@@ -521,38 +548,92 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
                 )}
 
                 {/* Add Tag Dropdown */}
-                <Select
-                  value=""
-                  onValueChange={(value) => {
-                    const tagId = parseInt(value);
-                    if (!selectedTags.includes(tagId)) {
-                      setSelectedTags(prev => [...prev, tagId]);
-                    }
-                  }}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Add a tag..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {allTags
-                      .filter(tag => !selectedTags.includes(tag.id))
-                      .map((tag) => (
-                        <SelectItem key={tag.id} value={tag.id.toString()}>
-                          <div className="flex items-center gap-2">
-                            <div
-                              className="w-3 h-3 rounded-full"
-                              style={{ backgroundColor: tag.color }}
-                            />
-                            {tag.name}
-                          </div>
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
+                <div className="flex gap-2">
+                  <Select
+                    value=""
+                    onValueChange={(value) => {
+                      const tagId = parseInt(value);
+                      if (!selectedTags.includes(tagId)) {
+                        setSelectedTags(prev => [...prev, tagId]);
+                      }
+                    }}
+                  >
+                    <SelectTrigger className="flex-1">
+                      <SelectValue placeholder="Add a tag..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {allTags
+                        .filter(tag => !selectedTags.includes(tag.id))
+                        .map((tag) => (
+                          <SelectItem key={tag.id} value={tag.id.toString()}>
+                            <div className="flex items-center gap-2">
+                              <div
+                                className="w-3 h-3 rounded-full"
+                                style={{ backgroundColor: tag.color }}
+                              />
+                              {tag.name}
+                            </div>
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowCreateTag(!showCreateTag)}
+                    className="flex items-center gap-1"
+                  >
+                    <Plus size={14} />
+                    New Tag
+                  </Button>
+                </div>
 
-                {allTags.length === 0 && (
+                {/* Create New Tag Section */}
+                {showCreateTag && (
+                  <div className="border rounded-lg p-3 space-y-3 bg-slate-50">
+                    <div className="flex items-center gap-2">
+                      <Input
+                        placeholder="Tag name"
+                        value={newTagName}
+                        onChange={(e) => setNewTagName(e.target.value)}
+                        className="flex-1"
+                      />
+                      <Input
+                        type="color"
+                        value={newTagColor}
+                        onChange={(e) => setNewTagColor(e.target.value)}
+                        className="w-16 h-9 p-1"
+                      />
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setShowCreateTag(false);
+                          setNewTagName("");
+                          setNewTagColor("#3b82f6");
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={handleCreateTag}
+                        disabled={!newTagName.trim() || createTagMutation.isPending}
+                      >
+                        {createTagMutation.isPending ? "Creating..." : "Create Tag"}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {allTags.length === 0 && !showCreateTag && (
                   <p className="text-sm text-muted-foreground">
-                    No tags available. Create tags in Settings to organize your pets.
+                    No tags available. Create your first tag above to organize your pets.
                   </p>
                 )}
               </div>

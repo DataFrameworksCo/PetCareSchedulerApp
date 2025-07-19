@@ -88,7 +88,7 @@ export default function AppointmentCard({ appointment, onEdit, onCheckout, onChe
                 Check In
               </Button>
             )}
-            {onCheckout && (appointment.status === "checked-in" || appointment.status === "in-progress") && (
+            {onCheckout && (appointment.status === "checked-in" || appointment.status === "in-progress" || appointment.status === "completed") && (
               <Button
                 variant="outline"
                 size="sm"
@@ -96,7 +96,7 @@ export default function AppointmentCard({ appointment, onEdit, onCheckout, onChe
                 onClick={() => onCheckout(appointment)}
               >
                 <Check size={16} className="mr-1" />
-                Checkout
+                {appointment.status === "completed" ? "Update Checkout" : "Checkout"}
               </Button>
             )}
             {onEdit && (

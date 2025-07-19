@@ -19,6 +19,10 @@ export function PrintAppointmentInfo({ appointment, onClose }: PrintAppointmentI
     enabled: !!appointment.pet?.id && !appointment.isWalkIn,
   });
 
+  // Debug logging for tags
+  console.log("Fetching tags for pet ID:", appointment.pet?.id);
+  console.log("Found tags for pet:", petTags);
+
   useEffect(() => {
     // Auto-print when component mounts
     const timer = setTimeout(() => {
@@ -186,15 +190,17 @@ export function PrintAppointmentInfo({ appointment, onClose }: PrintAppointmentI
               <h4 className="font-semibold text-gray-800 mb-2">Pet Tags</h4>
               <div className="flex flex-wrap gap-2">
                 {petTags && petTags.length > 0 ? (
-                  petTags.map((tagData: any, index: number) => (
-                    <span 
-                      key={index} 
-                      className="px-2 py-1 border border-gray-300 rounded text-sm"
-                      style={{ backgroundColor: tagData.tag?.color || '#f3f4f6', color: '#000' }}
-                    >
-                      {tagData.tag?.name || 'Unknown Tag'}
-                    </span>
-                  ))
+                  petTags
+                    .filter((tagData: any) => tagData && tagData.tag && tagData.tag.name) // Filter out invalid tags
+                    .map((tagData: any, index: number) => (
+                      <span 
+                        key={tagData.id || index} 
+                        className="px-2 py-1 border border-gray-300 rounded text-sm"
+                        style={{ backgroundColor: tagData.tag.color || '#f3f4f6', color: '#000' }}
+                      >
+                        {tagData.tag.name}
+                      </span>
+                    ))
                 ) : (
                   <span className="text-gray-500 italic">No tags assigned</span>
                 )}
