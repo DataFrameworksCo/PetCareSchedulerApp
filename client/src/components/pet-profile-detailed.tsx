@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -62,14 +61,12 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
   const removePetTagMutation = useMutation({
     mutationFn: (tagId: number) => apiRequest("DELETE", `/api/pets/${pet.id}/tags/${tagId}`),
     onSuccess: () => {
-      console.log('Tag removed successfully');
       queryClient.invalidateQueries({ queryKey: [`/api/pets/${pet.id}/tags`] });
       queryClient.invalidateQueries({ queryKey: ["/api/pets"] });
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       toast({ title: "Success", description: "Tag removed from pet" });
     },
     onError: (error) => {
-      console.error('Error removing tag:', error);
       toast({ title: "Error", description: "Failed to remove tag", variant: "destructive" });
     },
   });
@@ -87,7 +84,6 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
       });
     },
     onError: (error) => {
-      console.error('Error updating deceased status:', error);
       toast({ title: "Error", description: "Failed to update pet status", variant: "destructive" });
     },
   });
@@ -121,7 +117,6 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
   };
 
   const handleRemoveTag = (tagId: number) => {
-    console.log('Removing tag:', tagId, 'from pet:', pet.id);
     removePetTagMutation.mutate(tagId);
   };
 
@@ -150,12 +145,35 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
 
   const availableTags = allTags.filter(tag => !assignedTagIds.includes(tag.id));
 
+  // Calculate age from birth date
+  const calculateAge = (birthDate: string) => {
+    if (!birthDate) return "Unknown";
+    const birth = new Date(birthDate);
+    const today = new Date();
+    const ageInMs = today.getTime() - birth.getTime();
+    const ageInYears = ageInMs / (1000 * 60 * 60 * 24 * 365.25);
+    
+    if (ageInYears < 1) {
+      const ageInMonths = Math.floor(ageInYears * 12);
+      return ageInMonths <= 0 ? "< 1 month" : `${ageInMonths} month${ageInMonths > 1 ? 's' : ''}`;
+    } else {
+      const years = Math.floor(ageInYears);
+      return `${years} year${years > 1 ? 's' : ''}`;
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    if (!dateString) return "Not set";
+    return new Date(dateString).toLocaleDateString();
+  };
+
   return (
-    <Card className="mt-3">
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <CardTitle className="text-base">{pet.name}</CardTitle>
+    <div className="border border-slate-200 rounded-lg p-4 bg-white space-y-4">
+      {/* Pet Header */}
+      <div className="flex items-start justify-between">
+        <div className="flex-1">
+          <div className="flex items-center space-x-2 mb-2">
+            <h3 className="text-lg font-semibold text-slate-900">{pet.name}</h3>
             <Badge variant="outline" className="text-xs">{pet.breed}</Badge>
             {pet.deceased && (
               <Badge variant="destructive" className="text-xs">
@@ -164,189 +182,162 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
               </Badge>
             )}
           </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                <MoreVertical size={14} />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => onEdit(pet)}>
-                <Edit size={12} className="mr-2" />
-                Edit
-              </DropdownMenuItem>
-              
-              <DropdownMenuItem onClick={() => setTransferDialogOpen(true)}>
-                <UserCheck size={12} className="mr-2" />
-                Transfer Ownership
-              </DropdownMenuItem>
-              
-              {pet.deceased ? (
-                <DropdownMenuItem onClick={handleMarkAlive}>
-                  <Heart size={12} className="mr-2" />
-                  Mark as Alive
-                </DropdownMenuItem>
-              ) : (
-                <DropdownMenuItem onClick={() => setDeceasedDialogOpen(true)}>
-                  <HeartOff size={12} className="mr-2" />
-                  Mark as Deceased
-                </DropdownMenuItem>
-              )}
-              
-              <DropdownMenuItem 
-                onClick={() => onDelete(pet)}
-                className="text-red-600"
-              >
-                <Trash2 size={12} className="mr-2" />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </CardHeader>
-      
-      <CardContent className="space-y-3">
-        {/* Pet Details */}
-        <div className="grid grid-cols-2 gap-3 text-sm">
-          {(pet.age || pet.birthDate) && (
+          
+          {/* Pet Details Grid */}
+          <div className="grid grid-cols-2 gap-4 text-sm">
             <div>
-              <span className="font-medium text-slate-600">Age:</span>
-              <span className="ml-1">
-                {pet.birthDate ? (
-                  (() => {
-                    const birthDate = new Date(pet.birthDate);
-                    const today = new Date();
-                    const diffTime = today.getTime() - birthDate.getTime();
-                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                    
-                    if (diffDays < 30) {
-                      return `${diffDays} days`;
-                    } else if (diffDays < 365) {
-                      const months = Math.floor(diffDays / 30);
-                      return `${months} months`;
-                    } else {
-                      const years = Math.floor(diffDays / 365);
-                      const remainingDays = diffDays % 365;
-                      const months = Math.floor(remainingDays / 30);
-                      return months > 0 ? `${years} years, ${months} months` : `${years} years`;
-                    }
-                  })()
-                ) : (
-                  `${pet.age} ${pet.ageUnit || 'years'}`
-                )}
-              </span>
+              <span className="text-slate-600">Age:</span>
+              <span className="ml-2 font-medium">{calculateAge(pet.birthDate)}</span>
             </div>
-          )}
-          {pet.birthDate && (
             <div>
-              <span className="font-medium text-slate-600">Birthday:</span>
-              <span className="ml-1">{new Date(pet.birthDate).toLocaleDateString()}</span>
+              <span className="text-slate-600">Gender:</span>
+              <span className="ml-2 font-medium capitalize">{pet.gender || "Not specified"}</span>
             </div>
-          )}
-          {pet.weight && (
             <div>
-              <span className="font-medium text-slate-600">Weight:</span>
-              <span className="ml-1">{pet.weight}</span>
+              <span className="text-slate-600">Birth Date:</span>
+              <span className="ml-2 font-medium">{formatDate(pet.birthDate)}</span>
             </div>
-          )}
-          {pet.deceased && pet.deceasedDate && (
-            <div className="col-span-2">
-              <span className="font-medium text-slate-600">Deceased:</span>
-              <span className="ml-1">
-                {new Date(pet.deceasedDate).toLocaleDateString()}
-              </span>
+            <div>
+              <span className="text-slate-600">Weight:</span>
+              <span className="ml-2 font-medium">{pet.weight ? `${pet.weight} lbs` : "Not recorded"}</span>
             </div>
-          )}
-        </div>
-
-        {/* Special Notes */}
-        {pet.specialNotes && (
-          <div className="text-sm">
-            <span className="font-medium text-slate-600">Notes:</span>
-            <p className="text-slate-700 mt-1 text-xs leading-relaxed">{pet.specialNotes}</p>
-          </div>
-        )}
-
-        {/* Tags Section */}
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <span className="font-medium text-slate-600 text-sm">Tags</span>
-            <Tag size={12} className="text-slate-400" />
           </div>
           
-          {/* Current Tags */}
-          {Array.isArray(petTags) && petTags.length > 0 && (
-            <div className="flex flex-wrap gap-1 mb-2">
-              {petTags.map((petTag: any) => (
-                <Badge
-                  key={petTag.id}
-                  className="text-xs flex items-center gap-1"
-                  style={{ 
-                    backgroundColor: petTag.tag?.color || '#6B7280',
-                    color: 'white',
-                    borderColor: petTag.tag?.color || '#6B7280'
-                  }}
-                >
-                  {petTag.tag?.name || 'Unknown Tag'}
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-3 w-3 p-0 hover:bg-white/20"
-                    onClick={() => handleRemoveTag(petTag.tag?.id || petTag.tagId)}
-                  >
-                    <X size={8} />
-                  </Button>
-                </Badge>
-              ))}
+          {pet.specialNotes && (
+            <div className="mt-3 p-2 bg-blue-50 rounded-md border border-blue-200">
+              <span className="text-xs font-medium text-blue-800">Special Notes:</span>
+              <p className="text-xs text-blue-700 mt-1">{pet.specialNotes}</p>
             </div>
-          )}
-
-          {/* Add New Tag */}
-          {availableTags.length > 0 && (
-            <div className="flex items-center gap-2">
-              <Select value={selectedTagId} onValueChange={setSelectedTagId}>
-                <SelectTrigger className="h-7 text-xs flex-1">
-                  <SelectValue placeholder="Add tag..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableTags.map((tag) => (
-                    <SelectItem key={tag.id} value={tag.id.toString()}>
-                      <div className="flex items-center gap-2">
-                        <div 
-                          className="w-3 h-3 rounded-full" 
-                          style={{ backgroundColor: tag.color }}
-                        />
-                        {tag.name}
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button
-                size="sm"
-                onClick={handleAddTag}
-                disabled={!selectedTagId || addPetTagMutation.isPending}
-                className="h-7 px-2"
-              >
-                <Plus size={12} />
-              </Button>
-            </div>
-          )}
-
-          {Array.isArray(petTags) && petTags.length === 0 && availableTags.length === 0 && (
-            <p className="text-xs text-slate-500">No tags available</p>
           )}
         </div>
-      </CardContent>
-      
-      {/* Deceased Status Dialog */}
+        
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+              <MoreVertical size={14} />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => onEdit(pet)}>
+              <Edit size={12} className="mr-2" />
+              Edit
+            </DropdownMenuItem>
+            
+            <DropdownMenuItem onClick={() => setTransferDialogOpen(true)}>
+              <UserCheck size={12} className="mr-2" />
+              Transfer Ownership
+            </DropdownMenuItem>
+            
+            {pet.deceased ? (
+              <DropdownMenuItem onClick={handleMarkAlive}>
+                <Heart size={12} className="mr-2" />
+                Mark as Alive
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem onClick={() => setDeceasedDialogOpen(true)}>
+                <HeartOff size={12} className="mr-2" />
+                Mark as Deceased
+              </DropdownMenuItem>
+            )}
+            
+            <DropdownMenuItem 
+              onClick={() => onDelete(pet)}
+              className="text-red-600"
+            >
+              <Trash2 size={12} className="mr-2" />
+              Delete
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      {/* Tags Section */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <Tag className="h-4 w-4 text-slate-600" />
+            <span className="font-medium text-slate-700 text-sm">Tags</span>
+          </div>
+          
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button size="sm" variant="ghost" className="h-7 px-2 text-xs">
+                <Plus className="h-3 w-3 mr-1" />
+                Add
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-2">
+              <div className="space-y-2">
+                <Label className="text-xs">Add Tag</Label>
+                <Select value={selectedTagId} onValueChange={setSelectedTagId}>
+                  <SelectTrigger className="h-8 text-xs">
+                    <SelectValue placeholder="Select a tag" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableTags.map((tag) => (
+                      <SelectItem key={tag.id} value={tag.id.toString()}>
+                        {tag.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button 
+                  size="sm" 
+                  onClick={handleAddTag}
+                  disabled={!selectedTagId || addPetTagMutation.isPending}
+                  className="w-full h-7 text-xs"
+                >
+                  {addPetTagMutation.isPending ? "Adding..." : "Add Tag"}
+                </Button>
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
+        
+        <div className="flex flex-wrap gap-1">
+          {Array.isArray(petTags) && petTags.length > 0 ? (
+            petTags.map((petTag: any) => {
+              const tag = petTag.tag || allTags.find(t => t.id === petTag.tagId);
+              if (!tag) return null;
+              
+              return (
+                <Badge 
+                  key={tag.id}
+                  variant="secondary" 
+                  className="text-xs flex items-center space-x-1 pr-1"
+                >
+                  <span>{tag.name}</span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-3 w-3 p-0 hover:bg-red-100"
+                    onClick={() => handleRemoveTag(tag.id)}
+                  >
+                    <X className="h-2 w-2" />
+                  </Button>
+                </Badge>
+              );
+            })
+          ) : (
+            <span className="text-xs text-slate-500">No tags assigned</span>
+          )}
+        </div>
+      </div>
+
+      {/* Photo Gallery */}
+      <PetPhotoGallery pet={pet} />
+
+      {/* Quick Alerts */}
+      <PetQuickAlerts pet={pet} />
+
+      {/* Deceased Dialog */}
       <Dialog open={deceasedDialogOpen} onOpenChange={setDeceasedDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>Mark Pet as Deceased</DialogTitle>
+            <DialogTitle>Mark {pet.name} as Deceased</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 pt-4">
-            <div className="space-y-2">
+          <div className="space-y-4">
+            <div>
               <Label htmlFor="deceased-date">Date of Death</Label>
               <Input
                 id="deceased-date"
@@ -356,46 +347,41 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
               />
             </div>
             <div className="flex justify-end space-x-2">
-              <Button
-                variant="outline"
-                onClick={() => setDeceasedDialogOpen(false)}
-              >
+              <Button variant="outline" onClick={() => setDeceasedDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button
+              <Button 
+                variant="destructive" 
                 onClick={handleMarkDeceased}
                 disabled={updateDeceasedStatusMutation.isPending}
-                className="bg-red-600 hover:bg-red-700"
               >
-                {updateDeceasedStatusMutation.isPending ? "Marking..." : "Mark as Deceased"}
+                {updateDeceasedStatusMutation.isPending ? "Updating..." : "Mark as Deceased"}
               </Button>
             </div>
           </div>
         </DialogContent>
       </Dialog>
-      
+
       {/* Transfer Ownership Dialog */}
       <Dialog open={transferDialogOpen} onOpenChange={setTransferDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>Transfer Pet Ownership</DialogTitle>
+            <DialogTitle>Transfer {pet.name} to New Owner</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 pt-4">
-            <div className="space-y-2">
-              <Label htmlFor="new-client">Select New Owner</Label>
+          <div className="space-y-4">
+            <div>
+              <Label>Select New Owner</Label>
               <Popover open={clientSearchOpen} onOpenChange={setClientSearchOpen}>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
                     role="combobox"
-                    className={cn(
-                      "w-full justify-between",
-                      !selectedNewClientId && "text-muted-foreground"
-                    )}
+                    aria-expanded={clientSearchOpen}
+                    className="w-full justify-between"
                   >
                     {selectedNewClientId
                       ? allClients.find((client: any) => client.id.toString() === selectedNewClientId)?.name
-                      : "Choose a client..."}
+                      : "Select client..."}
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
@@ -405,49 +391,37 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
                     <CommandList>
                       <CommandEmpty>No client found.</CommandEmpty>
                       <CommandGroup>
-                        {allClients
-                          .filter((client: any) => client.id !== pet.clientId)
-                          .map((client: any) => (
-                            <CommandItem
-                              key={client.id}
-                              value={client.name}
-                              onSelect={() => {
-                                setSelectedNewClientId(client.id.toString());
-                                setClientSearchOpen(false);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4",
-                                  selectedNewClientId === client.id.toString() ? "opacity-100" : "opacity-0"
-                                )}
-                              />
-                              {client.name}
-                            </CommandItem>
-                          ))}
+                        {allClients.map((client: any) => (
+                          <CommandItem
+                            key={client.id}
+                            value={client.name}
+                            onSelect={() => {
+                              setSelectedNewClientId(client.id.toString());
+                              setClientSearchOpen(false);
+                            }}
+                          >
+                            <Check
+                              className={cn(
+                                "mr-2 h-4 w-4",
+                                selectedNewClientId === client.id.toString() ? "opacity-100" : "opacity-0"
+                              )}
+                            />
+                            {client.name}
+                          </CommandItem>
+                        ))}
                       </CommandGroup>
                     </CommandList>
                   </Command>
                 </PopoverContent>
               </Popover>
             </div>
-            <div className="text-sm text-gray-600">
-              <p>
-                <strong>Note:</strong> This will transfer {pet.name} and all associated history, 
-                tags, and appointments to the selected client.
-              </p>
-            </div>
             <div className="flex justify-end space-x-2">
-              <Button
-                variant="outline"
-                onClick={() => setTransferDialogOpen(false)}
-              >
+              <Button variant="outline" onClick={() => setTransferDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button
+              <Button 
                 onClick={handleTransferOwnership}
                 disabled={!selectedNewClientId || transferOwnershipMutation.isPending}
-                className="bg-blue-600 hover:bg-blue-700"
               >
                 {transferOwnershipMutation.isPending ? "Transferring..." : "Transfer Ownership"}
               </Button>
@@ -455,12 +429,6 @@ export default function PetProfileDetailed({ pet, onEdit, onDelete }: PetProfile
           </div>
         </DialogContent>
       </Dialog>
-      
-      {/* Photo Gallery and Quick Alerts */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-        <PetPhotoGallery pet={pet} />
-        <PetQuickAlerts pet={pet} />
-      </div>
-    </Card>
+    </div>
   );
 }
