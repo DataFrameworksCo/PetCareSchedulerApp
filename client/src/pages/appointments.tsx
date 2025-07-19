@@ -33,6 +33,7 @@ export default function Appointments() {
   const [checkOutModalOpen, setCheckOutModalOpen] = useState(false);
   const [lateAppointmentModalOpen, setLateAppointmentModalOpen] = useState(false);
   const [lateAppointmentType, setLateAppointmentType] = useState<'late' | 'no-show'>('late');
+  const [acknowledgedAppointmentIds, setAcknowledgedAppointmentIds] = useState<Set<number>>(new Set());
   const [checkInNotes, setCheckInNotes] = useState("");
   const [healthNotes, setHealthNotes] = useState("");
   const [emergencyContact, setEmergencyContact] = useState("");
@@ -48,26 +49,32 @@ export default function Appointments() {
 
   // Check for late appointments
   useEffect(() => {
+    // Don't check for late appointments if modal is already open or appointments are loading
+    if (lateAppointmentModalOpen || isLoading) return;
+    
     const now = new Date();
     const today = now.toISOString().split('T')[0];
     
     const lateAppointments = appointments.filter(appointment => {
       if (appointment.status !== 'scheduled' || appointment.date !== today) return false;
       
+      // Skip if already acknowledged as late (either in DB or in local state)
+      if (appointment.lateAcknowledgedAt || acknowledgedAppointmentIds.has(appointment.id)) return false;
+      
       // Check if appointment is 15 minutes late
       const appointmentTime = new Date(`${appointment.date}T${appointment.time}`);
       const timeDiff = (now.getTime() - appointmentTime.getTime()) / (1000 * 60); // minutes
       
-      return timeDiff > 15 && !appointment.lateAcknowledgedAt;
+      return timeDiff > 15;
     });
     
     // Show late appointment modal for the first unacknowledged late appointment
-    if (lateAppointments.length > 0 && !lateAppointmentModalOpen) {
+    if (lateAppointments.length > 0) {
       setSelectedAppointment(lateAppointments[0]);
       setLateAppointmentType('late');
       setLateAppointmentModalOpen(true);
     }
-  }, [appointments, lateAppointmentModalOpen]);
+  }, [appointments, lateAppointmentModalOpen, isLoading]);
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/appointments/${id}`),
@@ -660,6 +667,9 @@ export default function Appointments() {
         onOpenChange={setLateAppointmentModalOpen}
         appointment={selectedAppointment}
         notificationType={lateAppointmentType}
+        onAcknowledged={(appointmentId) => {
+          setAcknowledgedAppointmentIds(prev => new Set(prev.add(appointmentId)));
+        }}
       />
 
       {/* Checkout Modal */}

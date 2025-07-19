@@ -13,13 +13,15 @@ interface LateAppointmentModalProps {
   onOpenChange: (open: boolean) => void;
   appointment: AppointmentWithDetails | null;
   notificationType: 'late' | 'no-show';
+  onAcknowledged?: (appointmentId: number) => void;
 }
 
 export default function LateAppointmentModal({ 
   open, 
   onOpenChange, 
   appointment, 
-  notificationType 
+  notificationType,
+  onAcknowledged 
 }: LateAppointmentModalProps) {
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState(false);
@@ -29,13 +31,23 @@ export default function LateAppointmentModal({
       const response = await apiRequest("POST", `/api/appointments/${id}/acknowledge-late`, { type });
       return response.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+    onSuccess: async (data, variables) => {
+      // Notify parent component immediately
+      if (onAcknowledged) {
+        onAcknowledged(variables.id);
+      }
+      
+      // Close modal immediately to prevent re-triggering
+      onOpenChange(false);
+      
+      // Force refresh appointments data
+      await queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/appointments"] });
+      
       toast({
         title: "Acknowledged",
         description: `Appointment marked as ${notificationType === 'late' ? 'late' : 'no-show'} successfully`,
       });
-      onOpenChange(false);
     },
     onError: (error: Error) => {
       toast({

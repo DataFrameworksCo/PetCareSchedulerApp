@@ -192,3 +192,6 @@ The system uses a relational database with the following main entities:
 - **Added delete functionality to daily view** - Added delete appointment button to daily appointments view with confirmation dialog for better appointment management
 - **Fixed critical authentication bug** - Resolved login failure issue caused by incorrect subdomain extraction in development environment, now properly handles .kirk.replit.dev domains and defaults to test organization
 - **Optimized clients tab performance** - Restructured clients interface from large card layout to compact collapsible list format, eliminating hundreds of individual API calls with new batch client tag fetching endpoint
+- **Enhanced clients page with filtering and sorting** - Added comprehensive filtering options (All Clients, Recent Visits, Upcoming, New Clients) and sorting by name, pet count, visit count, and last visit date with ascending/descending order
+- **Restored client card layout with improvements** - Changed from list format back to smaller, responsive client cards with quick stats, pet summaries, and improved visual hierarchy in grid layout
+- **Fixed late appointment alert persistence** - Resolved issue where late appointment alerts would reappear after acknowledgment by adding local state tracking, immediate modal closure, and forced query refresh to prevent re-triggering
