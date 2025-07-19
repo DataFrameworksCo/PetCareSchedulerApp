@@ -1,24 +1,24 @@
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Pet } from "@shared/schema";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Camera, Plus, X, Eye } from "lucide-react";
-import { Pet } from "@shared/schema";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-
-interface PetPhotoGalleryProps {
-  pet: Pet;
-}
 
 interface Photo {
   id: string;
   url: string;
   caption?: string;
   uploadedAt: string;
+}
+
+interface PetPhotoGalleryProps {
+  pet: Pet;
 }
 
 export default function PetPhotoGallery({ pet }: PetPhotoGalleryProps) {
@@ -29,8 +29,7 @@ export default function PetPhotoGallery({ pet }: PetPhotoGalleryProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Parse photos from pet data
-  const photos: Photo[] = pet.photos ? (pet.photos as Photo[]) : [];
+  const photos: Photo[] = pet.photos ? JSON.parse(pet.photos) : [];
 
   const updatePetPhotosMutation = useMutation({
     mutationFn: async (photos: Photo[]) => {
@@ -86,17 +85,22 @@ export default function PetPhotoGallery({ pet }: PetPhotoGalleryProps) {
   };
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-        <CardTitle className="flex items-center space-x-2">
-          <Camera className="h-5 w-5" />
-          <span>Photo Gallery</span>
-        </CardTitle>
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-2">
+          <Camera className="h-4 w-4 text-slate-600" />
+          <span className="font-medium text-slate-700 text-sm">Photos</span>
+          {photos.length > 0 && (
+            <Badge variant="secondary" className="text-xs">
+              {photos.length}
+            </Badge>
+          )}
+        </div>
         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
           <DialogTrigger asChild>
-            <Button size="sm" variant="outline">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Photo
+            <Button size="sm" variant="ghost" className="h-7 px-2 text-xs">
+              <Plus className="h-3 w-3 mr-1" />
+              Add
             </Button>
           </DialogTrigger>
           <DialogContent>
@@ -139,77 +143,73 @@ export default function PetPhotoGallery({ pet }: PetPhotoGalleryProps) {
             </div>
           </DialogContent>
         </Dialog>
-      </CardHeader>
-      <CardContent>
-        {photos.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground">
-            <Camera className="h-12 w-12 mx-auto mb-3 opacity-50" />
-            <p className="text-sm">No photos yet. Add the first photo of {pet.name}!</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            {photos.map((photo) => (
-              <div key={photo.id} className="relative group">
-                <div className="aspect-square rounded-lg overflow-hidden bg-gray-100">
-                  <img
-                    src={photo.url}
-                    alt={photo.caption || `Photo of ${pet.name}`}
-                    className="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform"
-                    onClick={() => setSelectedPhoto(photo)}
-                    onError={(e) => {
-                      const target = e.target as HTMLImageElement;
-                      target.src = "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZjNmNGY2Ii8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNCIgZmlsbD0iIzk3YTNiNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPkltYWdlIG5vdCBmb3VuZDwvdGV4dD48L3N2Zz4=";
-                    }}
-                  />
-                </div>
-                <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    className="h-6 w-6 p-0"
-                    onClick={() => handleRemovePhoto(photo.id)}
-                  >
-                    <X className="h-3 w-3" />
-                  </Button>
-                </div>
-                {photo.caption && (
-                  <p className="text-xs text-muted-foreground mt-1 truncate">
-                    {photo.caption}
-                  </p>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  {new Date(photo.uploadedAt).toLocaleDateString()}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Photo viewer modal */}
-        {selectedPhoto && (
-          <Dialog open={!!selectedPhoto} onOpenChange={() => setSelectedPhoto(null)}>
-            <DialogContent className="max-w-2xl">
-              <DialogHeader>
-                <DialogTitle className="flex items-center space-x-2">
-                  <Eye className="h-5 w-5" />
-                  <span>{selectedPhoto.caption || `Photo of ${pet.name}`}</span>
-                </DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4">
+      </div>
+      
+      {photos.length === 0 ? (
+        <div className="text-center py-4 text-muted-foreground bg-slate-50 rounded-lg border border-dashed">
+          <Camera className="h-6 w-6 mx-auto mb-2 opacity-50" />
+          <p className="text-xs">No photos yet</p>
+        </div>
+      ) : (
+        <div className="flex space-x-2 overflow-x-auto pb-2">
+          {photos.slice(0, 4).map((photo) => (
+            <div key={photo.id} className="relative group flex-shrink-0">
+              <div className="w-16 h-16 rounded-lg overflow-hidden bg-slate-100 border">
                 <img
-                  src={selectedPhoto.url}
-                  alt={selectedPhoto.caption || `Photo of ${pet.name}`}
-                  className="w-full rounded-lg"
+                  src={photo.url}
+                  alt={photo.caption || `Photo of ${pet.name}`}
+                  className="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform"
+                  onClick={() => setSelectedPhoto(photo)}
+                  onError={(e) => {
+                    const target = e.target as HTMLImageElement;
+                    target.src = "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZjNmNGY2Ii8+PGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iOCIgZmlsbD0iIzk3YTNiNCIgb3BhY2l0eT0iMC41Ii8+PC9zdmc+";
+                  }}
                 />
-                <div className="text-sm text-muted-foreground">
-                  <p>Uploaded: {new Date(selectedPhoto.uploadedAt).toLocaleString()}</p>
-                  {selectedPhoto.caption && <p>Caption: {selectedPhoto.caption}</p>}
-                </div>
               </div>
-            </DialogContent>
-          </Dialog>
-        )}
-      </CardContent>
-    </Card>
+              <div className="absolute -top-1 -right-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  className="h-5 w-5 p-0 rounded-full"
+                  onClick={() => handleRemovePhoto(photo.id)}
+                >
+                  <X className="h-3 w-3" />
+                </Button>
+              </div>
+            </div>
+          ))}
+          {photos.length > 4 && (
+            <div className="flex-shrink-0 w-16 h-16 rounded-lg bg-slate-100 border border-dashed flex items-center justify-center cursor-pointer hover:bg-slate-200 transition-colors">
+              <span className="text-xs text-slate-600">+{photos.length - 4}</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Photo viewer modal */}
+      {selectedPhoto && (
+        <Dialog open={!!selectedPhoto} onOpenChange={() => setSelectedPhoto(null)}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle className="flex items-center space-x-2">
+                <Eye className="h-5 w-5" />
+                <span>{selectedPhoto.caption || `Photo of ${pet.name}`}</span>
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <img
+                src={selectedPhoto.url}
+                alt={selectedPhoto.caption || `Photo of ${pet.name}`}
+                className="w-full rounded-lg"
+              />
+              <div className="text-sm text-muted-foreground">
+                <p>Uploaded: {new Date(selectedPhoto.uploadedAt).toLocaleString()}</p>
+                {selectedPhoto.caption && <p>Caption: {selectedPhoto.caption}</p>}
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+    </div>
   );
 }
