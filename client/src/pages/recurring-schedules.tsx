@@ -1,0 +1,251 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Calendar, Clock, Plus, Settings, Trash2, Play, Pause, User, Heart } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { RecurringSchedule, Client, Pet as PetType } from "@shared/schema";
+
+type RecurringScheduleWithDetails = RecurringSchedule & {
+  client: Client;
+  pet: PetType;
+};
+
+export default function RecurringSchedulesPage() {
+  const { toast } = useToast();
+  const [showCreateModal, setShowCreateModal] = useState(false);
+
+  const { data: schedules, isLoading } = useQuery<RecurringScheduleWithDetails[]>({
+    queryKey: ["/api/recurring-schedules"],
+  });
+
+  const toggleScheduleMutation = useMutation({
+    mutationFn: async ({ id, isActive }: { id: number; isActive: boolean }) => {
+      const response = await apiRequest("PATCH", `/api/recurring-schedules/${id}`, { isActive });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"] });
+      toast({
+        title: "Schedule updated",
+        description: "Recurring schedule status changed successfully.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error updating schedule",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteScheduleMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/recurring-schedules/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"] });
+      toast({
+        title: "Schedule deleted",
+        description: "Recurring schedule deleted successfully.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error deleting schedule",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const getFrequencyLabel = (frequency: string) => {
+    switch (frequency) {
+      case "weekly": return "Every week";
+      case "biweekly": return "Every 2 weeks";
+      case "monthly": return "Every month";
+      case "quarterly": return "Every 3 months";
+      default: return frequency;
+    }
+  };
+
+  const getDayName = (dayOfWeek: number) => {
+    const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    return days[dayOfWeek];
+  };
+
+  const getServiceTypeColor = (type: string) => {
+    switch (type) {
+      case "grooming": return "bg-blue-100 text-blue-800";
+      case "boarding": return "bg-green-100 text-green-800";
+      case "veterinary": return "bg-red-100 text-red-800";
+      case "daycare": return "bg-yellow-100 text-yellow-800";
+      default: return "bg-gray-100 text-gray-800";
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="p-6">
+        <div className="animate-pulse space-y-4">
+          <div className="h-8 bg-gray-200 rounded w-1/4"></div>
+          <div className="grid gap-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-32 bg-gray-200 rounded"></div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Recurring Schedules</h1>
+          <p className="text-muted-foreground">
+            Manage automatic appointment scheduling for regular clients
+          </p>
+        </div>
+        <Button onClick={() => setShowCreateModal(true)}>
+          <Plus className="h-4 w-4 mr-2" />
+          Create Schedule
+        </Button>
+      </div>
+
+      {schedules?.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-16">
+            <Calendar className="h-12 w-12 text-gray-400 mb-4" />
+            <h3 className="text-lg font-semibold mb-2">No recurring schedules</h3>
+            <p className="text-muted-foreground text-center mb-4">
+              Set up recurring schedules to automatically book appointments for regular clients
+            </p>
+            <Button onClick={() => setShowCreateModal(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              Create Your First Schedule
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-4">
+          {schedules?.map((schedule) => (
+            <Card key={schedule.id} className={`${!schedule.isActive ? 'opacity-60' : ''}`}>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <CardTitle className="flex items-center gap-2">
+                      <User className="h-4 w-4" />
+                      {schedule.client.name}
+                      <span className="text-muted-foreground">•</span>
+                      <Heart className="h-4 w-4" />
+                      {schedule.pet.name}
+                    </CardTitle>
+                    <CardDescription>
+                      {schedule.pet.breed} • {getFrequencyLabel(schedule.frequency)}
+                    </CardDescription>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge className={getServiceTypeColor(schedule.serviceType)}>
+                      {schedule.serviceType}
+                    </Badge>
+                    <Badge variant={schedule.isActive ? "default" : "secondary"}>
+                      {schedule.isActive ? "Active" : "Paused"}
+                    </Badge>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                  <div className="flex items-center gap-2">
+                    <Calendar className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm">
+                      {schedule.dayOfWeek !== null ? getDayName(schedule.dayOfWeek) : "Flexible"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm">{schedule.time}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Settings className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm">{schedule.duration} minutes</span>
+                  </div>
+                </div>
+
+                {schedule.nextBookingDate && (
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+                    <p className="text-sm font-medium text-blue-900">Next Booking</p>
+                    <p className="text-sm text-blue-700">
+                      {new Date(schedule.nextBookingDate).toLocaleDateString('en-US', {
+                        weekday: 'long',
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                      })}
+                    </p>
+                  </div>
+                )}
+
+                {schedule.notes && (
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 mb-4">
+                    <p className="text-sm font-medium text-gray-900">Notes</p>
+                    <p className="text-sm text-gray-700">{schedule.notes}</p>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between pt-4 border-t">
+                  <div className="text-sm text-muted-foreground">
+                    Started: {new Date(schedule.startDate).toLocaleDateString()}
+                    {schedule.lastBookedDate && (
+                      <span> • Last booked: {new Date(schedule.lastBookedDate).toLocaleDateString()}</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => toggleScheduleMutation.mutate({
+                        id: schedule.id,
+                        isActive: !schedule.isActive
+                      })}
+                      disabled={toggleScheduleMutation.isPending}
+                    >
+                      {schedule.isActive ? (
+                        <>
+                          <Pause className="h-4 w-4 mr-1" />
+                          Pause
+                        </>
+                      ) : (
+                        <>
+                          <Play className="h-4 w-4 mr-1" />
+                          Resume
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        if (window.confirm("Are you sure you want to delete this recurring schedule?")) {
+                          deleteScheduleMutation.mutate(schedule.id);
+                        }
+                      }}
+                      disabled={deleteScheduleMutation.isPending}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

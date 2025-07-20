@@ -2470,6 +2470,177 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== NEW ADVANCED FEATURES API ENDPOINTS =====
+
+  // Recurring Schedules API
+  app.get("/api/recurring-schedules", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const schedules = await storage.getRecurringSchedules(organizationId);
+      res.json(schedules);
+    } catch (error) {
+      console.error("Error fetching recurring schedules:", error);
+      res.status(500).json({ message: "Failed to fetch recurring schedules" });
+    }
+  });
+
+  app.post("/api/recurring-schedules", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const data = { ...req.body, organizationId };
+      const schedule = await storage.createRecurringSchedule(data);
+      res.status(201).json(schedule);
+    } catch (error) {
+      console.error("Error creating recurring schedule:", error);
+      res.status(500).json({ message: "Failed to create recurring schedule" });
+    }
+  });
+
+  // Inventory Management API
+  app.get("/api/inventory", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const inventoryData = {
+        items: await storage.getInventoryItems(organizationId),
+        transactions: await storage.getInventoryTransactions(organizationId),
+        categories: await storage.getInventoryCategories(organizationId),
+        stats: await storage.getInventoryStats(organizationId)
+      };
+      res.json(inventoryData);
+    } catch (error) {
+      console.error("Error fetching inventory:", error);
+      res.status(500).json({ message: "Failed to fetch inventory data" });
+    }
+  });
+
+  app.post("/api/inventory/items", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const data = { ...req.body, organizationId };
+      const item = await storage.createInventoryItem(data);
+      res.status(201).json(item);
+    } catch (error) {
+      console.error("Error creating inventory item:", error);
+      res.status(500).json({ message: "Failed to create inventory item" });
+    }
+  });
+
+  // Business Analytics API
+  app.get("/api/analytics", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const { timeRange = '30' } = req.query;
+      
+      const analyticsData = {
+        revenue: await storage.getRevenueAnalytics(organizationId, timeRange as string),
+        clients: await storage.getClientAnalytics(organizationId, timeRange as string),
+        appointments: await storage.getAppointmentAnalytics(organizationId, timeRange as string),
+        trends: await storage.getTrendAnalytics(organizationId, timeRange as string),
+        forecasts: await storage.getRevenueForecasts(organizationId),
+        metrics: await storage.getBusinessMetrics(organizationId, timeRange as string)
+      };
+      
+      res.json(analyticsData);
+    } catch (error) {
+      console.error("Error fetching analytics:", error);
+      res.status(500).json({ message: "Failed to fetch analytics data" });
+    }
+  });
+
+  // Pet Health Tracking API
+  app.get("/api/pet-health", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const healthData = {
+        vaccinations: await storage.getVaccinations(organizationId),
+        medicalNotes: await storage.getMedicalNotes(organizationId),
+        weightTracking: await storage.getWeightTracking(organizationId),
+        healthAlerts: await storage.getHealthAlerts(organizationId)
+      };
+      res.json(healthData);
+    } catch (error) {
+      console.error("Error fetching pet health data:", error);
+      res.status(500).json({ message: "Failed to fetch pet health data" });
+    }
+  });
+
+  app.post("/api/pet-health/vaccinations", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const data = { ...req.body, organizationId };
+      const vaccination = await storage.createVaccination(data);
+      res.status(201).json(vaccination);
+    } catch (error) {
+      console.error("Error creating vaccination record:", error);
+      res.status(500).json({ message: "Failed to create vaccination record" });
+    }
+  });
+
+  // Marketing & Growth Tools API
+  app.get("/api/marketing", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const marketingData = {
+        campaigns: await storage.getEmailCampaigns(organizationId),
+        referrals: await storage.getClientReferrals(organizationId),
+        reviews: await storage.getClientReviews(organizationId),
+        stats: await storage.getMarketingStats(organizationId)
+      };
+      res.json(marketingData);
+    } catch (error) {
+      console.error("Error fetching marketing data:", error);
+      res.status(500).json({ message: "Failed to fetch marketing data" });
+    }
+  });
+
+  app.post("/api/marketing/campaigns", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const data = { ...req.body, organizationId };
+      const campaign = await storage.createEmailCampaign(data);
+      res.status(201).json(campaign);
+    } catch (error) {
+      console.error("Error creating email campaign:", error);
+      res.status(500).json({ message: "Failed to create email campaign" });
+    }
+  });
+
+  // Staff Management API
+  app.get("/api/staff", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const { timeRange = '30' } = req.query;
+      const staff = await storage.getStaffWithPerformance(organizationId, timeRange as string);
+      res.json(staff);
+    } catch (error) {
+      console.error("Error fetching staff data:", error);
+      res.status(500).json({ message: "Failed to fetch staff data" });
+    }
+  });
+
+  app.get("/api/staff/schedules", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const schedules = await storage.getStaffSchedules(organizationId);
+      res.json(schedules);
+    } catch (error) {
+      console.error("Error fetching staff schedules:", error);
+      res.status(500).json({ message: "Failed to fetch staff schedules" });
+    }
+  });
+
+  app.patch("/api/staff/:id", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const staffId = parseInt(req.params.id);
+      const updatedStaff = await storage.updateStaffMember(staffId, req.body, organizationId);
+      res.json(updatedStaff);
+    } catch (error) {
+      console.error("Error updating staff member:", error);
+      res.status(500).json({ message: "Failed to update staff member" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

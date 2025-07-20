@@ -324,16 +324,222 @@ export const waitlist = pgTable("waitlist", {
   organizationId: integer("organization_id").notNull().references(() => organizations.id),
   clientId: integer("client_id").notNull().references(() => clients.id),
   petId: integer("pet_id").notNull().references(() => pets.id),
-  preferredDate: text("preferred_date"), // "2024-01-15"
-  preferredTime: text("preferred_time"), // "morning", "afternoon", "anytime", or specific time
-  serviceType: text("service_type").notNull(),
-  urgency: text("urgency").default("normal"), // "urgent", "normal", "flexible"
+  preferredDate: text("preferred_date"), // ISO date string
+  preferredTime: text("preferred_time"), // "10:00"
+  serviceType: text("service_type").notNull(), // 'grooming', 'boarding', etc.
+  duration: text("duration").notNull(),
   notes: text("notes"),
-  notified: boolean("notified").default(false), // Has client been notified of opening?
+  priority: integer("priority").default(1), // 1=highest, 5=lowest
+  isFlexible: boolean("is_flexible").default(false), // Can take any available slot
+  notificationSent: boolean("notification_sent").default(false),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Recurring Appointments
+// Recurring appointment schedules
+export const recurringSchedules = pgTable("recurring_schedules", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  clientId: integer("client_id").notNull().references(() => clients.id),
+  petId: integer("pet_id").notNull().references(() => pets.id),
+  serviceType: text("service_type").notNull(),
+  duration: text("duration").notNull(),
+  price: text("price"),
+  frequency: text("frequency").notNull(), // 'weekly', 'biweekly', 'monthly', 'quarterly'
+  dayOfWeek: integer("day_of_week"), // 0=Sunday, 1=Monday, etc.
+  time: text("time").notNull(),
+  startDate: text("start_date").notNull(),
+  endDate: text("end_date"), // Optional end date
+  isActive: boolean("is_active").default(true),
+  lastBookedDate: text("last_booked_date"),
+  nextBookingDate: text("next_booking_date"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Pet health records and vaccination tracking
+export const petHealthRecords = pgTable("pet_health_records", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  petId: integer("pet_id").notNull().references(() => pets.id),
+  recordType: text("record_type").notNull(), // 'vaccination', 'medication', 'allergy', 'condition', 'weight', 'note'
+  title: text("title").notNull(), // "Rabies Vaccination", "Monthly Heartworm", "Hip Dysplasia"
+  description: text("description"),
+  veterinarian: text("veterinarian"),
+  clinicName: text("clinic_name"),
+  date: text("date").notNull(),
+  expirationDate: text("expiration_date"), // For vaccinations
+  dosage: text("dosage"), // For medications
+  frequency: text("frequency"), // For medications
+  severity: text("severity"), // For allergies/conditions: 'mild', 'moderate', 'severe'
+  weight: text("weight"), // For weight tracking
+  documents: jsonb("documents"), // Array of document URLs/paths
+  isActive: boolean("is_active").default(true),
+  reminderDays: integer("reminder_days").default(30), // Days before expiration to remind
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Pet photo gallery
+export const petPhotos = pgTable("pet_photos", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  petId: integer("pet_id").notNull().references(() => pets.id),
+  appointmentId: integer("appointment_id").references(() => appointments.id),
+  photoUrl: text("photo_url").notNull(),
+  caption: text("caption"),
+  photoType: text("photo_type").default("general"), // 'before', 'after', 'general', 'medical'
+  isPublic: boolean("is_public").default(false), // Can be shared with client
+  uploadedBy: integer("uploaded_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Inventory management
+export const inventoryItems = pgTable("inventory_items", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  name: text("name").notNull(),
+  description: text("description"),
+  category: text("category").notNull(), // 'shampoo', 'tools', 'treats', 'supplies', 'retail'
+  sku: text("sku").unique(),
+  currentStock: integer("current_stock").default(0),
+  minStockLevel: integer("min_stock_level").default(5),
+  maxStockLevel: integer("max_stock_level").default(100),
+  unit: text("unit").default("each"), // 'each', 'bottle', 'kg', 'lb'
+  costPerUnit: text("cost_per_unit").default("0.00"),
+  sellPrice: text("sell_price").default("0.00"),
+  supplier: text("supplier"),
+  supplierContact: text("supplier_contact"),
+  lastRestocked: timestamp("last_restocked"),
+  expirationDate: text("expiration_date"),
+  locationInStore: text("location_in_store"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Inventory usage tracking
+export const inventoryUsage = pgTable("inventory_usage", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  itemId: integer("item_id").notNull().references(() => inventoryItems.id),
+  appointmentId: integer("appointment_id").references(() => appointments.id),
+  quantityUsed: integer("quantity_used").notNull(),
+  usageType: text("usage_type").notNull(), // 'service', 'waste', 'sale', 'adjustment'
+  notes: text("notes"),
+  usedBy: integer("used_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Staff performance and commission tracking
+export const staffPerformance = pgTable("staff_performance", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  periodStart: text("period_start").notNull(), // YYYY-MM-DD
+  periodEnd: text("period_end").notNull(), // YYYY-MM-DD
+  appointmentsCompleted: integer("appointments_completed").default(0),
+  totalRevenue: text("total_revenue").default("0.00"),
+  commissionRate: text("commission_rate").default("0.00"), // Percentage as decimal
+  commissionEarned: text("commission_earned").default("0.00"),
+  clientSatisfactionScore: text("client_satisfaction_score"), // Average rating
+  noShowRate: text("no_show_rate").default("0.00"), // Percentage
+  rebookingRate: text("rebooking_rate").default("0.00"), // Percentage
+  goals: jsonb("goals"), // Performance goals and targets
+  achievements: jsonb("achievements"), // Badges and accomplishments
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Staff schedules and availability
+export const staffSchedules = pgTable("staff_schedules", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  date: text("date").notNull(), // YYYY-MM-DD
+  startTime: text("start_time").notNull(), // "09:00"
+  endTime: text("end_time").notNull(), // "17:00"
+  breakStart: text("break_start"), // "12:00"
+  breakEnd: text("break_end"), // "13:00"
+  isAvailable: boolean("is_available").default(true),
+  notes: text("notes"),
+  scheduleType: text("schedule_type").default("regular"), // 'regular', 'vacation', 'sick', 'training'
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Client referral tracking
+export const clientReferrals = pgTable("client_referrals", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  referrerClientId: integer("referrer_client_id").notNull().references(() => clients.id),
+  referredClientId: integer("referred_client_id").notNull().references(() => clients.id),
+  referralCode: text("referral_code"),
+  rewardType: text("reward_type").default("discount"), // 'discount', 'credit', 'free_service'
+  rewardValue: text("reward_value").default("0.00"),
+  rewardApplied: boolean("reward_applied").default(false),
+  firstAppointmentDate: text("first_appointment_date"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Email marketing campaigns
+export const emailCampaigns = pgTable("email_campaigns", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  name: text("name").notNull(),
+  subject: text("subject").notNull(),
+  content: text("content").notNull(),
+  targetAudience: text("target_audience").notNull(), // 'all', 'inactive', 'vip', 'new', 'custom'
+  customFilters: jsonb("custom_filters"), // Advanced filtering criteria
+  scheduledDate: timestamp("scheduled_date"),
+  sentDate: timestamp("sent_date"),
+  status: text("status").default("draft"), // 'draft', 'scheduled', 'sent', 'cancelled'
+  totalRecipients: integer("total_recipients").default(0),
+  openCount: integer("open_count").default(0),
+  clickCount: integer("click_count").default(0),
+  unsubscribeCount: integer("unsubscribe_count").default(0),
+  createdBy: integer("created_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Client reviews and feedback
+export const clientReviews = pgTable("client_reviews", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  clientId: integer("client_id").notNull().references(() => clients.id),
+  appointmentId: integer("appointment_id").references(() => appointments.id),
+  rating: integer("rating").notNull(), // 1-5 stars
+  title: text("title"),
+  comment: text("comment"),
+  isPublic: boolean("is_public").default(true),
+  source: text("source").default("internal"), // 'internal', 'google', 'facebook', 'yelp'
+  responseFromBusiness: text("response_from_business"),
+  respondedBy: integer("responded_by").references(() => users.id),
+  respondedAt: timestamp("responded_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Business analytics and metrics
+export const businessMetrics = pgTable("business_metrics", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  date: text("date").notNull(), // YYYY-MM-DD
+  metricType: text("metric_type").notNull(), // 'daily', 'weekly', 'monthly'
+  totalRevenue: text("total_revenue").default("0.00"),
+  appointmentCount: integer("appointment_count").default(0),
+  newClientCount: integer("new_client_count").default(0),
+  clientRetentionRate: text("client_retention_rate").default("0.00"),
+  averageTicketSize: text("average_ticket_size").default("0.00"),
+  mostPopularService: text("most_popular_service"),
+  peakHours: jsonb("peak_hours"), // Array of popular time slots
+  staffUtilization: jsonb("staff_utilization"), // Per-staff utilization rates
+  inventoryCosts: text("inventory_costs").default("0.00"),
+  profitMargin: text("profit_margin").default("0.00"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Recurring Appointments (legacy table name from old schema - keeping for compatibility)
 export const recurringAppointments = pgTable("recurring_appointments", {
   id: serial("id").primaryKey(),
   organizationId: integer("organization_id").notNull().references(() => organizations.id),
@@ -922,3 +1128,98 @@ export type NewsletterSubscription = typeof newsletterSubscriptions.$inferSelect
 export const insertNewsletterCampaignSchema = createInsertSchema(newsletterCampaigns);
 export type InsertNewsletterCampaign = z.infer<typeof insertNewsletterCampaignSchema>;
 export type NewsletterCampaign = typeof newsletterCampaigns.$inferSelect;
+
+// Insert schemas for new feature tables
+export const insertRecurringScheduleSchema = createInsertSchema(recurringSchedules).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertPetHealthRecordSchema = createInsertSchema(petHealthRecords).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertPetPhotoSchema = createInsertSchema(petPhotos).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertInventoryItemSchema = createInsertSchema(inventoryItems).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertInventoryUsageSchema = createInsertSchema(inventoryUsage).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertStaffPerformanceSchema = createInsertSchema(staffPerformance).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertStaffScheduleSchema = createInsertSchema(staffSchedules).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertClientReferralSchema = createInsertSchema(clientReferrals).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertEmailCampaignSchema = createInsertSchema(emailCampaigns).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertClientReviewSchema = createInsertSchema(clientReviews).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertBusinessMetricSchema = createInsertSchema(businessMetrics).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Type exports for new features
+export type InsertRecurringSchedule = z.infer<typeof insertRecurringScheduleSchema>;
+export type RecurringSchedule = typeof recurringSchedules.$inferSelect;
+
+export type InsertPetHealthRecord = z.infer<typeof insertPetHealthRecordSchema>;
+export type PetHealthRecord = typeof petHealthRecords.$inferSelect;
+
+export type InsertPetPhoto = z.infer<typeof insertPetPhotoSchema>;
+export type PetPhoto = typeof petPhotos.$inferSelect;
+
+export type InsertInventoryItem = z.infer<typeof insertInventoryItemSchema>;
+export type InventoryItem = typeof inventoryItems.$inferSelect;
+
+export type InsertInventoryUsage = z.infer<typeof insertInventoryUsageSchema>;
+export type InventoryUsage = typeof inventoryUsage.$inferSelect;
+
+export type InsertStaffPerformance = z.infer<typeof insertStaffPerformanceSchema>;
+export type StaffPerformance = typeof staffPerformance.$inferSelect;
+
+export type InsertStaffSchedule = z.infer<typeof insertStaffScheduleSchema>;
+export type StaffSchedule = typeof staffSchedules.$inferSelect;
+
+export type InsertClientReferral = z.infer<typeof insertClientReferralSchema>;
+export type ClientReferral = typeof clientReferrals.$inferSelect;
+
+export type InsertEmailCampaign = z.infer<typeof insertEmailCampaignSchema>;
+export type EmailCampaign = typeof emailCampaigns.$inferSelect;
+
+export type InsertClientReview = z.infer<typeof insertClientReviewSchema>;
+export type ClientReview = typeof clientReviews.$inferSelect;
+
+export type InsertBusinessMetric = z.infer<typeof insertBusinessMetricSchema>;
+export type BusinessMetric = typeof businessMetrics.$inferSelect;

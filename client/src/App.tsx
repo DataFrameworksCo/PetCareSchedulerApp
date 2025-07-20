@@ -19,6 +19,12 @@ import FormsBuilder from "@/pages/forms-builder";
 import ServiceTemplatesPage from "@/pages/service-templates-page";
 import HelpPage from "@/pages/help-page";
 import SupportPage from "@/pages/support-page";
+import RecurringSchedules from "@/pages/recurring-schedules";
+import InventoryManagement from "@/pages/inventory-management";
+import BusinessAnalytics from "@/pages/business-analytics";
+import PetHealthTracking from "@/pages/pet-health-tracking";
+import MarketingTools from "@/pages/marketing-tools";
+import StaffManagement from "@/pages/staff-management";
 import NotFound from "@/pages/not-found";
 import SuperAdminLogin from "@/pages/super-admin-login";
 import SuperAdminPage from "@/pages/super-admin";
@@ -43,7 +49,13 @@ import {
   ChevronDown,
   FormInput,
   MoreHorizontal,
-  HelpCircle
+  HelpCircle,
+  Repeat,
+  Package,
+  BarChart3,
+  Heart,
+  Mail,
+  UserCheck
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { 
@@ -70,6 +82,12 @@ const otherNavigationItems = [
   { path: "/settings", label: "Settings", icon: SettingsIcon },
   { path: "/forms-builder", label: "Forms Builder", icon: FormInput },
   { path: "/service-templates", label: "Service Templates", icon: FileText },
+  { path: "/recurring-schedules", label: "Recurring Schedules", icon: Repeat },
+  { path: "/inventory", label: "Inventory", icon: Package },
+  { path: "/analytics", label: "Business Analytics", icon: BarChart3 },
+  { path: "/pet-health", label: "Pet Health", icon: Heart },
+  { path: "/marketing", label: "Marketing", icon: Mail },
+  { path: "/staff", label: "Staff Management", icon: UserCheck },
   { path: "/support", label: "Support", icon: HelpCircle },
   { path: "/help", label: "Help", icon: HelpCircle },
 ];
@@ -277,6 +295,12 @@ function Router() {
             <Route path="/settings" component={Settings} />
             <Route path="/forms-builder" component={FormsBuilder} />
             <Route path="/service-templates" component={ServiceTemplatesPage} />
+            <Route path="/recurring-schedules" component={RecurringSchedules} />
+            <Route path="/inventory" component={InventoryManagement} />
+            <Route path="/analytics" component={BusinessAnalytics} />
+            <Route path="/pet-health" component={PetHealthTracking} />
+            <Route path="/marketing" component={MarketingTools} />
+            <Route path="/staff" component={StaffManagement} />
             <Route path="/support" component={SupportPage} />
             <Route path="/help" component={HelpPage} />
             <Route component={NotFound} />
