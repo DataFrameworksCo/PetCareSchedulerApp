@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { AppointmentWithDetails } from '@shared/schema';
-import { format } from 'date-fns';
+import { format, differenceInYears } from 'date-fns';
 import { useQuery } from '@tanstack/react-query';
 import { AuthData } from '@/hooks/useAuth';
 
@@ -19,17 +19,24 @@ export function PrintAppointmentInfo({ appointment, onClose }: PrintAppointmentI
     enabled: !!appointment.pet?.id && !appointment.isWalkIn,
   });
 
-  // Debug logging for tags
-  console.log("Fetching tags for pet ID:", appointment.pet?.id);
-  console.log("Found tags for pet:", petTags);
-
   useEffect(() => {
-    // Auto-print when component mounts
-    const timer = setTimeout(() => {
-      window.print();
-    }, 100);
-
-    return () => clearTimeout(timer);
+    // Create a new window for printing instead of using the overlay
+    const printWindow = window.open('', '_blank', 'width=800,height=600,scrollbars=yes');
+    if (printWindow) {
+      printWindow.document.write(generatePrintHTML());
+      printWindow.document.close();
+      printWindow.focus();
+      
+      // Auto-print after content loads
+      printWindow.onload = () => {
+        setTimeout(() => {
+          printWindow.print();
+        }, 500);
+      };
+    }
+    
+    // Close the modal immediately since we're opening in new window
+    onClose();
   }, []);
 
   const formatTime = (time: string) => {
@@ -51,229 +58,277 @@ export function PrintAppointmentInfo({ appointment, onClose }: PrintAppointmentI
     }
   };
 
-  return (
-    <div className="print-only fixed inset-0 bg-white z-50 overflow-auto">
-      <div className="max-w-2xl mx-auto p-8">
-        <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">
-            {authData?.organization?.name || 'Pet Scheduler Pro'}
-          </h1>
-          <h2 className="text-lg font-semibold text-gray-700">
-            Appointment Check-In Receipt
-          </h2>
-          <p className="text-sm text-gray-600 mt-2">
-            Generated on {format(new Date(), 'MMMM d, yyyy \'at\' h:mm a')}
-          </p>
-        </div>
+  const getPetAge = () => {
+    if (!appointment.pet?.birthDate) return 'Unknown';
+    try {
+      const years = differenceInYears(new Date(), new Date(appointment.pet.birthDate));
+      return `${years} year${years !== 1 ? 's' : ''}`;
+    } catch {
+      return 'Unknown';
+    }
+  };
 
-        <div className="border-2 border-gray-300 rounded-lg p-6 mb-6">
-          <h3 className="text-lg font-semibold mb-4 text-gray-900">Check-In Sheet</h3>
-          
-          {/* Client Information */}
-          <div className="mb-6">
-            <h4 className="font-semibold text-gray-800 mb-2">Client Information</h4>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <p className="font-medium text-gray-700">Client Name:</p>
-                <p className="text-gray-900 text-lg">
-                  {appointment.isWalkIn 
-                    ? appointment.walkInClientName || 'Walk-in Customer'
-                    : appointment.client?.name || 'Unknown Client'
-                  }
-                </p>
-              </div>
-              
-              <div>
-                <p className="font-medium text-gray-700">Phone Number:</p>
-                <p className="text-gray-900 text-lg">
-                  {appointment.isWalkIn 
-                    ? appointment.walkInContactNumber || 'Not provided'
-                    : appointment.client?.phone || 'Not provided'
-                  }
-                </p>
-              </div>
-              
-              {appointment.client?.alternateContactPhone && (
-                <div>
-                  <p className="font-medium text-gray-700">Alternate Contact:</p>
-                  <p className="text-gray-900">
-                    {appointment.client?.alternateContactName || 'Alternate Contact'}: {appointment.client?.alternateContactPhone}
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Pet Information */}
-          <div className="mb-6">
-            <h4 className="font-semibold text-gray-800 mb-2">Pet Information</h4>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <p className="font-medium text-gray-700">Pet Name:</p>
-                <p className="text-gray-900 text-lg">
-                  {appointment.isWalkIn 
-                    ? appointment.walkInPetName || 'Walk-in Pet'
-                    : appointment.pet?.name || 'Unknown Pet'
-                  }
-                </p>
-              </div>
-              
-              <div>
-                <p className="font-medium text-gray-700">Age:</p>
-                <p className="text-gray-900">
-                  {appointment.pet?.birthDate ? (
-                    (() => {
-                      const birthDate = new Date(appointment.pet.birthDate);
-                      const today = new Date();
-                      const diffTime = today.getTime() - birthDate.getTime();
-                      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                      
-                      if (diffDays < 30) {
-                        return `${diffDays} days`;
-                      } else if (diffDays < 365) {
-                        const months = Math.floor(diffDays / 30);
-                        return `${months} months`;
-                      } else {
-                        const years = Math.floor(diffDays / 365);
-                        const remainingDays = diffDays % 365;
-                        const months = Math.floor(remainingDays / 30);
-                        return months > 0 ? `${years} years, ${months} months` : `${years} years`;
-                      }
-                    })()
-                  ) : (
-                    appointment.pet?.age ? `${appointment.pet.age} ${appointment.pet.ageUnit || 'years'}` : 'Not specified'
-                  )}
-                </p>
-              </div>
-              
-              <div>
-                <p className="font-medium text-gray-700">Color:</p>
-                <p className="text-gray-900">{appointment.pet?.color || 'Not specified'}</p>
-              </div>
-              
-              <div>
-                <p className="font-medium text-gray-700">Gender:</p>
-                <p className="text-gray-900">{appointment.pet?.gender || 'Not specified'}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Service Information */}
-          <div className="mb-6">
-            <h4 className="font-semibold text-gray-800 mb-2">Service Information</h4>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <p className="font-medium text-gray-700">Service Type:</p>
-                <p className="text-gray-900 text-lg">{appointment.type}</p>
-              </div>
-              
-              <div>
-                <p className="font-medium text-gray-700">Duration:</p>
-                <p className="text-gray-900">{appointment.duration}</p>
-              </div>
-              
-              <div>
-                <p className="font-medium text-gray-700">Date:</p>
-                <p className="text-gray-900">{formatDate(appointment.date)}</p>
-              </div>
-              
-              <div>
-                <p className="font-medium text-gray-700">Time:</p>
-                <p className="text-gray-900">{formatTime(appointment.time)}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Pet Tags */}
-          {appointment.pet && !appointment.isWalkIn && (
-            <div className="mb-6">
-              <h4 className="font-semibold text-gray-800 mb-2">Pet Tags</h4>
-              <div className="flex flex-wrap gap-2">
-                {petTags && petTags.length > 0 ? (
-                  petTags
-                    .filter((tagData: any) => tagData && tagData.tag && tagData.tag.name) // Filter out invalid tags
-                    .map((tagData: any, index: number) => (
-                      <span 
-                        key={tagData.id || index} 
-                        className="px-2 py-1 border border-gray-300 rounded text-sm"
-                        style={{ backgroundColor: tagData.tag.color || '#f3f4f6', color: '#000' }}
-                      >
-                        {tagData.tag.name}
-                      </span>
-                    ))
-                ) : (
-                  <span className="text-gray-500 italic">No tags assigned</span>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Previous Service Notes */}
-          <div className="mb-6">
-            <h4 className="font-semibold text-gray-800 mb-2">Previous Service Notes</h4>
-            <div className="border border-gray-300 rounded p-3 bg-gray-50">
-              {appointment.pet?.specialNotes ? (
-                <p className="text-gray-900">{appointment.pet.specialNotes}</p>
-              ) : (
-                <p className="text-gray-500 italic">No previous service notes on file</p>
-              )}
-            </div>
-          </div>
-
-          {/* Current Service Requirements */}
-          <div className="mb-6">
-            <h4 className="font-semibold text-gray-800 mb-2">Current Service Requirements</h4>
-            <div className="border border-gray-300 rounded p-3 bg-gray-50">
-              {appointment.notes ? (
-                <p className="text-gray-900">{appointment.notes}</p>
-              ) : (
-                <p className="text-gray-500 italic">No specific requirements noted</p>
-              )}
-            </div>
-          </div>
-
-          <div className="border-t pt-4">
-            <p className="font-medium text-gray-700">Status:</p>
-            <p className="text-green-600 font-semibold">✓ CHECKED IN</p>
-            <p className="text-sm text-gray-600 mt-1">
-              Checked in at {format(new Date(), 'h:mm a')}
-            </p>
-          </div>
-        </div>
-
-        <div className="text-center text-sm text-gray-600">
-          <p>Thank you for choosing {authData?.organization?.name || 'Pet Scheduler Pro'}!</p>
-          <p>Please keep this receipt for your records.</p>
-        </div>
-
-        {/* Close button for screen view */}
-        <div className="no-print text-center mt-6">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700"
-          >
-            Close
-          </button>
-        </div>
+  const generatePrintHTML = () => {
+    const organizationName = authData?.organization?.name || 'Pet Scheduler Pro';
+    const currentTime = format(new Date(), 'MMMM d, yyyy \'at\' h:mm a');
+    
+    const clientName = appointment.isWalkIn 
+      ? appointment.walkInClientName || 'Walk-in Customer'
+      : appointment.client?.name || 'Unknown Client';
+    
+    const phoneNumber = appointment.isWalkIn 
+      ? appointment.walkInContactNumber || 'Not provided'
+      : appointment.client?.phone || 'Not provided';
+      
+    const alternateContact = appointment.client?.alternateContactName && appointment.client?.alternateContactPhone
+      ? `${appointment.client.alternateContactName}: ${appointment.client.alternateContactPhone}`
+      : '';
+    
+    const petName = appointment.isWalkIn 
+      ? appointment.walkInPetName || 'Walk-in Pet'
+      : appointment.pet?.name || 'Unknown Pet';
+      
+    const petAge = getPetAge();
+    const petColor = appointment.pet?.color || 'Not specified';
+    const petGender = appointment.pet?.gender || 'unknown';
+    
+    const serviceType = appointment.type || 'grooming';
+    const appointmentDate = formatDate(appointment.date);
+    const appointmentTime = formatTime(appointment.time);
+    
+    const validTags = Array.isArray(petTags) ? petTags.filter(tag => tag && typeof tag === 'object' && tag.name) : [];
+    const tagNames = validTags.map(tag => tag.name).join(', ');
+    
+    const checkInTime = appointment.checkedInAt ? format(new Date(appointment.checkedInAt), 'h:mm a') : '';
+    
+    return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>Appointment Check-In Receipt</title>
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          max-width: 600px;
+          margin: 0 auto;
+          padding: 20px;
+          line-height: 1.4;
+          color: #333;
+        }
+        .header {
+          text-align: center;
+          margin-bottom: 30px;
+          border-bottom: 2px solid #333;
+          padding-bottom: 15px;
+        }
+        .header h1 {
+          font-size: 24px;
+          font-weight: bold;
+          margin: 0 0 5px 0;
+        }
+        .header h2 {
+          font-size: 18px;
+          font-weight: normal;
+          margin: 0 0 10px 0;
+          color: #666;
+        }
+        .header p {
+          font-size: 14px;
+          margin: 0;
+          color: #666;
+        }
+        .check-in-sheet {
+          border: 2px solid #333;
+          border-radius: 8px;
+          padding: 20px;
+          margin-bottom: 20px;
+        }
+        .sheet-title {
+          font-size: 18px;
+          font-weight: bold;
+          margin-bottom: 15px;
+        }
+        .section {
+          margin-bottom: 20px;
+        }
+        .section-title {
+          font-weight: bold;
+          font-size: 16px;
+          margin-bottom: 10px;
+          color: #333;
+        }
+        .info-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 15px;
+          margin-bottom: 15px;
+        }
+        .info-item {
+          margin-bottom: 5px;
+        }
+        .label {
+          font-weight: bold;
+          color: #555;
+        }
+        .value {
+          font-size: 16px;
+          color: #000;
+        }
+        .notes-section {
+          border: 1px solid #ddd;
+          border-radius: 4px;
+          padding: 10px;
+          min-height: 40px;
+          background-color: #f9f9f9;
+          font-style: italic;
+          color: #666;
+        }
+        .status-section {
+          margin-top: 20px;
+        }
+        .status-checked-in {
+          color: #22c55e;
+          font-weight: bold;
+        }
+        .footer {
+          text-align: center;
+          margin-top: 30px;
+          font-size: 14px;
+          color: #666;
+        }
+        .close-button {
+          display: block;
+          margin: 20px auto;
+          padding: 10px 20px;
+          background-color: #666;
+          color: white;
+          border: none;
+          border-radius: 4px;
+          cursor: pointer;
+          font-size: 14px;
+        }
+        @media print {
+          .close-button {
+            display: none;
+          }
+        }
+      </style>
+    </head>
+    <body>
+      <div class="header">
+        <h1>${organizationName}</h1>
+        <h2>Appointment Check-In Receipt</h2>
+        <p>Generated on ${currentTime}</p>
       </div>
 
-      <style jsx>{`
-        @media print {
-          .no-print {
-            display: none !important;
-          }
-          .print-only {
-            position: static !important;
-            background: white !important;
-          }
-        }
+      <div class="check-in-sheet">
+        <div class="sheet-title">Check-In Sheet</div>
         
-        @media screen {
-          .print-only {
-            display: block;
-          }
-        }
-      `}</style>
-    </div>
-  );
+        <div class="section">
+          <div class="section-title">Client Information</div>
+          <div class="info-grid">
+            <div class="info-item">
+              <div class="label">Client Name:</div>
+              <div class="value">${clientName}</div>
+            </div>
+            <div class="info-item">
+              <div class="label">Phone Number:</div>
+              <div class="value">${phoneNumber}</div>
+            </div>
+            ${alternateContact ? `
+            <div class="info-item" style="grid-column: 1 / -1;">
+              <div class="label">Alternate Contact:</div>
+              <div class="value">${alternateContact}</div>
+            </div>
+            ` : ''}
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Pet Information</div>
+          <div class="info-grid">
+            <div class="info-item">
+              <div class="label">Pet Name:</div>
+              <div class="value">${petName}</div>
+            </div>
+            <div class="info-item">
+              <div class="label">Age:</div>
+              <div class="value">${petAge}</div>
+            </div>
+            <div class="info-item">
+              <div class="label">Color:</div>
+              <div class="value">${petColor}</div>
+            </div>
+            <div class="info-item">
+              <div class="label">Gender:</div>
+              <div class="value">${petGender}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Service Information</div>
+          <div class="info-grid">
+            <div class="info-item">
+              <div class="label">Service Type:</div>
+              <div class="value">${serviceType}</div>
+            </div>
+            <div class="info-item">
+              <div class="label">Duration:</div>
+              <div class="value">${appointment.duration || '1 hour'}</div>
+            </div>
+            <div class="info-item">
+              <div class="label">Date:</div>
+              <div class="value">${appointmentDate}</div>
+            </div>
+            <div class="info-item">
+              <div class="label">Time:</div>
+              <div class="value">${appointmentTime}</div>
+            </div>
+          </div>
+        </div>
+
+        ${tagNames ? `
+        <div class="section">
+          <div class="section-title">Pet Tags</div>
+          <div class="value">${tagNames}</div>
+        </div>
+        ` : ''}
+
+        <div class="section">
+          <div class="section-title">Previous Service Notes</div>
+          <div class="notes-section">
+            ${appointment.notes || 'No previous service notes on file'}
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Current Service Requirements</div>
+          <div class="notes-section">
+            ${appointment.healthNotes || 'No specific requirements noted'}
+          </div>
+        </div>
+
+        ${appointment.status === 'checked_in' ? `
+        <div class="status-section">
+          <div class="label">Status:</div>
+          <div class="status-checked-in">✓ CHECKED IN</div>
+          ${checkInTime ? `<div>Checked in at ${checkInTime}</div>` : ''}
+        </div>
+        ` : ''}
+      </div>
+
+      <div class="footer">
+        <p>Thank you for choosing ${organizationName}!</p>
+        <p>Please keep this receipt for your records.</p>
+      </div>
+
+      <button class="close-button" onclick="window.close()">Close</button>
+    </body>
+    </html>
+    `;
+  };
+
+  // This component doesn't render anything to the main window
+  return null;
 }
