@@ -76,38 +76,31 @@ export function DashboardQuickActions({ userId }: DashboardQuickActionsProps) {
   }
 
   return (
-    <Card>
-      <CardContent className="p-6">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-          {quickActions
-            .filter(action => action.enabled)
-            .map((action) => {
-              const Icon = getIconComponent(action.icon);
-              return (
-                <Button
-                  key={action.id}
-                  variant="outline"
-                  className="h-auto p-4 flex flex-col items-center gap-2 hover:scale-105 transition-transform"
-                  onClick={() => handleActionClick(action)}
-                  style={{
-                    borderColor: action.color + "40",
-                    backgroundColor: action.color + "10",
-                  }}
-                >
-                  <div
-                    className="p-2 rounded-md"
-                    style={{ backgroundColor: action.color + "20", color: action.color }}
-                  >
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <span className="text-sm font-medium text-center leading-tight">
-                    {action.name}
-                  </span>
-                </Button>
-              );
-            })}
-        </div>
-      </CardContent>
-    </Card>
+    <div className="flex gap-3">
+      {quickActions
+        .filter(action => action.enabled)
+        .map((action) => {
+          const Icon = getIconComponent(action.icon);
+          return (
+            <Button
+              key={action.id}
+              variant="outline"
+              size="lg"
+              className="h-16 w-16 p-0 hover:scale-105 transition-transform rounded-xl"
+              onClick={() => handleActionClick(action)}
+              style={{
+                borderColor: action.color + "40",
+                backgroundColor: action.color + "10",
+              }}
+              title={action.name}
+            >
+              <Icon 
+                className="h-6 w-6" 
+                style={{ color: action.color }}
+              />
+            </Button>
+          );
+        })}
+    </div>
   );
 }
