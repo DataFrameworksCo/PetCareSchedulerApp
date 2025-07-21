@@ -214,28 +214,43 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
 
   const updateMutation = useMutation({
     mutationFn: async (data: FormData) => {
-      const response = await apiRequest("PUT", `/api/pets/${pet?.id}`, data);
+      console.log("Update mutation started with data:", data);
+      console.log("Pet ID:", pet?.id);
       
-      // Update tags - remove old ones and add new ones
-      const currentTagIds = Array.isArray(petTags) 
-        ? petTags.map((pt: any) => pt.tag?.id || pt.tagId).filter(Boolean)
-        : [];
-      
-      // Remove tags that are no longer selected
-      const tagsToRemove = currentTagIds.filter((tagId: number) => !selectedTags.includes(tagId));
-      for (const tagId of tagsToRemove) {
-        await apiRequest("DELETE", `/api/pets/${pet?.id}/tags/${tagId}`);
+      try {
+        const response = await apiRequest("PUT", `/api/pets/${pet?.id}`, data);
+        console.log("Pet update response:", response);
+        
+        // Update tags - remove old ones and add new ones
+        const currentTagIds = Array.isArray(petTags) 
+          ? petTags.map((pt: any) => pt.tag?.id || pt.tagId).filter(Boolean)
+          : [];
+        
+        console.log("Current tag IDs:", currentTagIds);
+        console.log("Selected tag IDs:", selectedTags);
+        
+        // Remove tags that are no longer selected
+        const tagsToRemove = currentTagIds.filter((tagId: number) => !selectedTags.includes(tagId));
+        console.log("Tags to remove:", tagsToRemove);
+        for (const tagId of tagsToRemove) {
+          await apiRequest("DELETE", `/api/pets/${pet?.id}/tags/${tagId}`);
+        }
+        
+        // Add new tags
+        const tagsToAdd = selectedTags.filter(tagId => !currentTagIds.includes(tagId));
+        console.log("Tags to add:", tagsToAdd);
+        for (const tagId of tagsToAdd) {
+          await apiRequest("POST", `/api/pets/${pet?.id}/tags`, { tagId });
+        }
+        
+        return response.json();
+      } catch (error) {
+        console.error("Update mutation error:", error);
+        throw error;
       }
-      
-      // Add new tags
-      const tagsToAdd = selectedTags.filter(tagId => !currentTagIds.includes(tagId));
-      for (const tagId of tagsToAdd) {
-        await apiRequest("POST", `/api/pets/${pet?.id}/tags`, { tagId });
-      }
-      
-      return response.json();
     },
     onSuccess: () => {
+      console.log("Update mutation successful");
       queryClient.invalidateQueries({ queryKey: ["/api/pets"] });
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       queryClient.invalidateQueries({ queryKey: ["/api/pets", pet?.id, "tags"] });
@@ -243,6 +258,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
       onOpenChange(false);
     },
     onError: (error: any) => {
+      console.error("Update mutation onError:", error);
       toast({ title: "Error", description: error.message || "Failed to update pet", variant: "destructive" });
     },
   });
@@ -272,9 +288,15 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
   };
 
   const onSubmit = (data: FormData) => {
+    console.log("Form submitted with data:", data);
+    console.log("Pet object:", pet);
+    console.log("Form errors:", form.formState.errors);
+    
     if (pet) {
+      console.log("Calling update mutation");
       updateMutation.mutate(data);
     } else {
+      console.log("Calling create mutation");
       createMutation.mutate(data);
     }
   };
