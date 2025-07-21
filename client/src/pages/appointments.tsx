@@ -101,7 +101,10 @@ export default function Appointments() {
         healthNotes, 
         emergencyContact 
       }),
-    onSuccess: () => {
+    onSuccess: async (response) => {
+      // Get the updated appointment data from the response
+      const updatedAppointment = await response.json();
+      
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
       toast({ title: "Success", description: "Pet checked in successfully" });
       setCheckInModalOpen(false);
@@ -109,14 +112,12 @@ export default function Appointments() {
       setHealthNotes("");
       setEmergencyContact("");
       
-      // Open print modal after successful check-in
-      if (selectedAppointment) {
-        setPrintAppointment(selectedAppointment);
-        setPrintModalOpen(true);
-        
-        // Store the appointment for scheduling more appointments later
-        setCheckedInAppointment(selectedAppointment);
-      }
+      // Open print modal with the updated appointment data
+      setPrintAppointment(updatedAppointment);
+      setPrintModalOpen(true);
+      
+      // Store the updated appointment for scheduling more appointments later
+      setCheckedInAppointment(updatedAppointment);
     },
     onError: () => {
       toast({ title: "Error", description: "Failed to check in", variant: "destructive" });
