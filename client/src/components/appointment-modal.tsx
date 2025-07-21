@@ -102,7 +102,7 @@ const formSchema = insertAppointmentSchema.extend({
   clientId: z.coerce.number().optional(),
   petId: z.coerce.number().optional(),
   locationId: z.coerce.number(),
-  checkInImmediately: z.boolean().optional(),
+  // Removed checkInImmediately - appointments must be manually checked in
   isWalkIn: z.boolean().optional(),
   walkInPetName: z.string().optional(),
   walkInPetBreed: z.string().optional(),
@@ -186,7 +186,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       status: appointment?.status || "scheduled",
       notes: appointment?.notes || "",
       price: appointment?.price || "",
-      checkInImmediately: false,
+      // Removed checkInImmediately
       isWalkIn: appointment?.isWalkIn || false,
       walkInPetName: appointment?.walkInPetName || "",
       walkInPetBreed: appointment?.walkInPetBreed || "",
@@ -216,7 +216,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
         status: appointment.status,
         notes: appointment.notes || "",
         price: appointment.price || "",
-        checkInImmediately: false,
+        // Removed checkInImmediately
         isWalkIn: isWalkIn,
         walkInPetName: appointment.walkInPetName || "",
         walkInPetBreed: appointment.walkInPetBreed || "",
@@ -241,7 +241,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
         status: "scheduled",
         notes: "",
         price: "",
-        checkInImmediately: false,
+        // Removed checkInImmediately
         isWalkIn: false,
         walkInPetName: "",
         walkInPetBreed: "",
@@ -294,7 +294,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
   const createMutation = useMutation({
     mutationFn: async (data: FormData) => {
       // Remove checkInImmediately from the appointment data
-      const { checkInImmediately, ...appointmentData } = data;
+      const appointmentData = data;
       
       // Calculate boarding days if this is a boarding appointment with endDate
       if (appointmentData.type === "boarding" && appointmentData.endDate && appointmentData.date) {
@@ -329,27 +329,13 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       // Create the appointment
       const response: any = await apiRequest("POST", "/api/appointments", appointmentData);
       
-      // Only auto check-in for walk-in appointments on today's date
-      if (checkInImmediately && response?.id && appointmentData.isWalkIn) {
-        const appointmentDate = new Date(appointmentData.date);
-        const today = new Date();
-        const isToday = appointmentDate.toDateString() === today.toDateString();
-        
-        if (isToday) {
-          await apiRequest("POST", `/api/appointments/${response.id}/check-in`, { 
-            notes: appointmentData.notes || "Walk-in appointment - checked in immediately" 
-          });
-        }
-      }
+      // Removed automatic check-in functionality - appointments must be manually checked in
       
       return response;
     },
     onSuccess: (response, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
-      const message = variables.checkInImmediately 
-        ? "Appointment created and checked in successfully" 
-        : "Appointment created successfully";
-      toast({ title: "Success", description: message });
+      toast({ title: "Success", description: "Appointment created successfully" });
       onOpenChange(false);
       form.reset();
     },
@@ -361,7 +347,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
   const updateMutation = useMutation({
     mutationFn: (data: FormData) => {
       // Remove checkInImmediately from the appointment data
-      const { checkInImmediately, ...appointmentData } = data;
+      const appointmentData = data;
       
       // Calculate boarding days if this is a boarding appointment with endDate
       if (appointmentData.type === "boarding" && appointmentData.endDate && appointmentData.date) {
@@ -1129,31 +1115,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
               )}
             />
 
-            {/* Check-in immediately option for walk-ins */}
-            {appointmentType === "walkin" && (
-              <FormField
-                control={form.control}
-                name="checkInImmediately"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4 bg-green-50">
-                    <FormControl>
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                    <div className="space-y-1 leading-none">
-                      <FormLabel className="text-sm font-medium">
-                        Check-in Immediately
-                      </FormLabel>
-                      <p className="text-xs text-muted-foreground">
-                        Automatically check-in this walk-in appointment upon creation
-                      </p>
-                    </div>
-                  </FormItem>
-                )}
-              />
-            )}
+            {/* Removed automatic check-in option - all appointments must be manually checked in */}
 
             {/* Submit Button */}
             <div className="flex justify-end gap-2">
