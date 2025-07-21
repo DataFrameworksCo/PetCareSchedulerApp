@@ -814,6 +814,7 @@ export const insertClientSchema = createInsertSchema(clients).omit({
 
 export const insertPetSchema = createInsertSchema(pets).omit({
   id: true,
+  organizationId: true,
 });
 
 export const insertAppointmentSchema = createInsertSchema(appointments).omit({

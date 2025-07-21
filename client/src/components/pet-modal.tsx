@@ -291,9 +291,12 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
     console.log("Form submitted with data:", data);
     console.log("Pet object:", pet);
     console.log("Form errors:", form.formState.errors);
+    console.log("Form is valid:", form.formState.isValid);
+    console.log("Form values:", form.getValues());
+    console.log("Update mutation isPending:", updateMutation.isPending);
     
     if (pet) {
-      console.log("Calling update mutation");
+      console.log("Calling update mutation for pet ID:", pet.id);
       updateMutation.mutate(data);
     } else {
       console.log("Calling create mutation");
