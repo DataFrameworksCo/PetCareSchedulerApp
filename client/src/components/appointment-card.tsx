@@ -58,33 +58,33 @@ export default function AppointmentCard({ appointment, onEdit, onCheckout, onChe
   };
 
   return (
-    <div className={`flex items-center space-x-3 sm:space-x-4 p-3 sm:p-4 rounded-lg border ${getStatusColor(appointment.status)} hover:border-primary transition-colors touch-manipulation overflow-hidden`}>
+    <div className={`flex items-center space-x-2 p-3 rounded-lg border ${getStatusColor(appointment.status)} hover:border-primary transition-colors touch-manipulation overflow-hidden max-w-full`}>
       <div className="flex-shrink-0">
         <div 
-          className="w-1.5 sm:w-2 h-12 sm:h-16 rounded-full" 
+          className="w-1 h-12 rounded-full" 
           style={{ backgroundColor: appointment.color || "#3b82f6" }}
         />
       </div>
       <div className="flex-1 min-w-0">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-            <span className="text-sm sm:text-base font-medium text-slate-900">
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-sm font-medium text-slate-900 flex-shrink-0">
               {formatTime(appointment.time)}
             </span>
-            <Badge className={`${getTypeColor(appointment.type)} w-fit text-xs sm:text-sm`}>
+            <Badge className={`${getTypeColor(appointment.type)} w-fit text-xs flex-shrink-0`}>
               {appointment.type === "grooming" ? "Grooming" : "Boarding"}
             </Badge>
             {getStatusBadge(appointment.status)}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 mt-1">
             {onCheckIn && appointment.status === "scheduled" && (
               <Button
                 variant="outline"
                 size="sm"
-                className="text-orange-600 hover:text-orange-700 border-orange-200 hover:border-orange-300"
+                className="text-orange-600 hover:text-orange-700 border-orange-200 hover:border-orange-300 text-xs px-2 py-1 h-auto"
                 onClick={() => onCheckIn(appointment)}
               >
-                <Clock size={16} className="mr-1" />
+                <Clock size={12} className="mr-1" />
                 Check In
               </Button>
             )}
@@ -92,28 +92,28 @@ export default function AppointmentCard({ appointment, onEdit, onCheckout, onChe
               <Button
                 variant="outline"
                 size="sm"
-                className="text-green-600 hover:text-green-700 border-green-200 hover:border-green-300"
+                className="text-green-600 hover:text-green-700 border-green-200 hover:border-green-300 text-xs px-2 py-1 h-auto"
                 onClick={() => onCheckout(appointment)}
               >
-                <Check size={16} className="mr-1" />
-                {appointment.status === "completed" ? "Update Checkout" : "Checkout"}
+                <Check size={12} className="mr-1" />
+                {appointment.status === "completed" ? "Update" : "Checkout"}
               </Button>
             )}
             {onEdit && (
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-slate-400 hover:text-slate-600"
+                className="text-slate-400 hover:text-slate-600 px-2 py-1 h-auto"
                 onClick={() => onEdit(appointment)}
               >
-                <MoreVertical size={16} />
+                <MoreVertical size={12} />
               </Button>
             )}
           </div>
         </div>
-        <div className="text-lg font-semibold text-slate-900 mt-1 truncate">
+        <div className="text-sm font-semibold text-slate-900 truncate">
           {appointment.isWalkIn ? (
-            <span className="flex items-center gap-2">
+            <span className="flex items-center gap-1">
               <span className="truncate">Walk-in Customer</span>
               <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200 flex-shrink-0">
                 Walk-in
@@ -123,15 +123,15 @@ export default function AppointmentCard({ appointment, onEdit, onCheckout, onChe
             <span className="truncate">{appointment.client?.name || "Unknown Client"}</span>
           )}
         </div>
-        <p className="text-slate-600 truncate">
+        <p className="text-xs text-slate-600 truncate">
           {appointment.isWalkIn ? (
-            `${appointment.walkInPetName}${appointment.walkInPetBreed ? ` (${appointment.walkInPetBreed})` : ""}${appointment.walkInPetGender ? ` - ${appointment.walkInPetGender.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}` : ""}`
+            `${appointment.walkInPetName}${appointment.walkInPetBreed ? ` (${appointment.walkInPetBreed})` : ""}`
           ) : (
             appointment.pet ? `${appointment.pet.name} (${appointment.pet.breed})` : "Unknown Pet"
           )}
         </p>
         {appointment.notes && (
-          <p className="text-sm text-slate-500 mt-2 line-clamp-2">{appointment.notes}</p>
+          <p className="text-xs text-slate-500 mt-1 line-clamp-1">{appointment.notes}</p>
         )}
       </div>
     </div>
