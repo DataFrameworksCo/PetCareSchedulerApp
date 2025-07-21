@@ -104,8 +104,8 @@ export default function DashboardWidget({
             )}
           </div>
         </CardHeader>
-        <CardContent className="p-4 overflow-hidden max-h-96">
-          <div className="space-y-2 overflow-hidden">
+        <CardContent className="p-4 max-h-96 overflow-y-auto">
+          <div className="space-y-2">
             {children}
           </div>
         </CardContent>
