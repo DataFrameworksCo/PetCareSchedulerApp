@@ -760,27 +760,27 @@ export default function Appointments() {
                   />
                 </div>
 
-                {/* Health & Special Instructions */}
+                {/* Previous Service Notes */}
                 <div className="space-y-2">
-                  <Label htmlFor="health-notes">Health Notes & Special Instructions</Label>
+                  <Label htmlFor="previous-service-notes">Previous Service Notes</Label>
                   <Textarea
-                    id="health-notes"
-                    placeholder="Any health conditions, medications, behavioral notes, or special care instructions..."
-                    value={healthNotes}
-                    onChange={(e) => setHealthNotes(e.target.value)}
+                    id="previous-service-notes"
+                    placeholder="Notes from previous appointments, past services, behavioral patterns, etc."
+                    value={checkInNotes}
+                    onChange={(e) => setCheckInNotes(e.target.value)}
                     className="min-h-[80px]"
                   />
                 </div>
 
-                {/* Check-in Notes */}
+                {/* Current Service Requirements */}
                 <div className="space-y-2">
-                  <Label htmlFor="check-in-notes">Check-in Observations</Label>
+                  <Label htmlFor="current-service-requirements">Current Service Requirements</Label>
                   <Textarea
-                    id="check-in-notes"
-                    placeholder="Pet's condition upon arrival, any observations or concerns..."
-                    value={checkInNotes}
-                    onChange={(e) => setCheckInNotes(e.target.value)}
-                    className="min-h-[60px]"
+                    id="current-service-requirements"
+                    placeholder="Specific requirements for today's service: health conditions, medications, behavioral notes, special care instructions..."
+                    value={healthNotes}
+                    onChange={(e) => setHealthNotes(e.target.value)}
+                    className="min-h-[80px]"
                   />
                 </div>
 
