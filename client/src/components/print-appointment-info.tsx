@@ -264,14 +264,28 @@ export function PrintAppointmentInfo({ appointment, onClose, onPrintComplete }: 
               <div class="value">${petAge}</div>
             </div>
             <div class="info-item">
+              <div class="label">Breed:</div>
+              <div class="value">${appointment.isWalkIn ? (appointment.walkInPetBreed || 'Not specified') : (appointment.pet?.breed || 'Not specified')}</div>
+            </div>
+            <div class="info-item">
               <div class="label">Color:</div>
               <div class="value">${petColor}</div>
             </div>
             <div class="info-item">
               <div class="label">Gender:</div>
-              <div class="value">${petGender}</div>
+              <div class="value">${appointment.isWalkIn ? (appointment.walkInPetGender || 'Not specified') : (petGender)}</div>
+            </div>
+            <div class="info-item">
+              <div class="label">Weight:</div>
+              <div class="value">${appointment.pet?.weight || 'Not recorded'}</div>
             </div>
           </div>
+          ${appointment.pet?.specialNotes ? `
+          <div class="info-item" style="margin-top: 10px;">
+            <div class="label">Special Pet Notes:</div>
+            <div class="value">${appointment.pet.specialNotes}</div>
+          </div>
+          ` : ''}
         </div>
 
         <div class="section">
@@ -293,13 +307,48 @@ export function PrintAppointmentInfo({ appointment, onClose, onPrintComplete }: 
               <div class="label">Time:</div>
               <div class="value">${appointmentTime}</div>
             </div>
+            ${appointment.endDate ? `
+            <div class="info-item">
+              <div class="label">End Date:</div>
+              <div class="value">${formatDate(appointment.endDate)}</div>
+            </div>
+            <div class="info-item">
+              <div class="label">Boarding Days:</div>
+              <div class="value">${appointment.boardingDays || 'N/A'}</div>
+            </div>
+            ` : ''}
+            ${appointment.price ? `
+            <div class="info-item">
+              <div class="label">Price:</div>
+              <div class="value">$${appointment.price}</div>
+            </div>
+            ` : ''}
+            ${appointment.totalAmount ? `
+            <div class="info-item">
+              <div class="label">Total Amount:</div>
+              <div class="value">$${appointment.totalAmount}</div>
+            </div>
+            ` : ''}
           </div>
+          ${appointment.groomingServices ? `
+          <div class="info-item" style="margin-top: 10px;">
+            <div class="label">Grooming Services:</div>
+            <div class="value">${typeof appointment.groomingServices === 'string' ? JSON.parse(appointment.groomingServices).join(', ') : (Array.isArray(appointment.groomingServices) ? appointment.groomingServices.join(', ') : 'N/A')}</div>
+          </div>
+          ` : ''}
         </div>
 
         ${tagNames ? `
         <div class="section">
           <div class="section-title">Pet Tags</div>
           <div class="value">${tagNames}</div>
+        </div>
+        ` : ''}
+
+        ${appointment.emergencyContact ? `
+        <div class="section">
+          <div class="section-title">Emergency Contact</div>
+          <div class="value">${appointment.emergencyContact}</div>
         </div>
         ` : ''}
 
@@ -317,13 +366,84 @@ export function PrintAppointmentInfo({ appointment, onClose, onPrintComplete }: 
           </div>
         </div>
 
-        ${appointment.status === 'checked_in' ? `
-        <div class="status-section">
-          <div class="label">Status:</div>
-          <div class="status-checked-in">✓ CHECKED IN</div>
-          ${checkInTime ? `<div>Checked in at ${checkInTime}</div>` : ''}
+        ${appointment.paymentMethod || appointment.paymentStatus !== 'pending' ? `
+        <div class="section">
+          <div class="section-title">Payment Information</div>
+          <div class="info-grid">
+            ${appointment.paymentMethod ? `
+            <div class="info-item">
+              <div class="label">Payment Method:</div>
+              <div class="value">${appointment.paymentMethod}</div>
+            </div>
+            ` : ''}
+            <div class="info-item">
+              <div class="label">Payment Status:</div>
+              <div class="value">${appointment.paymentStatus || 'pending'}</div>
+            </div>
+            ${appointment.serviceFee && appointment.serviceFee !== '0.00' ? `
+            <div class="info-item">
+              <div class="label">Service Fee:</div>
+              <div class="value">$${appointment.serviceFee}</div>
+            </div>
+            ` : ''}
+            ${appointment.taxAmount && appointment.taxAmount !== '0.00' ? `
+            <div class="info-item">
+              <div class="label">Tax:</div>
+              <div class="value">$${appointment.taxAmount}</div>
+            </div>
+            ` : ''}
+            ${appointment.tipAmount && appointment.tipAmount !== '0.00' ? `
+            <div class="info-item">
+              <div class="label">Tip:</div>
+              <div class="value">$${appointment.tipAmount}</div>
+            </div>
+            ` : ''}
+          </div>
         </div>
         ` : ''}
+
+        ${appointment.serviceNotes ? `
+        <div class="section">
+          <div class="section-title">Service Notes</div>
+          <div class="notes-section">
+            ${appointment.serviceNotes}
+          </div>
+        </div>
+        ` : ''}
+
+        <div class="status-section">
+          <div class="section-title">Appointment Status</div>
+          <div class="info-grid">
+            <div class="info-item">
+              <div class="label">Current Status:</div>
+              <div class="value status-checked-in">${appointment.status.toUpperCase().replace('-', ' ')}</div>
+            </div>
+            ${checkInTime ? `
+            <div class="info-item">
+              <div class="label">Checked In:</div>
+              <div class="value">${checkInTime}</div>
+            </div>
+            ` : ''}
+            ${appointment.checkedOutAt ? `
+            <div class="info-item">
+              <div class="label">Checked Out:</div>
+              <div class="value">${format(new Date(appointment.checkedOutAt), 'h:mm a')}</div>
+            </div>
+            ` : ''}
+            ${appointment.isLate ? `
+            <div class="info-item">
+              <div class="label">Late Status:</div>
+              <div class="value" style="color: #dc2626;">⚠️ Late Appointment</div>
+            </div>
+            ` : ''}
+            ${appointment.isWalkIn ? `
+            <div class="info-item">
+              <div class="label">Walk-In:</div>
+              <div class="value">✓ Walk-In Customer</div>
+            </div>
+            ` : ''}
+          </div>
+        </div>
       </div>
 
       <div class="footer">
