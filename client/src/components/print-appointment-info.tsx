@@ -216,8 +216,71 @@ export function PrintAppointmentInfo({ appointment, onClose, onPrintComplete }: 
           font-size: 14px;
         }
         @media print {
+          body {
+            margin: 0;
+            padding: 10px;
+            font-size: 12px;
+            line-height: 1.3;
+            max-height: 100vh;
+            overflow: hidden;
+          }
+          .header {
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+          }
+          .header h1 {
+            font-size: 18px;
+            margin-bottom: 5px;
+          }
+          .header h2 {
+            font-size: 14px;
+            margin-bottom: 5px;
+          }
+          .header p {
+            font-size: 12px;
+          }
+          .check-in-sheet {
+            padding: 15px;
+            margin-bottom: 10px;
+            page-break-inside: avoid;
+          }
+          .sheet-title {
+            font-size: 16px;
+            margin-bottom: 10px;
+          }
+          .section {
+            margin-bottom: 12px;
+            page-break-inside: avoid;
+          }
+          .section-title {
+            font-size: 14px;
+            margin-bottom: 8px;
+          }
+          .info-grid {
+            gap: 10px;
+            margin-bottom: 10px;
+          }
+          .value {
+            font-size: 14px;
+          }
+          .notes-section {
+            padding: 8px;
+            min-height: 30px;
+            font-size: 12px;
+          }
+          .footer {
+            margin-top: 15px;
+            font-size: 12px;
+          }
           .close-button {
             display: none;
+          }
+          * {
+            box-sizing: border-box;
+          }
+          @page {
+            margin: 0.5in;
+            size: letter;
           }
         }
       </style>
