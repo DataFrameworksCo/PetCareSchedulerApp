@@ -7,9 +7,10 @@ import { AuthData } from '@/hooks/useAuth';
 interface PrintAppointmentInfoProps {
   appointment: AppointmentWithDetails;
   onClose: () => void;
+  onPrintComplete?: () => void;
 }
 
-export function PrintAppointmentInfo({ appointment, onClose }: PrintAppointmentInfoProps) {
+export function PrintAppointmentInfo({ appointment, onClose, onPrintComplete }: PrintAppointmentInfoProps) {
   const { data: authData } = useQuery<AuthData>({
     queryKey: ["/api/auth/me"],
   });
@@ -31,6 +32,13 @@ export function PrintAppointmentInfo({ appointment, onClose }: PrintAppointmentI
       printWindow.onload = () => {
         setTimeout(() => {
           printWindow.print();
+          
+          // Wait a moment after printing to trigger the callback
+          setTimeout(() => {
+            if (onPrintComplete) {
+              onPrintComplete();
+            }
+          }, 1000);
         }, 500);
       };
     }

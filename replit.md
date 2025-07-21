@@ -199,3 +199,5 @@ The system uses a relational database with the following main entities:
 - **Navigation system enhanced** - Updated "Other" dropdown menu to include all new advanced features with proper routing and icon integration using Heart, Package, BarChart3, Mail, and UserCheck icons
 - **Database schema preparation complete** - All new feature tables and relationships ready for implementation with proper multi-tenant organization isolation
 - **Professional feature interfaces** - Created production-ready UI components with stats cards, data tables, modals, and comprehensive functionality layouts for each advanced feature category
+- **Fixed check-in printing system** - Replaced overlay modal with new window approach, eliminating repeated sheets issue and providing proper print-friendly receipt format
+- **Enhanced check-in workflow** - Added automatic prompt after successful check-in asking if user wants to schedule additional future appointments for the same client, with pre-populated appointment modal for streamlined booking

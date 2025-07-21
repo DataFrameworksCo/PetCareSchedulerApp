@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { MoreVertical, Plus, Search, Edit, Trash2, Calendar, CheckCircle, LogIn, LogOut, Clock, DollarSign, Printer, Package } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import AppointmentModal from "@/components/appointment-modal";
@@ -41,6 +41,8 @@ export default function Appointments() {
   const [selectedDate, setSelectedDate] = useState(getTodayDate());
   const [printModalOpen, setPrintModalOpen] = useState(false);
   const [printAppointment, setPrintAppointment] = useState<AppointmentWithDetails | null>(null);
+  const [scheduleMoreModalOpen, setScheduleMoreModalOpen] = useState(false);
+  const [checkedInAppointment, setCheckedInAppointment] = useState<AppointmentWithDetails | null>(null);
   const { toast } = useToast();
 
   const { data: appointments = [], isLoading } = useQuery<AppointmentWithDetails[]>({
@@ -111,6 +113,9 @@ export default function Appointments() {
       if (selectedAppointment) {
         setPrintAppointment(selectedAppointment);
         setPrintModalOpen(true);
+        
+        // Store the appointment for scheduling more appointments later
+        setCheckedInAppointment(selectedAppointment);
       }
     },
     onError: () => {
@@ -835,8 +840,68 @@ export default function Appointments() {
             setPrintModalOpen(false);
             setPrintAppointment(null);
           }}
+          onPrintComplete={() => {
+            // Show schedule more appointments modal after print completes
+            setScheduleMoreModalOpen(true);
+          }}
         />
       )}
+
+      {/* Schedule More Appointments Modal */}
+      <Dialog open={scheduleMoreModalOpen} onOpenChange={setScheduleMoreModalOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Schedule Future Appointments?</DialogTitle>
+            <DialogDescription>
+              Would you like to schedule additional appointments for{" "}
+              {checkedInAppointment?.isWalkIn 
+                ? checkedInAppointment.walkInClientName 
+                : checkedInAppointment?.client?.name
+              }?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex gap-2">
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                setScheduleMoreModalOpen(false);
+                setCheckedInAppointment(null);
+              }}
+            >
+              No, Thanks
+            </Button>
+            <Button 
+              onClick={() => {
+                setScheduleMoreModalOpen(false);
+                // Open appointment modal for scheduling new appointment
+                if (checkedInAppointment && !checkedInAppointment.isWalkIn) {
+                  // For regular clients, create a template appointment with same client/pet
+                  const templateAppointment: AppointmentWithDetails = {
+                    ...checkedInAppointment,
+                    id: 0, // Indicates new appointment
+                    date: '',
+                    time: '',
+                    status: 'scheduled',
+                    notes: '',
+                    checkedInAt: null,
+                    checkedOutAt: null,
+                    serviceNotes: null,
+                    totalAmount: null
+                  };
+                  setSelectedAppointment(templateAppointment);
+                } else {
+                  // For walk-ins or other cases, start fresh
+                  setSelectedAppointment(undefined);
+                }
+                setAppointmentModalOpen(true);
+                setCheckedInAppointment(null);
+              }}
+            >
+              Yes, Schedule More
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
