@@ -253,15 +253,15 @@ export default function Dashboard() {
 
         case "recent-clients":
           return (
-            <div className="space-y-3">
+            <div className="space-y-3 overflow-hidden">
               {clients.slice(0, 3).map((client) => (
-                <div key={client.id} className="flex items-center space-x-3">
-                  <div className="w-10 h-10 bg-slate-200 rounded-full flex items-center justify-center">
+                <div key={client.id} className="flex items-center space-x-3 overflow-hidden">
+                  <div className="w-10 h-10 bg-slate-200 rounded-full flex items-center justify-center flex-shrink-0">
                     <Users size={16} className="text-slate-600" />
                   </div>
-                  <div className="flex-1">
-                    <p className="font-medium text-slate-900">{client.name}</p>
-                    <p className="text-sm text-slate-500">Recent client</p>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-slate-900 truncate">{client.name}</p>
+                    <p className="text-sm text-slate-500 truncate">Recent client</p>
                   </div>
                 </div>
               ))}

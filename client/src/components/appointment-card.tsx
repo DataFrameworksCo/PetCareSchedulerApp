@@ -58,7 +58,7 @@ export default function AppointmentCard({ appointment, onEdit, onCheckout, onChe
   };
 
   return (
-    <div className={`flex items-center space-x-3 sm:space-x-4 p-3 sm:p-4 rounded-lg border ${getStatusColor(appointment.status)} hover:border-primary transition-colors touch-manipulation`}>
+    <div className={`flex items-center space-x-3 sm:space-x-4 p-3 sm:p-4 rounded-lg border ${getStatusColor(appointment.status)} hover:border-primary transition-colors touch-manipulation overflow-hidden`}>
       <div className="flex-shrink-0">
         <div 
           className="w-1.5 sm:w-2 h-12 sm:h-16 rounded-full" 
@@ -111,19 +111,19 @@ export default function AppointmentCard({ appointment, onEdit, onCheckout, onChe
             )}
           </div>
         </div>
-        <p className="text-lg font-semibold text-slate-900 mt-1">
+        <div className="text-lg font-semibold text-slate-900 mt-1 truncate">
           {appointment.isWalkIn ? (
             <span className="flex items-center gap-2">
-              Walk-in Customer
-              <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
+              <span className="truncate">Walk-in Customer</span>
+              <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200 flex-shrink-0">
                 Walk-in
               </Badge>
             </span>
           ) : (
-            appointment.client?.name || "Unknown Client"
+            <span className="truncate">{appointment.client?.name || "Unknown Client"}</span>
           )}
-        </p>
-        <p className="text-slate-600">
+        </div>
+        <p className="text-slate-600 truncate">
           {appointment.isWalkIn ? (
             `${appointment.walkInPetName}${appointment.walkInPetBreed ? ` (${appointment.walkInPetBreed})` : ""}${appointment.walkInPetGender ? ` - ${appointment.walkInPetGender.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}` : ""}`
           ) : (
@@ -131,7 +131,7 @@ export default function AppointmentCard({ appointment, onEdit, onCheckout, onChe
           )}
         </p>
         {appointment.notes && (
-          <p className="text-sm text-slate-500 mt-2">{appointment.notes}</p>
+          <p className="text-sm text-slate-500 mt-2 line-clamp-2">{appointment.notes}</p>
         )}
       </div>
     </div>
