@@ -181,10 +181,8 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
 
   // Set selected tags for existing pet (separate useEffect)
   useEffect(() => {
-    if (pet && petTags.length > 0) {
-      const assignedTagIds = Array.isArray(petTags) 
-        ? petTags.map((pt: any) => pt.tag?.id || pt.tagId).filter(Boolean)
-        : [];
+    if (pet && Array.isArray(petTags) && petTags.length > 0) {
+      const assignedTagIds = petTags.map((pt: any) => pt.tag?.id || pt.tagId).filter(Boolean);
       setSelectedTags(assignedTagIds);
     } else if (!pet) {
       setSelectedTags([]);
@@ -313,7 +311,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Gender</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} defaultValue={field.value || ""}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select gender" />
@@ -467,7 +465,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Color</FormLabel>
-                    <Select value={field.value} onValueChange={field.onChange}>
+                    <Select value={field.value || ""} onValueChange={field.onChange}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select color" />
@@ -493,7 +491,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
                   <FormItem>
                     <FormLabel>Weight</FormLabel>
                     <FormControl>
-                      <Input placeholder="Weight (e.g., 25 lbs)" {...field} />
+                      <Input placeholder="Weight (e.g., 25 lbs)" {...field} value={field.value || ""} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -530,7 +528,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Unit</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value || ""}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Select unit" />
@@ -575,7 +573,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
                   <FormItem>
                     <FormLabel>Weight</FormLabel>
                     <FormControl>
-                      <Input placeholder="25 lbs" value={field.value || ""} onChange={field.onChange} onBlur={field.onBlur} name={field.name} ref={field.ref} />
+                      <Input placeholder="25 lbs" {...field} value={field.value || ""} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -594,6 +592,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
                       placeholder="Any special care instructions, medical notes, or behavioral information..."
                       rows={3}
                       {...field}
+                      value={field.value || ""}
                     />
                   </FormControl>
                   <FormMessage />
