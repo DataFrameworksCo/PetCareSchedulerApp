@@ -222,7 +222,7 @@ export default function PetFormInline({ onClose, clientId, clientName }: PetForm
           <div>
             <label className="block text-sm font-medium mb-2">Tags</label>
             <div className="space-y-2 max-h-32 overflow-y-auto">
-              {tags?.map((tag: any) => (
+              {tags && Array.isArray(tags) ? tags.map((tag: any) => (
                 <div key={tag.id} className="flex items-center space-x-2">
                   <Checkbox
                     id={`tag-${tag.id}`}
@@ -239,7 +239,9 @@ export default function PetFormInline({ onClose, clientId, clientName }: PetForm
                     {tag.name}
                   </label>
                 </div>
-              ))}
+              )) : (
+                <p className="text-sm text-slate-500">No tags available</p>
+              )}
             </div>
           </div>
 

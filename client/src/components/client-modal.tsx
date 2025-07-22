@@ -155,7 +155,7 @@ export default function ClientModal({ open, onOpenChange, client }: ClientModalP
                 <FormItem>
                   <FormLabel>Email</FormLabel>
                   <FormControl>
-                    <Input type="email" placeholder="client@email.com" {...field} />
+                    <Input type="email" placeholder="client@email.com" {...field} value={field.value || ""} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -173,6 +173,7 @@ export default function ClientModal({ open, onOpenChange, client }: ClientModalP
                       placeholder="Client address..."
                       rows={2}
                       {...field}
+                      value={field.value || ""}
                     />
                   </FormControl>
                   <FormMessage />
@@ -191,6 +192,7 @@ export default function ClientModal({ open, onOpenChange, client }: ClientModalP
                       placeholder="Any notes about the client..."
                       rows={2}
                       {...field}
+                      value={field.value || ""}
                     />
                   </FormControl>
                   <FormMessage />
