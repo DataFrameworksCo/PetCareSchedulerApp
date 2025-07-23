@@ -43,11 +43,11 @@ export default function PetFormInline({ onClose, clientId, clientName }: PetForm
   const createMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
       console.log("Creating pet with data:", data);
-      // Convert age to number if it's a string, handle birthDate
+      // Convert age to number if it's a string, keep birthDate as string (schema handles conversion)
       const processedData = {
         ...data,
         age: data.age ? parseInt(data.age) : null,
-        birthDate: data.birthDate ? new Date(data.birthDate) : null,
+        birthDate: data.birthDate || null,
       };
       const response = await apiRequest("POST", "/api/pets", processedData);
       if (!response.ok) {

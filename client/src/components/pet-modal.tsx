@@ -177,15 +177,23 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
       });
       setSelectedTags([]);
     }
-  }, [pet, clientId, form]);
+  }, [pet, clientId]);
 
   // Set selected tags for existing pet (separate useEffect)
   useEffect(() => {
     if (pet && Array.isArray(petTags) && petTags.length > 0) {
       const assignedTagIds = petTags.map((pt: any) => pt.tag?.id || pt.tagId).filter(Boolean);
-      setSelectedTags(assignedTagIds);
+      // Only update if the tags are actually different to prevent infinite loops
+      setSelectedTags(prev => {
+        const prevSorted = [...prev].sort();
+        const newSorted = [...assignedTagIds].sort();
+        if (JSON.stringify(prevSorted) !== JSON.stringify(newSorted)) {
+          return assignedTagIds;
+        }
+        return prev;
+      });
     } else if (!pet) {
-      setSelectedTags([]);
+      setSelectedTags(prev => prev.length > 0 ? [] : prev);
     }
   }, [pet?.id, petTags]);
 

@@ -814,7 +814,9 @@ export const insertClientSchema = createInsertSchema(clients).omit({
 
 export const insertPetSchema = createInsertSchema(pets).omit({
   id: true,
-  organizationId: true,
+}).extend({
+  organizationId: z.number().optional(), // Make optional since server adds it
+  birthDate: z.string().transform((val) => val ? new Date(val) : null).optional(), // Handle string to Date conversion
 });
 
 export const insertAppointmentSchema = createInsertSchema(appointments).omit({
