@@ -816,8 +816,10 @@ export const insertPetSchema = createInsertSchema(pets).omit({
   id: true,
 }).extend({
   organizationId: z.number().optional(), // Make optional since server adds it
-  birthDate: z.string().transform((val) => val ? new Date(val) : null).optional(), // Handle string to Date conversion
-});
+}).transform((data) => ({
+  ...data,
+  birthDate: data.birthDate ? (typeof data.birthDate === 'string' ? new Date(data.birthDate) : data.birthDate) : null,
+}));
 
 export const insertAppointmentSchema = createInsertSchema(appointments).omit({
   id: true,

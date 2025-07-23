@@ -199,7 +199,12 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
 
   const createMutation = useMutation({
     mutationFn: async (data: FormData) => {
-      const response = await apiRequest("POST", "/api/pets", data);
+      // Ensure birthDate is handled properly
+      const processedData = {
+        ...data,
+        birthDate: data.birthDate || undefined,
+      };
+      const response = await apiRequest("POST", "/api/pets", processedData);
       return response.json();
     },
     onSuccess: async (newPet) => {
