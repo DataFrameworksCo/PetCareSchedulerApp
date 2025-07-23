@@ -129,15 +129,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { subdomain, username, password, turnstileToken } = req.body;
       
-      // Verify Turnstile token
-      const remoteIP = req.ip || req.connection.remoteAddress;
-      const isTurnstileValid = await verifyTurnstileToken(turnstileToken, remoteIP);
+      // Skip Turnstile verification in development environment  
+      const isDevelopment = process.env.NODE_ENV === "development" || 
+                           req.hostname?.includes("replit.dev") || 
+                           req.hostname?.includes("localhost") || 
+                           req.hostname?.includes("127.0.0.1");
       
-      if (!isTurnstileValid) {
-        return res.status(400).json({ 
-          message: "Security verification failed. Please complete the security check and try again.",
-          code: "TURNSTILE_FAILED" 
-        });
+      if (!isDevelopment) {
+        // Verify Turnstile token in production only
+        const remoteIP = req.ip || req.connection.remoteAddress;
+        const isTurnstileValid = await verifyTurnstileToken(turnstileToken, remoteIP);
+        
+        if (!isTurnstileValid) {
+          return res.status(400).json({ 
+            message: "Security verification failed. Please complete the security check and try again.",
+            code: "TURNSTILE_FAILED" 
+          });
+        }
+      } else {
+        console.log("Development mode: Skipping Turnstile verification");
       }
       
       if (!username || !password) {
@@ -1500,12 +1510,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/pets", requireAuth, async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
+      console.log("Creating pet with request body:", req.body);
+      console.log("Organization ID:", organizationId);
+      
       const petDataWithOrg = { ...req.body, organizationId };
+      console.log("Pet data with org:", petDataWithOrg);
+      
       const petData = insertPetSchema.parse(petDataWithOrg);
+      console.log("Parsed pet data:", petData);
+      
       const pet = await storage.createPet(petData);
       res.status(201).json(pet);
     } catch (error) {
-      res.status(400).json({ message: "Invalid pet data" });
+      console.error("Pet creation error:", error);
+      if (error.issues) {
+        console.error("Validation issues:", error.issues);
+        res.status(400).json({ 
+          message: "Invalid pet data", 
+          errors: error.issues.map(i => `${i.path.join('.')}: ${i.message}`)
+        });
+      } else {
+        res.status(400).json({ message: "Invalid pet data", error: error.message });
+      }
     }
   });
 
