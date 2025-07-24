@@ -10,6 +10,7 @@ import AppointmentDetailsModal from "@/components/appointment-details-modal";
 import ConvertToClientModal from "@/components/convert-to-client-modal";
 import CheckoutModal from "@/components/checkout-modal";
 import CheckInModal from "@/components/check-in-modal";
+import BatchCheckInModal from "@/components/batch-checkin-modal";
 import MultiServiceAppointmentModal from "@/components/multi-service-appointment-modal-simple";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, isSameMonth, addMonths, subMonths } from "date-fns";
 import { formatTime } from "@/lib/utils";
@@ -29,6 +30,9 @@ export default function Calendar() {
   const [checkoutAppointment, setCheckoutAppointment] = useState<AppointmentWithDetails | null>(null);
   const [checkInModalOpen, setCheckInModalOpen] = useState(false);
   const [checkInAppointment, setCheckInAppointment] = useState<AppointmentWithDetails | null>(null);
+  const [batchCheckInModalOpen, setBatchCheckInModalOpen] = useState(false);
+  const [batchAppointments, setBatchAppointments] = useState<AppointmentWithDetails[]>([]);
+  const [batchMode, setBatchMode] = useState<'checkin' | 'checkout'>('checkin');
   const [expandedAppointments, setExpandedAppointments] = useState<Set<number>>(new Set());
   const [sortBy, setSortBy] = useState<'time' | 'entry' | 'alphabetical'>('time');
 
@@ -102,6 +106,27 @@ export default function Calendar() {
   const handleCheckIn = (appointment: AppointmentWithDetails) => {
     setCheckInAppointment(appointment);
     setCheckInModalOpen(true);
+  };
+
+  const handleBatchCheckIn = (appointments: AppointmentWithDetails[], mode: 'checkin' | 'checkout') => {
+    setBatchAppointments(appointments);
+    setBatchMode(mode);
+    setBatchCheckInModalOpen(true);
+  };
+
+  // Group appointments by client for batch operations
+  const getAppointmentsByClient = (dateAppointments: AppointmentWithDetails[]) => {
+    const groups: Record<string, AppointmentWithDetails[]> = {};
+    
+    dateAppointments.forEach(apt => {
+      const clientKey = apt.isWalkIn ? 'walk-in' : apt.client?.id?.toString() || 'unknown';
+      if (!groups[clientKey]) {
+        groups[clientKey] = [];
+      }
+      groups[clientKey].push(apt);
+    });
+    
+    return groups;
   };
 
   const toggleAppointmentExpansion = (appointmentId: number) => {
@@ -288,23 +313,77 @@ export default function Calendar() {
                   
                   {selectedDateAppointments.length > 0 ? (
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <h4 className="font-medium text-slate-900 text-sm">
-                          Appointments ({selectedDateAppointments.length})
-                        </h4>
-                        <div className="flex items-center gap-2">
-                          <ArrowUpDown size={14} className="text-slate-500" />
-                          <Select value={sortBy} onValueChange={(value: 'time' | 'entry' | 'alphabetical') => setSortBy(value)}>
-                            <SelectTrigger className="h-7 w-32 text-xs">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="time">By Time</SelectItem>
-                              <SelectItem value="entry">By Entry</SelectItem>
-                              <SelectItem value="alphabetical">A-Z Pet Name</SelectItem>
-                            </SelectContent>
-                          </Select>
+                      <div className="flex flex-col gap-2">
+                        <div className="flex items-center justify-between">
+                          <h4 className="font-medium text-slate-900 text-sm">
+                            Appointments ({selectedDateAppointments.length})
+                          </h4>
+                          <div className="flex items-center gap-2">
+                            <ArrowUpDown size={14} className="text-slate-500" />
+                            <Select value={sortBy} onValueChange={(value: 'time' | 'entry' | 'alphabetical') => setSortBy(value)}>
+                              <SelectTrigger className="h-7 w-32 text-xs">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="time">By Time</SelectItem>
+                                <SelectItem value="entry">By Entry</SelectItem>
+                                <SelectItem value="alphabetical">A-Z Pet Name</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
                         </div>
+                        
+                        {/* Batch Actions */}
+                        {(() => {
+                          const clientGroups = getAppointmentsByClient(selectedDateAppointments);
+                          const batchCheckInGroups = Object.entries(clientGroups).filter(([, appointments]) => 
+                            appointments.length > 1 && appointments.some(apt => apt.status === 'scheduled')
+                          );
+                          const batchCheckOutGroups = Object.entries(clientGroups).filter(([, appointments]) => 
+                            appointments.length > 1 && appointments.some(apt => apt.status === 'checked-in')
+                          );
+                          
+                          if (batchCheckInGroups.length > 0 || batchCheckOutGroups.length > 0) {
+                            return (
+                              <div className="bg-blue-50 p-2 rounded border border-blue-200">
+                                <p className="text-xs text-blue-700 mb-2 font-medium">Batch Actions Available:</p>
+                                <div className="flex flex-wrap gap-1">
+                                  {batchCheckInGroups.map(([clientKey, appointments]) => {
+                                    const clientName = appointments[0]?.isWalkIn ? 'Walk-in' : appointments[0]?.client?.name || 'Unknown';
+                                    const eligibleAppts = appointments.filter(apt => apt.status === 'scheduled');
+                                    return eligibleAppts.length > 0 ? (
+                                      <Button
+                                        key={`checkin-${clientKey}`}
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-6 px-2 text-xs bg-blue-100 text-blue-800 border-blue-300 hover:bg-blue-200"
+                                        onClick={() => handleBatchCheckIn(eligibleAppts, 'checkin')}
+                                      >
+                                        Check In {eligibleAppts.length} pets for {clientName}
+                                      </Button>
+                                    ) : null;
+                                  })}
+                                  {batchCheckOutGroups.map(([clientKey, appointments]) => {
+                                    const clientName = appointments[0]?.isWalkIn ? 'Walk-in' : appointments[0]?.client?.name || 'Unknown';
+                                    const eligibleAppts = appointments.filter(apt => apt.status === 'checked-in');
+                                    return eligibleAppts.length > 0 ? (
+                                      <Button
+                                        key={`checkout-${clientKey}`}
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-6 px-2 text-xs bg-green-100 text-green-800 border-green-300 hover:bg-green-200"
+                                        onClick={() => handleBatchCheckIn(eligibleAppts, 'checkout')}
+                                      >
+                                        Check Out {eligibleAppts.length} pets for {clientName}
+                                      </Button>
+                                    ) : null;
+                                  })}
+                                </div>
+                              </div>
+                            );
+                          }
+                          return null;
+                        })()}
                       </div>
                       {sortedAppointments.map((appointment) => {
                         const isExpanded = expandedAppointments.has(appointment.id);
@@ -487,6 +566,13 @@ export default function Calendar() {
         appointment={checkInAppointment}
         open={checkInModalOpen}
         onOpenChange={setCheckInModalOpen}
+      />
+
+      <BatchCheckInModal
+        appointments={batchAppointments}
+        open={batchCheckInModalOpen}
+        onOpenChange={setBatchCheckInModalOpen}
+        mode={batchMode}
       />
     </div>
   );
