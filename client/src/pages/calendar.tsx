@@ -9,6 +9,7 @@ import AppointmentModal from "@/components/appointment-modal";
 import AppointmentDetailsModal from "@/components/appointment-details-modal";
 import ConvertToClientModal from "@/components/convert-to-client-modal";
 import CheckoutModal from "@/components/checkout-modal";
+import CheckInModal from "@/components/check-in-modal";
 import MultiServiceAppointmentModal from "@/components/multi-service-appointment-modal-simple";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, isSameMonth, addMonths, subMonths } from "date-fns";
 import { formatTime } from "@/lib/utils";
@@ -26,6 +27,8 @@ export default function Calendar() {
   const [convertAppointment, setConvertAppointment] = useState<AppointmentWithDetails | null>(null);
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
   const [checkoutAppointment, setCheckoutAppointment] = useState<AppointmentWithDetails | null>(null);
+  const [checkInModalOpen, setCheckInModalOpen] = useState(false);
+  const [checkInAppointment, setCheckInAppointment] = useState<AppointmentWithDetails | null>(null);
   const [expandedAppointments, setExpandedAppointments] = useState<Set<number>>(new Set());
   const [sortBy, setSortBy] = useState<'time' | 'entry' | 'alphabetical'>('time');
 
@@ -94,6 +97,11 @@ export default function Calendar() {
     setCheckoutAppointment(appointment);
     setCheckoutModalOpen(true);
     setAppointmentDetailsOpen(false);
+  };
+
+  const handleCheckIn = (appointment: AppointmentWithDetails) => {
+    setCheckInAppointment(appointment);
+    setCheckInModalOpen(true);
   };
 
   const toggleAppointmentExpansion = (appointmentId: number) => {
@@ -390,6 +398,26 @@ export default function Calendar() {
                                   >
                                     Details
                                   </Button>
+                                  {appointment.status === 'scheduled' && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-6 px-2 text-xs bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100"
+                                      onClick={() => handleCheckIn(appointment)}
+                                    >
+                                      Check In
+                                    </Button>
+                                  )}
+                                  {appointment.status === 'checked-in' && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-6 px-2 text-xs bg-green-50 text-green-700 border-green-200 hover:bg-green-100"
+                                      onClick={() => handleCheckout(appointment)}
+                                    >
+                                      Check Out
+                                    </Button>
+                                  )}
                                 </div>
                               </div>
                             )}
@@ -453,6 +481,12 @@ export default function Calendar() {
             setAppointmentModalOpen(true);
           }
         }}
+      />
+
+      <CheckInModal
+        appointment={checkInAppointment}
+        open={checkInModalOpen}
+        onOpenChange={setCheckInModalOpen}
       />
     </div>
   );
