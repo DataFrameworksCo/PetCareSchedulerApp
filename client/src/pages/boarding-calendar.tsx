@@ -1,0 +1,287 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { ChevronLeft, ChevronRight, Plus, Home, Calendar as CalendarIcon } from "lucide-react";
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, isSameMonth, addMonths, subMonths } from "date-fns";
+import { AppointmentWithDetails } from "@shared/schema";
+import KennelViewModal from "@/components/kennel-view-modal";
+import BoardingAppointmentModal from "@/components/boarding-appointment-modal";
+
+export default function BoardingCalendar() {
+  const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [boardingModalOpen, setBoardingModalOpen] = useState(false);
+  const [kennelViewOpen, setKennelViewOpen] = useState(false);
+  const [selectedKennelDate, setSelectedKennelDate] = useState<Date | null>(null);
+  const [viewMode, setViewMode] = useState<'calendar' | 'kennels'>('calendar');
+
+  const { data: appointments = [] } = useQuery<AppointmentWithDetails[]>({
+    queryKey: ["/api/appointments"],
+  });
+
+  const { data: kennels = [] } = useQuery({
+    queryKey: ["/api/kennels"],
+  });
+
+  // Filter for boarding appointments only
+  const boardingAppointments = appointments.filter(apt => apt.type === 'boarding');
+
+  const monthStart = startOfMonth(currentMonth);
+  const monthEnd = endOfMonth(currentMonth);
+
+  const startDate = new Date(monthStart);
+  startDate.setDate(startDate.getDate() - monthStart.getDay());
+  
+  const endDate = new Date(monthEnd);
+  endDate.setDate(endDate.getDate() + (6 - monthEnd.getDay()));
+  
+  const allDays = eachDayOfInterval({ start: startDate, end: endDate });
+
+  const previousMonth = () => {
+    setCurrentMonth(prev => subMonths(prev, 1));
+  };
+
+  const nextMonth = () => {
+    setCurrentMonth(prev => addMonths(prev, 1));
+  };
+
+  const getBoardingAppointmentsForDate = (date: Date) => {
+    const dateString = format(date, "yyyy-MM-dd");
+    return boardingAppointments.filter(apt => {
+      // Check if date falls within boarding period
+      if (apt.endDate) {
+        return dateString >= apt.date && dateString <= apt.endDate;
+      }
+      return apt.date === dateString;
+    });
+  };
+
+  const handleDateClick = (date: Date) => {
+    setSelectedDate(date);
+  };
+
+  const handleNewBoardingAppointment = (date?: Date) => {
+    setSelectedDate(date || null);
+    setBoardingModalOpen(true);
+  };
+
+  const handleKennelView = (date?: Date) => {
+    setSelectedKennelDate(date || null);
+    setKennelViewOpen(true);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Boarding Calendar</h1>
+          <p className="text-muted-foreground">
+            Manage boarding appointments and kennel assignments
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Select value={viewMode} onValueChange={(value: 'calendar' | 'kennels') => setViewMode(value)}>
+            <SelectTrigger className="w-[140px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="calendar">
+                <div className="flex items-center gap-2">
+                  <CalendarIcon className="h-4 w-4" />
+                  Calendar
+                </div>
+              </SelectItem>
+              <SelectItem value="kennels">
+                <div className="flex items-center gap-2">
+                  <Home className="h-4 w-4" />
+                  Kennels
+                </div>
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          <Button onClick={() => handleNewBoardingAppointment()}>
+            <Plus className="h-4 w-4 mr-2" />
+            New Boarding
+          </Button>
+        </div>
+      </div>
+
+      {viewMode === 'calendar' && (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-2xl font-bold">
+              {format(currentMonth, "MMMM yyyy")}
+            </CardTitle>
+            <div className="flex items-center space-x-2">
+              <Button variant="outline" size="sm" onClick={previousMonth}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <Button variant="outline" size="sm" onClick={nextMonth}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {/* Calendar Grid */}
+            <div className="grid grid-cols-7 gap-1 mb-4">
+              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
+                <div key={day} className="h-8 flex items-center justify-center text-sm font-medium text-muted-foreground">
+                  {day}
+                </div>
+              ))}
+              {allDays.map((day, dayIdx) => {
+                const boardingAppts = getBoardingAppointmentsForDate(day);
+                const isCurrentMonth = isSameMonth(day, currentMonth);
+                const isSelected = selectedDate && isSameDay(day, selectedDate);
+                const isToday_ = isToday(day);
+
+                return (
+                  <div
+                    key={dayIdx}
+                    className={`
+                      min-h-[120px] p-2 border cursor-pointer transition-colors
+                      ${isCurrentMonth ? 'bg-white hover:bg-gray-50' : 'bg-gray-50 text-gray-400'}
+                      ${isSelected ? 'ring-2 ring-blue-500' : ''}
+                      ${isToday_ ? 'bg-blue-50 border-blue-200' : ''}
+                    `}
+                    onClick={() => handleDateClick(day)}
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <span className={`text-sm ${isToday_ ? 'font-bold text-blue-600' : ''}`}>
+                        {format(day, 'd')}
+                      </span>
+                      {boardingAppts.length > 0 && (
+                        <Badge variant="secondary" className="text-xs">
+                          {boardingAppts.length}
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="space-y-1">
+                      {boardingAppts.slice(0, 3).map((appointment) => (
+                        <div
+                          key={appointment.id}
+                          className="text-xs p-1 rounded bg-orange-100 text-orange-800 border-l-2 border-orange-500"
+                        >
+                          <div className="font-medium truncate">
+                            {appointment.client?.name || appointment.walkInClientName}
+                          </div>
+                          <div className="text-orange-600">
+                            {appointment.pet?.name || appointment.walkInPetName}
+                          </div>
+                        </div>
+                      ))}
+                      {boardingAppts.length > 3 && (
+                        <div className="text-xs text-gray-500 text-center">
+                          +{boardingAppts.length - 3} more
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Date Actions */}
+            {selectedDate && (
+              <div className="flex items-center gap-2 mt-4 p-4 bg-gray-50 rounded-lg">
+                <span className="font-medium">
+                  {format(selectedDate, "EEEE, MMMM d, yyyy")}
+                </span>
+                <div className="flex gap-2 ml-auto">
+                  <Button size="sm" onClick={() => handleNewBoardingAppointment(selectedDate)}>
+                    <Plus className="h-4 w-4 mr-1" />
+                    New Boarding
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => handleKennelView(selectedDate)}>
+                    <Home className="h-4 w-4 mr-1" />
+                    View Kennels
+                  </Button>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {viewMode === 'kennels' && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Kennel Overview</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              View all kennels and their current occupancy
+            </p>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {kennels.map((kennel: any) => (
+                <Card key={kennel.id} className="cursor-pointer hover:shadow-md transition-shadow">
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-lg">{kennel.kennelNumber}</CardTitle>
+                      <Badge variant={kennel.kennelType === 'large' ? 'default' : kennel.kennelType === 'small' ? 'secondary' : 'outline'}>
+                        {kennel.kennelType}
+                      </Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      <div className="text-sm text-muted-foreground">
+                        Capacity: {kennel.maxCapacity} pet(s)
+                      </div>
+                      {kennel.size && (
+                        <div className="text-sm text-muted-foreground">
+                          Size: {kennel.size}
+                        </div>
+                      )}
+                      {kennel.dailyRate && (
+                        <div className="text-sm font-medium">
+                          ${kennel.dailyRate}/day
+                        </div>
+                      )}
+                      <div className="pt-2">
+                        <Badge variant="outline" className="text-green-600 border-green-600">
+                          Available
+                        </Badge>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+              
+              {kennels.length === 0 && (
+                <div className="col-span-full text-center py-8">
+                  <Home className="h-12 w-12 mx-auto text-gray-400 mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">No kennels configured</h3>
+                  <p className="text-sm text-gray-500 mb-4">
+                    Set up your kennels to start managing boarding appointments
+                  </p>
+                  <Button>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Kennel
+                  </Button>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Modals */}
+      <BoardingAppointmentModal
+        open={boardingModalOpen}
+        onOpenChange={setBoardingModalOpen}
+        selectedDate={selectedDate}
+      />
+
+      <KennelViewModal
+        open={kennelViewOpen}
+        onOpenChange={setKennelViewOpen}
+        selectedDate={selectedKennelDate}
+      />
+    </div>
+  );
+}

@@ -143,6 +143,20 @@ export interface IStorage {
   getAppointmentTags(appointmentId: number, organizationId?: number): Promise<(AppointmentTag & { tag: Tag })[]>;
   addClientTag(clientId: number, tagId: number, organizationId?: number): Promise<ClientTag>;
   addPetTag(petId: number, tagId: number, organizationId?: number): Promise<PetTag>;
+
+  // Kennels & Boarding
+  getKennels(organizationId: number): Promise<Kennel[]>;
+  getKennel(id: number, organizationId: number): Promise<Kennel | undefined>;
+  createKennel(kennel: InsertKennel): Promise<Kennel>;
+  updateKennel(id: number, kennel: Partial<InsertKennel>, organizationId: number): Promise<Kennel | undefined>;
+  deleteKennel(id: number, organizationId: number): Promise<boolean>;
+
+  // Kennel Assignments
+  getKennelAssignments(organizationId: number, date?: string): Promise<(KennelAssignment & { kennel: Kennel; pet: Pet | null; client: Client | null })[]>;
+  getKennelAssignment(id: number, organizationId: number): Promise<(KennelAssignment & { kennel: Kennel; pet: Pet | null; client: Client | null }) | undefined>;
+  createKennelAssignment(assignment: InsertKennelAssignment): Promise<KennelAssignment>;
+  updateKennelAssignment(id: number, assignment: Partial<InsertKennelAssignment>, organizationId: number): Promise<KennelAssignment | undefined>;
+  deleteKennelAssignment(id: number, organizationId: number): Promise<boolean>;
   addAppointmentTag(appointmentId: number, tagId: number, organizationId?: number): Promise<AppointmentTag>;
   removeClientTag(clientId: number, tagId: number, organizationId?: number): Promise<boolean>;
   removePetTag(petId: number, tagId: number, organizationId?: number): Promise<boolean>;
@@ -2387,6 +2401,108 @@ export class DatabaseStorage implements IStorage {
   async deleteRecurringAppointment(id: number, organizationId: number): Promise<void> {
     await db.delete(recurringAppointments)
       .where(and(eq(recurringAppointments.id, id), eq(recurringAppointments.organizationId, organizationId)));
+  }
+
+  // Kennel Management
+  async getKennels(organizationId: number): Promise<Kennel[]> {
+    return await db.select().from(kennels)
+      .where(and(eq(kennels.organizationId, organizationId), eq(kennels.isActive, true)))
+      .orderBy(asc(kennels.kennelNumber));
+  }
+
+  async getKennel(id: number, organizationId: number): Promise<Kennel | undefined> {
+    const [kennel] = await db.select().from(kennels)
+      .where(and(eq(kennels.id, id), eq(kennels.organizationId, organizationId)));
+    return kennel;
+  }
+
+  async createKennel(kennel: InsertKennel): Promise<Kennel> {
+    const [newKennel] = await db.insert(kennels).values(kennel).returning();
+    return newKennel;
+  }
+
+  async updateKennel(id: number, kennel: Partial<InsertKennel>, organizationId: number): Promise<Kennel | undefined> {
+    const [updatedKennel] = await db.update(kennels)
+      .set({ ...kennel, updatedAt: new Date() })
+      .where(and(eq(kennels.id, id), eq(kennels.organizationId, organizationId)))
+      .returning();
+    return updatedKennel;
+  }
+
+  async deleteKennel(id: number, organizationId: number): Promise<boolean> {
+    try {
+      await db.update(kennels)
+        .set({ isActive: false, updatedAt: new Date() })
+        .where(and(eq(kennels.id, id), eq(kennels.organizationId, organizationId)));
+      return true;
+    } catch (error) {
+      console.error("Error deleting kennel:", error);
+      return false;
+    }
+  }
+
+  // Kennel Assignments
+  async getKennelAssignments(organizationId: number, date?: string): Promise<(KennelAssignment & { kennel: Kennel; pet: Pet | null; client: Client | null })[]> {
+    let query = db.select({
+      ...kennelAssignments,
+      kennel: kennels,
+      pet: pets,
+      client: clients,
+    }).from(kennelAssignments)
+      .innerJoin(kennels, eq(kennelAssignments.kennelId, kennels.id))
+      .leftJoin(pets, eq(kennelAssignments.petId, pets.id))
+      .leftJoin(clients, eq(pets.clientId, clients.id))
+      .where(eq(kennelAssignments.organizationId, organizationId));
+
+    if (date) {
+      query = query.where(
+        and(
+          eq(kennelAssignments.organizationId, organizationId),
+          lte(kennelAssignments.startDate, date),
+          gte(kennelAssignments.endDate, date)
+        )
+      );
+    }
+
+    return await query.orderBy(asc(kennels.kennelNumber));
+  }
+
+  async getKennelAssignment(id: number, organizationId: number): Promise<(KennelAssignment & { kennel: Kennel; pet: Pet | null; client: Client | null }) | undefined> {
+    const [assignment] = await db.select({
+      ...kennelAssignments,
+      kennel: kennels,
+      pet: pets,
+      client: clients,
+    }).from(kennelAssignments)
+      .innerJoin(kennels, eq(kennelAssignments.kennelId, kennels.id))
+      .leftJoin(pets, eq(kennelAssignments.petId, pets.id))
+      .leftJoin(clients, eq(pets.clientId, clients.id))
+      .where(and(eq(kennelAssignments.id, id), eq(kennelAssignments.organizationId, organizationId)));
+    return assignment;
+  }
+
+  async createKennelAssignment(assignment: InsertKennelAssignment): Promise<KennelAssignment> {
+    const [newAssignment] = await db.insert(kennelAssignments).values(assignment).returning();
+    return newAssignment;
+  }
+
+  async updateKennelAssignment(id: number, assignment: Partial<InsertKennelAssignment>, organizationId: number): Promise<KennelAssignment | undefined> {
+    const [updatedAssignment] = await db.update(kennelAssignments)
+      .set({ ...assignment, updatedAt: new Date() })
+      .where(and(eq(kennelAssignments.id, id), eq(kennelAssignments.organizationId, organizationId)))
+      .returning();
+    return updatedAssignment;
+  }
+
+  async deleteKennelAssignment(id: number, organizationId: number): Promise<boolean> {
+    try {
+      await db.delete(kennelAssignments)
+        .where(and(eq(kennelAssignments.id, id), eq(kennelAssignments.organizationId, organizationId)));
+      return true;
+    } catch (error) {
+      console.error("Error deleting kennel assignment:", error);
+      return false;
+    }
   }
 }
 

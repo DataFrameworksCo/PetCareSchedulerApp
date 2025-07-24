@@ -25,6 +25,7 @@ import BusinessAnalytics from "@/pages/business-analytics";
 import PetHealthTracking from "@/pages/pet-health-tracking";
 import MarketingTools from "@/pages/marketing-tools";
 import StaffManagement from "@/pages/staff-management";
+import BoardingCalendar from "@/pages/boarding-calendar";
 import NotFound from "@/pages/not-found";
 import SuperAdminLogin from "@/pages/super-admin-login";
 import SuperAdminPage from "@/pages/super-admin";
@@ -70,6 +71,7 @@ import { useState } from "react";
 const mainNavigationItems = [
   { path: "/dashboard", label: "Dashboard", icon: ChartLine },
   { path: "/calendar", label: "Calendar", icon: CalendarIcon },
+  { path: "/boarding-calendar", label: "Boarding", icon: PawPrint },
   { path: "/clients", label: "Clients", icon: Users },
   { path: "/appointments", label: "Appointments", icon: Clock },
 ];
@@ -287,6 +289,7 @@ function Router() {
             <Route path="/" component={Dashboard} />
             <Route path="/dashboard" component={Dashboard} />
             <Route path="/calendar" component={Calendar} />
+            <Route path="/boarding-calendar" component={BoardingCalendar} />
             <Route path="/clients" component={Clients} />
             <Route path="/appointments" component={Appointments} />
             <Route path="/accounting" component={Accounting} />

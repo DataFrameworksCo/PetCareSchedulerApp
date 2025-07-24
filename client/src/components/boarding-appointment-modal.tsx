@@ -1,0 +1,543 @@
+import { useState, useEffect } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { CalendarDays, Home, Scissors } from "lucide-react";
+import { format, differenceInDays, addDays } from "date-fns";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Client, Pet, Kennel } from "@shared/schema";
+
+const boardingSchema = z.object({
+  clientId: z.number().min(1, "Please select a client"),
+  petId: z.number().min(1, "Please select a pet"),
+  startDate: z.string().min(1, "Start date is required"),
+  endDate: z.string().min(1, "End date is required"),
+  kennelId: z.number().optional(),
+  notes: z.string().optional(),
+  price: z.string().optional(),
+  groomingServices: z.array(z.string()).optional(),
+  groomingDate: z.string().optional(),
+  specialRequirements: z.string().optional(),
+  feedingInstructions: z.string().optional(),
+  medicationInstructions: z.string().optional(),
+  exerciseNotes: z.string().optional(),
+}).refine((data) => {
+  if (data.startDate && data.endDate) {
+    return new Date(data.startDate) <= new Date(data.endDate);
+  }
+  return true;
+}, {
+  message: "End date must be after start date",
+  path: ["endDate"],
+});
+
+type BoardingFormData = z.infer<typeof boardingSchema>;
+
+interface BoardingAppointmentModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  selectedDate?: Date | null;
+}
+
+const groomingServiceOptions = [
+  { value: "full-grooming", label: "Full Grooming" },
+  { value: "bath-only", label: "Bath Only" },
+  { value: "nail-trim", label: "Nail Trim" },
+  { value: "teeth-cleaning", label: "Teeth Cleaning" },
+  { value: "ear-cleaning", label: "Ear Cleaning" },
+  { value: "flea-treatment", label: "Flea Treatment" },
+];
+
+export default function BoardingAppointmentModal({ 
+  open, 
+  onOpenChange, 
+  selectedDate 
+}: BoardingAppointmentModalProps) {
+  const { toast } = useToast();
+  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+
+  const { data: clients = [] } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
+  });
+
+  const { data: pets = [] } = useQuery<Pet[]>({
+    queryKey: ["/api/pets"],
+  });
+
+  const { data: kennels = [] } = useQuery<Kennel[]>({
+    queryKey: ["/api/kennels"],
+  });
+
+  const form = useForm<BoardingFormData>({
+    resolver: zodResolver(boardingSchema),
+    defaultValues: {
+      clientId: 0,
+      petId: 0,
+      startDate: selectedDate ? format(selectedDate, "yyyy-MM-dd") : "",
+      endDate: "",
+      notes: "",
+      price: "",
+      groomingServices: [],
+      specialRequirements: "",
+      feedingInstructions: "",
+      medicationInstructions: "",
+      exerciseNotes: "",
+    },
+  });
+
+  const watchedClient = form.watch("clientId");
+  const watchedStartDate = form.watch("startDate");
+  const watchedEndDate = form.watch("endDate");
+
+  // Filter pets by selected client
+  const clientPets = pets.filter(pet => pet.clientId === watchedClient);
+
+  // Calculate boarding days
+  const boardingDays = watchedStartDate && watchedEndDate 
+    ? differenceInDays(new Date(watchedEndDate), new Date(watchedStartDate)) + 1
+    : 0;
+
+  // Generate date range for grooming selection
+  const boardingDateOptions = watchedStartDate && watchedEndDate
+    ? Array.from({ length: boardingDays }, (_, i) => {
+        const date = addDays(new Date(watchedStartDate), i);
+        return {
+          value: format(date, "yyyy-MM-dd"),
+          label: format(date, "EEEE, MMM d"),
+        };
+      })
+    : [];
+
+  useEffect(() => {
+    if (selectedDate) {
+      form.setValue("startDate", format(selectedDate, "yyyy-MM-dd"));
+    }
+  }, [selectedDate, form]);
+
+  useEffect(() => {
+    const client = clients.find(c => c.id === watchedClient);
+    setSelectedClient(client || null);
+    
+    // Reset pet selection when client changes
+    if (watchedClient) {
+      form.setValue("petId", 0);
+    }
+  }, [watchedClient, clients, form]);
+
+  const createMutation = useMutation({
+    mutationFn: async (data: BoardingFormData) => {
+      const response = await apiRequest("POST", "/api/appointments/boarding", {
+        ...data,
+        type: "boarding",
+        boardingDays,
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      toast({ title: "Success", description: "Boarding appointment created successfully" });
+      onOpenChange(false);
+      form.reset();
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error", 
+        description: error.message || "Failed to create boarding appointment", 
+        variant: "destructive" 
+      });
+    },
+  });
+
+  const handleSubmit = (data: BoardingFormData) => {
+    createMutation.mutate(data);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Home className="h-5 w-5" />
+            New Boarding Appointment
+          </DialogTitle>
+        </DialogHeader>
+
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Client and Pet Selection */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Client & Pet</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="clientId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Client</FormLabel>
+                        <Select onValueChange={(value) => field.onChange(parseInt(value))}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select client" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {clients.map((client) => (
+                              <SelectItem key={client.id} value={client.id.toString()}>
+                                {client.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="petId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Pet</FormLabel>
+                        <Select 
+                          onValueChange={(value) => field.onChange(parseInt(value))}
+                          disabled={!watchedClient}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select pet" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {clientPets.map((pet) => (
+                              <SelectItem key={pet.id} value={pet.id.toString()}>
+                                {pet.name} ({pet.breed})
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </CardContent>
+              </Card>
+
+              {/* Boarding Dates */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <CalendarDays className="h-4 w-4" />
+                    Boarding Period
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="startDate"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Check-in Date</FormLabel>
+                          <FormControl>
+                            <Input type="date" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="endDate"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Check-out Date</FormLabel>
+                          <FormControl>
+                            <Input type="date" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  {boardingDays > 0 && (
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                        {boardingDays} day{boardingDays !== 1 ? 's' : ''}
+                      </Badge>
+                      {form.watch("price") && (
+                        <Badge variant="secondary">
+                          Total: ${(parseFloat(form.watch("price") || "0") * boardingDays).toFixed(2)}
+                        </Badge>
+                      )}
+                    </div>
+                  )}
+
+                  <FormField
+                    control={form.control}
+                    name="price"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Daily Rate ($)</FormLabel>
+                        <FormControl>
+                          <Input placeholder="0.00" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Kennel Selection */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Kennel Assignment</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <FormField
+                  control={form.control}
+                  name="kennelId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Preferred Kennel (Optional)</FormLabel>
+                      <Select onValueChange={(value) => field.onChange(parseInt(value))}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Auto-assign or select kennel" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {kennels.map((kennel) => (
+                            <SelectItem key={kennel.id} value={kennel.id.toString()}>
+                              <div className="flex items-center gap-2">
+                                <span>{kennel.kennelNumber}</span>
+                                <Badge variant={kennel.kennelType === 'large' ? 'default' : 'secondary'}>
+                                  {kennel.kennelType}
+                                </Badge>
+                                {kennel.dailyRate && (
+                                  <span className="text-sm text-muted-foreground">
+                                    ${kennel.dailyRate}/day
+                                  </span>
+                                )}
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </CardContent>
+            </Card>
+
+            {/* Grooming Services During Boarding */}
+            {boardingDateOptions.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Scissors className="h-4 w-4" />
+                    Optional Grooming During Stay
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="groomingDate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Grooming Date</FormLabel>
+                        <Select onValueChange={field.onChange}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select date for grooming" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {boardingDateOptions.map((option) => (
+                              <SelectItem key={option.value} value={option.value}>
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="groomingServices"
+                    render={() => (
+                      <FormItem>
+                        <FormLabel>Grooming Services</FormLabel>
+                        <div className="grid grid-cols-2 gap-3">
+                          {groomingServiceOptions.map((service) => (
+                            <FormField
+                              key={service.value}
+                              control={form.control}
+                              name="groomingServices"
+                              render={({ field }) => (
+                                <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                                  <FormControl>
+                                    <Checkbox
+                                      checked={field.value?.includes(service.value)}
+                                      onCheckedChange={(checked) => {
+                                        return checked
+                                          ? field.onChange([...field.value || [], service.value])
+                                          : field.onChange(
+                                              field.value?.filter((value) => value !== service.value)
+                                            );
+                                      }}
+                                    />
+                                  </FormControl>
+                                  <FormLabel className="text-sm font-normal">
+                                    {service.label}
+                                  </FormLabel>
+                                </FormItem>
+                              )}
+                            />
+                          ))}
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Care Instructions */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Care Instructions</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="specialRequirements"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Special Requirements</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Any special care instructions or requirements..." 
+                          className="min-h-[60px]"
+                          {...field} 
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="feedingInstructions"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Feeding Instructions</FormLabel>
+                        <FormControl>
+                          <Textarea 
+                            placeholder="Feeding schedule, diet requirements..." 
+                            className="min-h-[60px]"
+                            {...field} 
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="medicationInstructions"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Medication Instructions</FormLabel>
+                        <FormControl>
+                          <Textarea 
+                            placeholder="Medication schedule and dosages..." 
+                            className="min-h-[60px]"
+                            {...field} 
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <FormField
+                  control={form.control}
+                  name="exerciseNotes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Exercise & Activity Notes</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Exercise preferences, activity level, playtime notes..." 
+                          className="min-h-[60px]"
+                          {...field} 
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="notes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Additional Notes</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Any other important information..." 
+                          className="min-h-[60px]"
+                          {...field} 
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </CardContent>
+            </Card>
+
+            {/* Actions */}
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={createMutation.isPending}>
+                {createMutation.isPending ? "Creating..." : "Create Boarding Appointment"}
+              </Button>
+            </div>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}

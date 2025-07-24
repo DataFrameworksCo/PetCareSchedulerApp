@@ -136,6 +136,40 @@ export const appointments = pgTable("appointments", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Kennel management for boarding
+export const kennels = pgTable("kennels", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  locationId: integer("location_id").notNull().references(() => locations.id),
+  kennelNumber: text("kennel_number").notNull(), // e.g., "K1", "K2", "Small-1", "Large-A"
+  kennelType: text("kennel_type").notNull(), // 'small', 'large', 'custom'
+  size: text("size"), // dimensions like "4x6 feet" for custom kennels
+  maxCapacity: integer("max_capacity").default(1), // Usually 1, but could be 2 for family pets
+  amenities: jsonb("amenities"), // Array of amenities: ["outdoor_run", "heated", "air_conditioned", "private_play_area"]
+  isActive: boolean("is_active").default(true),
+  notes: text("notes"), // Special instructions or notes about the kennel
+  dailyRate: text("daily_rate"), // Optional pricing per day for this specific kennel
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Kennel assignments for boarding appointments
+export const kennelAssignments = pgTable("kennel_assignments", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  appointmentId: integer("appointment_id").notNull().references(() => appointments.id),
+  kennelId: integer("kennel_id").notNull().references(() => kennels.id),
+  petId: integer("pet_id").references(() => pets.id),
+  startDate: text("start_date").notNull(), // ISO date string
+  endDate: text("end_date").notNull(), // ISO date string
+  specialRequirements: text("special_requirements"), // Special care instructions
+  feedingSchedule: jsonb("feeding_schedule"), // Array of feeding times: [{"time": "08:00", "amount": "1 cup", "notes": "Special diet"}]
+  medicationSchedule: jsonb("medication_schedule"), // Array of medications: [{"time": "08:00", "medication": "Metacam", "dosage": "5mg"}]
+  exerciseSchedule: jsonb("exercise_schedule"), // Array of exercise times: [{"time": "10:00", "duration": "30", "type": "walk"}]
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // User management tables
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
@@ -806,6 +840,31 @@ export const appointmentTagsRelations = relations(appointmentTags, ({ one }) => 
 
 export const locationsRelations = relations(locations, ({ many }) => ({
   appointments: many(appointments),
+  kennels: many(kennels),
+}));
+
+// Kennel relations
+export const kennelsRelations = relations(kennels, ({ one, many }) => ({
+  location: one(locations, {
+    fields: [kennels.locationId],
+    references: [locations.id],
+  }),
+  assignments: many(kennelAssignments),
+}));
+
+export const kennelAssignmentsRelations = relations(kennelAssignments, ({ one }) => ({
+  appointment: one(appointments, {
+    fields: [kennelAssignments.appointmentId],
+    references: [appointments.id],
+  }),
+  kennel: one(kennels, {
+    fields: [kennelAssignments.kennelId],
+    references: [kennels.id],
+  }),
+  pet: one(pets, {
+    fields: [kennelAssignments.petId],
+    references: [pets.id],
+  }),
 }));
 
 export const insertClientSchema = createInsertSchema(clients).omit({
@@ -954,6 +1013,22 @@ export type InsertUserQuickAction = z.infer<typeof insertUserQuickActionSchema>;
 export type UserQuickAction = typeof userQuickActions.$inferSelect;
 export type InsertPeriodicReport = z.infer<typeof insertPeriodicReportSchema>;
 export type PeriodicReport = typeof periodicReports.$inferSelect;
+
+export type Kennel = typeof kennels.$inferSelect;
+export const insertKennelSchema = createInsertSchema(kennels).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type InsertKennel = z.infer<typeof insertKennelSchema>;
+
+export type KennelAssignment = typeof kennelAssignments.$inferSelect;
+export const insertKennelAssignmentSchema = createInsertSchema(kennelAssignments).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type InsertKennelAssignment = z.infer<typeof insertKennelAssignmentSchema>;
 
 export type UserWithRoles = User & {
   userRoles: (UserRole & { role: Role })[];
