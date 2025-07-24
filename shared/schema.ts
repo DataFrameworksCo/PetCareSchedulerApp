@@ -103,6 +103,7 @@ export const appointments = pgTable("appointments", {
   serviceFee: text("service_fee").default("0.00"), // Base service fee
   taxAmount: text("tax_amount").default("0.00"), // Tax amount
   tipAmount: text("tip_amount").default("0.00"), // Tip amount
+  otherFees: text("other_fees").default("0.00"), // Other additional fees
   
   // Late appointment tracking
   isLate: boolean("is_late").default(false),

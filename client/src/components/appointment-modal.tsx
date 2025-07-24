@@ -21,6 +21,7 @@ import { insertAppointmentSchema, type Client, type Pet, type AppointmentWithDet
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatTime } from "@/lib/utils";
+import { format } from "date-fns";
 import CheckoutModal from "./checkout-modal";
 import MultiServiceAppointmentModal from "./multi-service-appointment-modal-simple";
 
@@ -179,7 +180,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       petId: appointment?.petId || undefined,
       locationId: appointment?.locationId || 1, // Will be updated when locations load
       type: appointment?.type || "grooming",
-      date: appointment?.date || selectedDate || new Date().toISOString().split('T')[0],
+      date: appointment?.date || (selectedDate ? format(selectedDate, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd')),
       endDate: appointment?.endDate || "",
       time: appointment?.time || "09:00",
       duration: appointment?.duration || "1 hour",
@@ -234,7 +235,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
         petId: undefined,
         locationId: 1, // Will be updated when locations load
         type: "grooming",
-        date: selectedDate,
+        date: selectedDate ? format(selectedDate, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'),
         endDate: "",
         time: "09:00",
         duration: "1 hour",
@@ -263,7 +264,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
         // Auto-set endDate to the next day when boarding is selected
         const nextDay = new Date(value.date);
         nextDay.setDate(nextDay.getDate() + 1);
-        form.setValue("endDate", nextDay.toISOString().split('T')[0]);
+        form.setValue("endDate", format(nextDay, 'yyyy-MM-dd'));
       }
     });
     return () => subscription.unsubscribe();

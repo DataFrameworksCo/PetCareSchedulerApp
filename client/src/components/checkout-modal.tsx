@@ -20,6 +20,7 @@ const checkoutSchema = z.object({
   serviceFee: z.string().min(1, "Service fee is required"),
   taxAmount: z.string().default("0.00"),
   tipAmount: z.string().default("0.00"),
+  otherFees: z.string().default("0.00"),
   totalAmount: z.string().min(1, "Total amount is required"),
   paymentMethod: z.enum(["cash", "card", "check", "other"]),
   paymentStatus: z.enum(["paid", "pending", "refunded"]),
@@ -46,6 +47,7 @@ export default function CheckoutModal({ open, onOpenChange, appointment, onSched
       serviceFee: "",
       taxAmount: "0.00",
       tipAmount: "0.00",
+      otherFees: "0.00",
       totalAmount: "",
       paymentMethod: "cash",
       paymentStatus: "paid",
@@ -173,7 +175,8 @@ export default function CheckoutModal({ open, onOpenChange, appointment, onSched
                             const serviceFee = parseFloat(e.target.value) || 0;
                             const taxAmount = parseFloat(form.getValues("taxAmount")) || 0;
                             const tipAmount = parseFloat(form.getValues("tipAmount")) || 0;
-                            form.setValue("totalAmount", (serviceFee + taxAmount + tipAmount).toFixed(2));
+                            const otherFees = parseFloat(form.getValues("otherFees")) || 0;
+                            form.setValue("totalAmount", (serviceFee + taxAmount + tipAmount + otherFees).toFixed(2));
                           }}
                         />
                       </FormControl>
@@ -204,7 +207,8 @@ export default function CheckoutModal({ open, onOpenChange, appointment, onSched
                             const serviceFee = parseFloat(form.getValues("serviceFee")) || 0;
                             const taxAmount = parseFloat(e.target.value) || 0;
                             const tipAmount = parseFloat(form.getValues("tipAmount")) || 0;
-                            form.setValue("totalAmount", (serviceFee + taxAmount + tipAmount).toFixed(2));
+                            const otherFees = parseFloat(form.getValues("otherFees")) || 0;
+                            form.setValue("totalAmount", (serviceFee + taxAmount + tipAmount + otherFees).toFixed(2));
                           }}
                         />
                       </FormControl>
@@ -235,7 +239,40 @@ export default function CheckoutModal({ open, onOpenChange, appointment, onSched
                             const serviceFee = parseFloat(form.getValues("serviceFee")) || 0;
                             const taxAmount = parseFloat(form.getValues("taxAmount")) || 0;
                             const tipAmount = parseFloat(e.target.value) || 0;
-                            form.setValue("totalAmount", (serviceFee + taxAmount + tipAmount).toFixed(2));
+                            const otherFees = parseFloat(form.getValues("otherFees")) || 0;
+                            form.setValue("totalAmount", (serviceFee + taxAmount + tipAmount + otherFees).toFixed(2));
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="otherFees"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-2">
+                        <DollarSign className="h-4 w-4" />
+                        Other Fees
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          placeholder="0.00"
+                          {...field}
+                          onChange={(e) => {
+                            field.onChange(e);
+                            // Auto-calculate total when other fees change
+                            const serviceFee = parseFloat(form.getValues("serviceFee")) || 0;
+                            const taxAmount = parseFloat(form.getValues("taxAmount")) || 0;
+                            const tipAmount = parseFloat(form.getValues("tipAmount")) || 0;
+                            const otherFees = parseFloat(e.target.value) || 0;
+                            form.setValue("totalAmount", (serviceFee + taxAmount + tipAmount + otherFees).toFixed(2));
                           }}
                         />
                       </FormControl>

@@ -1721,12 +1721,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const id = parseInt(req.params.id);
       const organizationId = (req.session as any).organizationId;
-      const { serviceNotes, serviceFee, taxAmount, tipAmount, totalAmount, paymentMethod, paymentStatus } = req.body;
+      const { serviceNotes, serviceFee, taxAmount, tipAmount, otherFees, totalAmount, paymentMethod, paymentStatus } = req.body;
       const appointment = await storage.checkOutAppointment(id, {
         serviceNotes,
         serviceFee,
         taxAmount,
         tipAmount,
+        otherFees,
         totalAmount,
         paymentMethod,
         paymentStatus

@@ -87,12 +87,16 @@ export interface IStorage {
   
   // Check-in/Check-out functionality
   checkInAppointment(id: number, organizationId: number, notes?: string): Promise<AppointmentWithDetails | undefined>;
-  checkOutAppointment(id: number, organizationId: number, data: {
+  checkOutAppointment(id: number, data: {
     serviceNotes?: string;
+    serviceFee?: string;
+    taxAmount?: string;
+    tipAmount?: string;
+    otherFees?: string;
     totalAmount?: string;
     paymentMethod?: string;
     paymentStatus?: string;
-  }): Promise<AppointmentWithDetails | undefined>;
+  }, organizationId?: number): Promise<AppointmentWithDetails | undefined>;
   updateAppointmentStatus(id: number, status: string, organizationId: number): Promise<AppointmentWithDetails | undefined>;
 
   // Users & Authentication
@@ -869,6 +873,7 @@ export class DatabaseStorage implements IStorage {
     serviceFee?: string;
     taxAmount?: string;
     tipAmount?: string;
+    otherFees?: string;
     totalAmount?: string;
     paymentMethod?: string;
     paymentStatus?: string;

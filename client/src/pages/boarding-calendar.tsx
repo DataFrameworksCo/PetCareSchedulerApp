@@ -4,18 +4,21 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, Plus, Home, Calendar as CalendarIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Home, Calendar as CalendarIcon, Clock } from "lucide-react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, isSameMonth, addMonths, subMonths } from "date-fns";
 import { AppointmentWithDetails } from "@shared/schema";
 import KennelViewModal from "@/components/kennel-view-modal";
 import BoardingAppointmentModal from "@/components/boarding-appointment-modal";
+import LatePickupBoardingModal from "@/components/late-pickup-boarding-modal";
 
 export default function BoardingCalendar() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [boardingModalOpen, setBoardingModalOpen] = useState(false);
   const [kennelViewOpen, setKennelViewOpen] = useState(false);
+  const [latePickupModalOpen, setLatePickupModalOpen] = useState(false);
   const [selectedKennelDate, setSelectedKennelDate] = useState<Date | null>(null);
+  const [selectedAppointment, setSelectedAppointment] = useState<AppointmentWithDetails | null>(null);
   const [viewMode, setViewMode] = useState<'calendar' | 'kennels'>('calendar');
 
   const { data: appointments = [] } = useQuery<AppointmentWithDetails[]>({
@@ -71,6 +74,11 @@ export default function BoardingCalendar() {
   const handleKennelView = (date?: Date) => {
     setSelectedKennelDate(date || null);
     setKennelViewOpen(true);
+  };
+
+  const handleLatePickup = (appointment: AppointmentWithDetails) => {
+    setSelectedAppointment(appointment);
+    setLatePickupModalOpen(true);
   };
 
   return (
@@ -161,19 +169,39 @@ export default function BoardingCalendar() {
                       )}
                     </div>
                     <div className="space-y-1">
-                      {boardingAppts.slice(0, 3).map((appointment) => (
-                        <div
-                          key={appointment.id}
-                          className="text-xs p-1 rounded bg-orange-100 text-orange-800 border-l-2 border-orange-500"
-                        >
-                          <div className="font-medium truncate">
-                            {appointment.client?.name || appointment.walkInClientName}
+                      {boardingAppts.slice(0, 3).map((appointment) => {
+                        const isOverdue = appointment.endDate && new Date() > new Date(appointment.endDate);
+                        return (
+                          <div
+                            key={appointment.id}
+                            className={`text-xs p-1 rounded border-l-2 relative group ${
+                              isOverdue 
+                                ? 'bg-red-100 text-red-800 border-red-500' 
+                                : 'bg-orange-100 text-orange-800 border-orange-500'
+                            }`}
+                          >
+                            <div className="font-medium truncate">
+                              {appointment.client?.name || appointment.walkInClientName}
+                            </div>
+                            <div className={isOverdue ? 'text-red-600' : 'text-orange-600'}>
+                              {appointment.pet?.name || appointment.walkInPetName}
+                            </div>
+                            {isOverdue && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="absolute -right-1 -top-1 h-5 w-5 p-0 opacity-0 group-hover:opacity-100 transition-opacity bg-red-500 hover:bg-red-600 text-white"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleLatePickup(appointment);
+                                }}
+                              >
+                                <Clock className="h-3 w-3" />
+                              </Button>
+                            )}
                           </div>
-                          <div className="text-orange-600">
-                            {appointment.pet?.name || appointment.walkInPetName}
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                       {boardingAppts.length > 3 && (
                         <div className="text-xs text-gray-500 text-center">
                           +{boardingAppts.length - 3} more
@@ -281,6 +309,12 @@ export default function BoardingCalendar() {
         open={kennelViewOpen}
         onOpenChange={setKennelViewOpen}
         selectedDate={selectedKennelDate}
+      />
+
+      <LatePickupBoardingModal
+        open={latePickupModalOpen}
+        onOpenChange={setLatePickupModalOpen}
+        appointment={selectedAppointment}
       />
     </div>
   );
