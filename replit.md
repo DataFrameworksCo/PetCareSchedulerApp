@@ -213,3 +213,5 @@ The system uses a relational database with the following main entities:
 - **Backend storage and API complete** - Implemented full kennel management API with CRUD operations, kennel assignment tracking, and boarding appointment creation with grooming service coordination
 - **Boarding calendar navigation integrated** - Added boarding calendar to main navigation with dedicated route and PawPrint icon for easy access to boarding management features
 - **Sample kennel data created** - Populated test environment with 5 sample kennels (2 small, 2 large, 1 custom suite) to demonstrate boarding system functionality
+- **Batch check-in/check-out functionality implemented** - Added comprehensive batch processing for multiple pets per owner with individual customization options and global settings
+- **Client special notes integration complete** - Check-in and checkout notes now automatically append to client's special notes with timestamps for permanent record keeping

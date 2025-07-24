@@ -864,6 +864,37 @@ export class DatabaseStorage implements IStorage {
       .returning();
     
     if (!appointment) return undefined;
+
+    // Update client's special notes if health notes or general notes are provided
+    if (appointment.clientId && (checkInData?.healthNotes || checkInData?.notes)) {
+      const currentClient = await db.select().from(clients).where(eq(clients.id, appointment.clientId)).limit(1);
+      if (currentClient[0]) {
+        const existingNotes = currentClient[0].specialNotes || '';
+        const currentDate = new Date().toLocaleDateString();
+        
+        let newNotesToAdd: string[] = [];
+        
+        if (checkInData.healthNotes) {
+          newNotesToAdd.push(`[${currentDate} Check-in Health Notes]: ${checkInData.healthNotes}`);
+        }
+        
+        if (checkInData.notes) {
+          newNotesToAdd.push(`[${currentDate} Check-in Notes]: ${checkInData.notes}`);
+        }
+        
+        const updatedNotes = existingNotes 
+          ? `${existingNotes}\n${newNotesToAdd.join('\n')}`
+          : newNotesToAdd.join('\n');
+        
+        await db
+          .update(clients)
+          .set({ 
+            specialNotes: updatedNotes,
+            updatedAt: new Date()
+          })
+          .where(eq(clients.id, appointment.clientId));
+      }
+    }
     
     return await this.getAppointment(id, organizationId || appointment.organizationId);
   }
@@ -892,6 +923,29 @@ export class DatabaseStorage implements IStorage {
       .returning();
     
     if (!appointment) return undefined;
+
+    // Update client's special notes if service notes are provided
+    if (appointment.clientId && data.serviceNotes) {
+      const currentClient = await db.select().from(clients).where(eq(clients.id, appointment.clientId)).limit(1);
+      if (currentClient[0]) {
+        const existingNotes = currentClient[0].specialNotes || '';
+        const currentDate = new Date().toLocaleDateString();
+        
+        const serviceNoteEntry = `[${currentDate} Service Notes]: ${data.serviceNotes}`;
+        
+        const updatedNotes = existingNotes 
+          ? `${existingNotes}\n${serviceNoteEntry}`
+          : serviceNoteEntry;
+        
+        await db
+          .update(clients)
+          .set({ 
+            specialNotes: updatedNotes,
+            updatedAt: new Date()
+          })
+          .where(eq(clients.id, appointment.clientId));
+      }
+    }
     
     return await this.getAppointment(id, organizationId || appointment.organizationId);
   }
