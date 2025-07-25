@@ -136,8 +136,8 @@ export default function KennelViewModal({
                 <p className="text-sm text-gray-500 mb-4">
                   Set up your kennels to start managing boarding assignments
                 </p>
-                <Button>
-                  Add Kennels
+                <Button onClick={() => onOpenChange(false)}>
+                  Close
                 </Button>
               </div>
             )}
@@ -196,9 +196,9 @@ export default function KennelViewModal({
                     <div>
                       <h4 className="text-sm font-medium mb-2">Amenities:</h4>
                       <div className="flex flex-wrap gap-1">
-                        {(selectedKennel.amenities as string[]).map((amenity, index) => (
+                        {(selectedKennel.amenities as string[]).map((amenity: string, index: number) => (
                           <Badge key={index} variant="outline" className="text-xs">
-                            {amenity.replace(/_/g, ' ')}
+                            {String(amenity).replace(/_/g, ' ')}
                           </Badge>
                         ))}
                       </div>
@@ -265,9 +265,9 @@ export default function KennelViewModal({
                                     Feeding Schedule:
                                   </div>
                                   <div className="space-y-1">
-                                    {(assignment.feedingSchedule as any[]).map((feed, index) => (
+                                    {(assignment.feedingSchedule as any[]).map((feed: any, index: number) => (
                                       <div key={index} className="text-xs text-muted-foreground bg-blue-50 p-2 rounded">
-                                        {feed.time}: {feed.amount} {feed.notes && `(${feed.notes})`}
+                                        {String(feed.time)}: {String(feed.amount)} {feed.notes && `(${String(feed.notes)})`}
                                       </div>
                                     ))}
                                   </div>
@@ -281,9 +281,9 @@ export default function KennelViewModal({
                                     Medication Schedule:
                                   </div>
                                   <div className="space-y-1">
-                                    {(assignment.medicationSchedule as any[]).map((med, index) => (
+                                    {(assignment.medicationSchedule as any[]).map((med: any, index: number) => (
                                       <div key={index} className="text-xs text-muted-foreground bg-red-50 p-2 rounded">
-                                        {med.time}: {med.medication} ({med.dosage})
+                                        {String(med.time)}: {String(med.medication)} ({String(med.dosage)})
                                       </div>
                                     ))}
                                   </div>
@@ -297,9 +297,9 @@ export default function KennelViewModal({
                                     Exercise Schedule:
                                   </div>
                                   <div className="space-y-1">
-                                    {(assignment.exerciseSchedule as any[]).map((exercise, index) => (
+                                    {(assignment.exerciseSchedule as any[]).map((exercise: any, index: number) => (
                                       <div key={index} className="text-xs text-muted-foreground bg-green-50 p-2 rounded">
-                                        {exercise.time}: {exercise.type} ({exercise.duration} min)
+                                        {String(exercise.time)}: {String(exercise.type)} ({String(exercise.duration)} min)
                                       </div>
                                     ))}
                                   </div>

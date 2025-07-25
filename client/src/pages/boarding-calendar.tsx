@@ -6,10 +6,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { ChevronLeft, ChevronRight, Plus, Home, Calendar as CalendarIcon, Clock } from "lucide-react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, isSameMonth, addMonths, subMonths } from "date-fns";
-import { AppointmentWithDetails } from "@shared/schema";
+import { AppointmentWithDetails, Kennel } from "@shared/schema";
 import KennelViewModal from "@/components/kennel-view-modal";
 import BoardingAppointmentModal from "@/components/boarding-appointment-modal";
 import LatePickupBoardingModal from "@/components/late-pickup-boarding-modal";
+import AddKennelModal from "@/components/add-kennel-modal";
 
 export default function BoardingCalendar() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -17,6 +18,7 @@ export default function BoardingCalendar() {
   const [boardingModalOpen, setBoardingModalOpen] = useState(false);
   const [kennelViewOpen, setKennelViewOpen] = useState(false);
   const [latePickupModalOpen, setLatePickupModalOpen] = useState(false);
+  const [addKennelModalOpen, setAddKennelModalOpen] = useState(false);
   const [selectedKennelDate, setSelectedKennelDate] = useState<Date | null>(null);
   const [selectedAppointment, setSelectedAppointment] = useState<AppointmentWithDetails | null>(null);
   const [viewMode, setViewMode] = useState<'calendar' | 'kennels'>('calendar');
@@ -25,7 +27,7 @@ export default function BoardingCalendar() {
     queryKey: ["/api/appointments"],
   });
 
-  const { data: kennels = [] } = useQuery({
+  const { data: kennels = [] } = useQuery<Kennel[]>({
     queryKey: ["/api/kennels"],
   });
 
@@ -287,7 +289,7 @@ export default function BoardingCalendar() {
                   <p className="text-sm text-gray-500 mb-4">
                     Set up your kennels to start managing boarding appointments
                   </p>
-                  <Button>
+                  <Button onClick={() => setAddKennelModalOpen(true)}>
                     <Plus className="h-4 w-4 mr-2" />
                     Add Kennel
                   </Button>
@@ -315,6 +317,11 @@ export default function BoardingCalendar() {
         open={latePickupModalOpen}
         onOpenChange={setLatePickupModalOpen}
         appointment={selectedAppointment}
+      />
+
+      <AddKennelModal
+        open={addKennelModalOpen}
+        onOpenChange={setAddKennelModalOpen}
       />
     </div>
   );

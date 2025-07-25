@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertClientSchema, insertPetSchema, insertAppointmentSchema, insertUserSchema, insertRoleSchema, insertReportSchema, insertBusinessHoursSchema, insertClosureDateSchema, insertLocationSchema, insertPeriodicReportSchema, strongPasswordSchema, insertTicketSchema, insertTicketResponseSchema, insertHelpdeskTicketSchema, insertHelpdeskMessageSchema, insertNotificationSchema, insertCustomBreedSchema } from "@shared/schema";
+import { insertClientSchema, insertPetSchema, insertAppointmentSchema, insertUserSchema, insertRoleSchema, insertReportSchema, insertBusinessHoursSchema, insertClosureDateSchema, insertLocationSchema, insertPeriodicReportSchema, strongPasswordSchema, insertTicketSchema, insertTicketResponseSchema, insertHelpdeskTicketSchema, insertHelpdeskMessageSchema, insertNotificationSchema, insertCustomBreedSchema, insertKennelSchema } from "@shared/schema";
 import { emailService } from "./email-service";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
@@ -1974,6 +1974,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting custom breed:", error);
       res.status(500).json({ message: "Failed to delete custom breed" });
+    }
+  });
+
+  // Kennel routes for boarding management
+  app.get("/api/kennels", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const kennels = await storage.getKennels(organizationId);
+      res.json(kennels);
+    } catch (error) {
+      console.error("Error fetching kennels:", error);
+      res.status(500).json({ message: "Failed to fetch kennels" });
+    }
+  });
+
+  app.post("/api/kennels", requireAuth, checkPermission("settings", "edit"), async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const kennelDataWithOrg = { ...req.body, organizationId };
+      const validatedData = insertKennelSchema.parse(kennelDataWithOrg);
+      const kennel = await storage.createKennel(validatedData);
+      res.status(201).json(kennel);
+    } catch (error) {
+      console.error("Error creating kennel:", error);
+      res.status(500).json({ message: "Failed to create kennel" });
+    }
+  });
+
+  app.put("/api/kennels/:id", requireAuth, checkPermission("settings", "edit"), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
+      const kennelData = insertKennelSchema.partial().parse(req.body);
+      const kennel = await storage.updateKennel(id, kennelData, organizationId);
+      if (!kennel) {
+        return res.status(404).json({ message: "Kennel not found" });
+      }
+      res.json(kennel);
+    } catch (error) {
+      console.error("Error updating kennel:", error);
+      res.status(500).json({ message: "Failed to update kennel" });
+    }
+  });
+
+  app.delete("/api/kennels/:id", requireAuth, checkPermission("settings", "edit"), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
+      const success = await storage.deleteKennel(id, organizationId);
+      if (!success) {
+        return res.status(404).json({ message: "Kennel not found" });
+      }
+      res.json({ message: "Kennel deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting kennel:", error);
+      res.status(500).json({ message: "Failed to delete kennel" });
     }
   });
 
