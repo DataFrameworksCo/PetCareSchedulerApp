@@ -9,7 +9,6 @@ import { pool } from "./db";
 import speakeasy from "speakeasy";
 import QRCode from "qrcode";
 import bcrypt from "bcryptjs";
-import { requireTurnstile, verifyTurnstileToken } from "./turnstile";
 
 // Authentication middleware
 const requireAuth = (req: any, res: any, next: any) => {
@@ -139,28 +138,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Unified login endpoint supporting both subdomain detection and manual input
   app.post("/api/login", async (req, res) => {
     try {
-      const { subdomain, username, password, turnstileToken } = req.body;
-      
-      // Skip Turnstile verification in development environment  
-      const isDevelopment = process.env.NODE_ENV === "development" || 
-                           req.hostname?.includes("replit.dev") || 
-                           req.hostname?.includes("localhost") || 
-                           req.hostname?.includes("127.0.0.1");
-      
-      if (!isDevelopment) {
-        // Verify Turnstile token in production only
-        const remoteIP = req.ip || req.connection.remoteAddress;
-        const isTurnstileValid = await verifyTurnstileToken(turnstileToken, remoteIP);
-        
-        if (!isTurnstileValid) {
-          return res.status(400).json({ 
-            message: "Security verification failed. Please complete the security check and try again.",
-            code: "TURNSTILE_FAILED" 
-          });
-        }
-      } else {
-        console.log("Development mode: Skipping Turnstile verification");
-      }
+      const { subdomain, username, password } = req.body;
       
       if (!username || !password) {
         return res.status(400).json({ message: "Username and password required" });
@@ -230,18 +208,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Organization creation endpoint
   app.post("/api/organizations", async (req, res) => {
     try {
-      const { name, subdomain, industry, adminUsername, adminPassword, subscriptionPlan = "free", billingCycle = "monthly", turnstileToken } = req.body;
-      
-      // Verify Turnstile token
-      const remoteIP = req.ip || req.connection.remoteAddress;
-      const isTurnstileValid = await verifyTurnstileToken(turnstileToken, remoteIP);
-      
-      if (!isTurnstileValid) {
-        return res.status(400).json({ 
-          message: "Security verification failed. Please complete the security check and try again.",
-          code: "TURNSTILE_FAILED" 
-        });
-      }
+      const { name, subdomain, industry, adminUsername, adminPassword, subscriptionPlan = "free", billingCycle = "monthly" } = req.body;
       
       if (!name || !subdomain || !industry || !adminUsername || !adminPassword) {
         return res.status(400).json({ message: "All fields required" });
