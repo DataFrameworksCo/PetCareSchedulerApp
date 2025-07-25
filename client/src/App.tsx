@@ -6,9 +6,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 import { useAuth } from "@/hooks/useAuth";
 import Dashboard from "@/pages/dashboard";
-import Calendar from "@/pages/calendar";
+import GroomingCalendar from "@/pages/grooming-calendar";
 import Clients from "@/pages/clients";
-import Appointments from "@/pages/appointments";
 import Settings from "@/pages/settings";
 import Reports from "@/pages/reports";
 import Accounting from "@/pages/accounting";
@@ -56,7 +55,8 @@ import {
   BarChart3,
   Heart,
   Mail,
-  UserCheck
+  UserCheck,
+  Scissors
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { 
@@ -70,10 +70,9 @@ import { useState } from "react";
 // Main navigation items for mobile bottom bar and desktop top bar
 const mainNavigationItems = [
   { path: "/dashboard", label: "Dashboard", icon: ChartLine },
-  { path: "/calendar", label: "Calendar", icon: CalendarIcon },
+  { path: "/grooming", label: "Grooming", icon: Scissors },
   { path: "/boarding-calendar", label: "Boarding", icon: PawPrint },
   { path: "/clients", label: "Clients", icon: Users },
-  { path: "/appointments", label: "Appointments", icon: Clock },
 ];
 
 // Additional items for dropdown menu
@@ -288,10 +287,9 @@ function Router() {
           <Switch>
             <Route path="/" component={Dashboard} />
             <Route path="/dashboard" component={Dashboard} />
-            <Route path="/calendar" component={Calendar} />
+            <Route path="/grooming" component={GroomingCalendar} />
             <Route path="/boarding-calendar" component={BoardingCalendar} />
             <Route path="/clients" component={Clients} />
-            <Route path="/appointments" component={Appointments} />
             <Route path="/accounting" component={Accounting} />
             <Route path="/reports" component={Reports} />
             <Route path="/user-management" component={UserManagement} />

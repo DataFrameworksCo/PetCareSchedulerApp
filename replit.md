@@ -175,6 +175,7 @@ The system uses a relational database with the following main entities:
 - **API endpoints completed** - Added full REST API support for tickets, ticket responses, notifications, and superadmin ticket management
 - **Multi-tenant support isolation** - All ticket and notification data properly isolated by organizationId for complete tenant separation
 - **Fixed boarding appointment creation JSON parsing error** - Corrected boarding modal API endpoint from non-existent /api/appointments/boarding to proper /api/appointments endpoint and aligned data structure with appointment schema requirements
+- **Replaced calendar and appointments views with grooming section** - Created comprehensive grooming calendar with station-based layout, grooming appointment modal, and updated navigation to focus on service-specific workflows while maintaining all check-in/check-out functionality
 - **Fixed calendar User icon errors** - Resolved "User is not defined" errors by updating all components to use User2 icon import from lucide-react
 - **Multi-service appointment system completed** - Added comprehensive multi-service appointment modal with date range selection for boarding, combined service scheduling, and walk-in support
 - **Enhanced appointment scheduling** - Implemented date range selection for boarding appointments and ability to combine multiple services in single booking
