@@ -84,6 +84,10 @@ export default function BoardingAppointmentModal({
     queryKey: ["/api/kennels"],
   });
 
+  const { data: locations = [] } = useQuery({
+    queryKey: ["/api/locations"],
+  });
+
   const form = useForm<BoardingFormData>({
     resolver: zodResolver(boardingSchema),
     defaultValues: {
@@ -142,11 +146,30 @@ export default function BoardingAppointmentModal({
 
   const createMutation = useMutation({
     mutationFn: async (data: BoardingFormData) => {
-      const response = await apiRequest("POST", "/api/appointments/boarding", {
-        ...data,
+      // Transform the boarding form data to match appointment schema
+      const appointmentData = {
+        clientId: data.clientId,
+        petId: data.petId,
+        locationId: locations.length > 0 ? locations[0].id : 1, // Use first available location
         type: "boarding",
+        date: data.startDate,
+        endDate: data.endDate,
+        time: "09:00", // Default check-in time for boarding
+        duration: "All day",
+        status: "scheduled",
+        notes: [
+          data.notes,
+          data.specialRequirements && `Special Requirements: ${data.specialRequirements}`,
+          data.feedingInstructions && `Feeding: ${data.feedingInstructions}`,
+          data.medicationInstructions && `Medication: ${data.medicationInstructions}`,
+          data.exerciseNotes && `Exercise: ${data.exerciseNotes}`
+        ].filter(Boolean).join('\n\n'),
+        price: data.price || "0.00",
         boardingDays,
-      });
+        groomingServices: data.groomingServices || [],
+      };
+      
+      const response = await apiRequest("POST", "/api/appointments", appointmentData);
       return response.json();
     },
     onSuccess: () => {
