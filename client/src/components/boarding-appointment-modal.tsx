@@ -16,7 +16,8 @@ import { CalendarDays, Home, Scissors, ChevronsUpDown, Check } from "lucide-reac
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
-import { format, differenceInDays, addDays } from "date-fns";
+import { format } from "date-fns";
+import { parseLocalDate, formatLocalDate, getLocalDateDifference, addLocalDays } from "@/lib/date-utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Client, Pet, Kennel } from "@shared/schema";
@@ -88,7 +89,7 @@ export default function BoardingAppointmentModal({
     defaultValues: {
       clientId: 0,
       petId: 0,
-      startDate: selectedDate ? format(selectedDate, "yyyy-MM-dd") : "",
+      startDate: selectedDate ? formatLocalDate(selectedDate) : "",
       endDate: "",
       notes: "",
       price: "",
@@ -109,15 +110,15 @@ export default function BoardingAppointmentModal({
 
   // Calculate boarding days
   const boardingDays = watchedStartDate && watchedEndDate 
-    ? differenceInDays(new Date(watchedEndDate), new Date(watchedStartDate)) + 1
+    ? getLocalDateDifference(watchedStartDate, watchedEndDate) + 1
     : 0;
 
   // Generate date range for grooming selection
   const boardingDateOptions = watchedStartDate && watchedEndDate
     ? Array.from({ length: boardingDays }, (_, i) => {
-        const date = addDays(new Date(watchedStartDate), i);
+        const date = addLocalDays(watchedStartDate, i);
         return {
-          value: format(date, "yyyy-MM-dd"),
+          value: formatLocalDate(date),
           label: format(date, "EEEE, MMM d"),
         };
       })
@@ -125,7 +126,7 @@ export default function BoardingAppointmentModal({
 
   useEffect(() => {
     if (selectedDate) {
-      form.setValue("startDate", format(selectedDate, "yyyy-MM-dd"));
+      form.setValue("startDate", formatLocalDate(selectedDate));
     }
   }, [selectedDate, form]);
 

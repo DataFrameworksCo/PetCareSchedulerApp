@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { ChevronLeft, ChevronRight, Plus, Home, Calendar as CalendarIcon, Clock } from "lucide-react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, isSameMonth, addMonths, subMonths } from "date-fns";
+import { formatLocalDate } from "@/lib/date-utils";
 import { AppointmentWithDetails, Kennel } from "@shared/schema";
 import KennelViewModal from "@/components/kennel-view-modal";
 import BoardingAppointmentModal from "@/components/boarding-appointment-modal";
@@ -54,7 +55,7 @@ export default function BoardingCalendar() {
   };
 
   const getBoardingAppointmentsForDate = (date: Date) => {
-    const dateString = format(date, "yyyy-MM-dd");
+    const dateString = formatLocalDate(date);
     return boardingAppointments.filter(apt => {
       // Check if date falls within boarding period
       if (apt.endDate) {

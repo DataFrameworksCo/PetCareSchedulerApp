@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, isSameMonth } from "date-fns";
+import { formatLocalDate } from "@/lib/date-utils";
 
 interface MiniCalendarProps {
   selectedDate?: Date;
@@ -46,12 +47,12 @@ export default function MiniCalendar({ selectedDate, onDateSelect, appointmentDa
   };
 
   const hasAppointment = (date: Date) => {
-    const dateString = format(date, "yyyy-MM-dd");
+    const dateString = formatLocalDate(date);
     return appointmentDates.includes(dateString);
   };
 
   const isClosedDate = (date: Date) => {
-    const dateString = format(date, "yyyy-MM-dd");
+    const dateString = formatLocalDate(date);
     return (closureDates as any[]).some((closure: any) => closure.date === dateString);
   };
 

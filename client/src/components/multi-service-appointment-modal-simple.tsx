@@ -18,6 +18,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { CalendarDays, ChevronsUpDown, Check } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { formatLocalDate } from "@/lib/date-utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
@@ -183,12 +184,12 @@ export default function MultiServiceAppointmentModal({
     defaultValues: {
       hasGrooming: false,
       hasBoarding: false,
-      groomingDate: selectedDate || format(new Date(), "yyyy-MM-dd"),
+      groomingDate: selectedDate || formatLocalDate(new Date()),
       groomingTime: initialTime || "10:00",
       groomingType: "full-grooming",
       groomingPrice: "",
       groomingNotes: "",
-      boardingStartDate: selectedDate || format(new Date(), "yyyy-MM-dd"),
+      boardingStartDate: selectedDate || formatLocalDate(new Date()),
       boardingEndDate: "",
       boardingPrice: "",
       boardingNotes: "",

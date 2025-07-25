@@ -14,6 +14,7 @@ import BatchCheckInModal from "@/components/batch-checkin-modal";
 import MultiServiceAppointmentModal from "@/components/multi-service-appointment-modal-simple";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, isSameMonth, addMonths, subMonths } from "date-fns";
 import { formatTime } from "@/lib/utils";
+import { formatLocalDate } from "@/lib/date-utils";
 import { AppointmentWithDetails } from "@shared/schema";
 
 export default function Calendar() {
@@ -61,7 +62,7 @@ export default function Calendar() {
   };
 
   const getAppointmentsForDate = (date: Date) => {
-    const dateString = format(date, "yyyy-MM-dd");
+    const dateString = formatLocalDate(date);
     return appointments.filter(apt => apt.date === dateString);
   };
 
@@ -524,13 +525,13 @@ export default function Calendar() {
         open={appointmentModalOpen}
         onOpenChange={handleCloseModal}
         appointment={selectedAppointment}
-        selectedDate={selectedDate ? format(selectedDate, "yyyy-MM-dd") : undefined}
+        selectedDate={selectedDate ? formatLocalDate(selectedDate) : undefined}
       />
 
       <MultiServiceAppointmentModal
         open={multiServiceModalOpen}
         onOpenChange={setMultiServiceModalOpen}
-        selectedDate={selectedDate ? format(selectedDate, "yyyy-MM-dd") : undefined}
+        selectedDate={selectedDate ? formatLocalDate(selectedDate) : undefined}
       />
 
       <AppointmentDetailsModal

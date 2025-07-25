@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatTime } from "@/lib/utils";
 import { format } from "date-fns";
+import { formatLocalDate } from "@/lib/date-utils";
 import CheckoutModal from "./checkout-modal";
 import MultiServiceAppointmentModal from "./multi-service-appointment-modal-simple";
 
@@ -235,7 +236,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
         petId: undefined,
         locationId: 1, // Will be updated when locations load
         type: "grooming",
-        date: selectedDate ? format(selectedDate, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'),
+        date: selectedDate ? formatLocalDate(selectedDate) : formatLocalDate(new Date()),
         endDate: "",
         time: "09:00",
         duration: "1 hour",
