@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -33,13 +33,18 @@ export default function AddKennelModal({ open, onOpenChange }: AddKennelModalPro
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Get available locations
+  const { data: locations = [] } = useQuery<any[]>({
+    queryKey: ["/api/locations"],
+  });
+
   const form = useForm<z.infer<typeof kennelFormSchema>>({
     resolver: zodResolver(kennelFormSchema),
     defaultValues: {
       kennelNumber: "",
       kennelType: "small",
       maxCapacity: 1,
-      locationId: 1, // Default to first location
+      locationId: locations[0]?.id || 8, // Default to first available location
       notes: "",
       dailyRate: "",
       size: "",

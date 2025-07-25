@@ -261,11 +261,17 @@ export default function BoardingCalendar() {
 
       {viewMode === 'kennels' && (
         <Card>
-          <CardHeader>
-            <CardTitle>Kennel Overview</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              View all kennels and their current occupancy
-            </p>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <div>
+              <CardTitle>Kennel Overview</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                View all kennels and their current occupancy
+              </p>
+            </div>
+            <Button onClick={() => setAddKennelModalOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Kennel
+            </Button>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -397,8 +403,8 @@ export default function BoardingCalendar() {
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between mb-2">
                         <div>
-                          <p className="font-medium">{appointment.clientName}</p>
-                          <p className="text-sm text-muted-foreground">{appointment.petName}</p>
+                          <p className="font-medium">{appointment.client?.name || appointment.walkInClientName}</p>
+                          <p className="text-sm text-muted-foreground">{appointment.pet?.name || appointment.walkInPetName}</p>
                         </div>
                         <Badge variant="outline">
                           {appointment.status}
@@ -411,9 +417,9 @@ export default function BoardingCalendar() {
                         </div>
                       )}
 
-                      {appointment.kennel && (
+                      {appointment.notes && (
                         <div className="text-xs text-muted-foreground mb-2">
-                          Kennel: {appointment.kennel}
+                          Notes: {appointment.notes}
                         </div>
                       )}
 
@@ -421,7 +427,7 @@ export default function BoardingCalendar() {
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => handleAppointmentClick(appointment)}
+                          onClick={() => setSelectedAppointment(appointment)}
                         >
                           View Details
                         </Button>
