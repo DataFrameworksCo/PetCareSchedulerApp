@@ -517,7 +517,7 @@ export default function BoardingCalendar() {
       />
 
       <AppointmentDetailsModal
-        isOpen={appointmentDetailsModalOpen}
+        open={appointmentDetailsModalOpen}
         onOpenChange={setAppointmentDetailsModalOpen}
         appointment={selectedAppointment}
         onCheckIn={handleCheckIn}
