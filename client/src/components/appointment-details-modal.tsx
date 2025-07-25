@@ -7,7 +7,7 @@ import { formatTime, formatDate } from "@/lib/utils";
 import { CalendarDays, Clock, MapPin, User2, PawPrint, Phone, Mail, Trash2, Edit, LogIn, LogOut } from "lucide-react";
 
 interface AppointmentDetailsModalProps {
-  isOpen: boolean;
+  open: boolean;
   onOpenChange: (open: boolean) => void;
   appointment: any;
   onCheckIn: (appointment: any) => void;
@@ -17,7 +17,7 @@ interface AppointmentDetailsModalProps {
 }
 
 export default function AppointmentDetailsModal({
-  isOpen,
+  open,
   onOpenChange,
   appointment,
   onCheckIn,
@@ -56,7 +56,7 @@ export default function AppointmentDetailsModal({
   const canCheckOut = ['checked_in', 'in_progress', 'completed'].includes(appointment.status);
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
