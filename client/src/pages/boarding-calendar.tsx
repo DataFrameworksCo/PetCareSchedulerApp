@@ -4,11 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, Plus, Home, Calendar as CalendarIcon, Clock } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Home, Calendar as CalendarIcon, Clock, Edit3 } from "lucide-react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, isSameMonth, addMonths, subMonths } from "date-fns";
 import { formatLocalDate } from "@/lib/date-utils";
 import { AppointmentWithDetails, Kennel } from "@shared/schema";
 import KennelViewModal from "@/components/kennel-view-modal";
+import KennelManagementModal from "@/components/kennel-management-modal";
 import BoardingAppointmentModal from "@/components/boarding-appointment-modal";
 import LatePickupBoardingModal from "@/components/late-pickup-boarding-modal";
 import AddKennelModal from "@/components/add-kennel-modal";
@@ -24,6 +25,7 @@ export default function BoardingCalendar() {
   const [kennelViewOpen, setKennelViewOpen] = useState(false);
   const [latePickupModalOpen, setLatePickupModalOpen] = useState(false);
   const [addKennelModalOpen, setAddKennelModalOpen] = useState(false);
+  const [kennelManagementModalOpen, setKennelManagementModalOpen] = useState(false);
   const [selectedKennelDate, setSelectedKennelDate] = useState<Date | null>(null);
   const [selectedAppointment, setSelectedAppointment] = useState<AppointmentWithDetails | null>(null);
   const [viewMode, setViewMode] = useState<'calendar' | 'kennels'>('calendar');
@@ -121,6 +123,11 @@ export default function BoardingCalendar() {
   const handleKennelView = (date?: Date) => {
     setSelectedKennelDate(date || null);
     setKennelViewOpen(true);
+  };
+
+  const handleKennelManagement = (date?: Date) => {
+    setSelectedKennelDate(date || null);
+    setKennelManagementModalOpen(true);
   };
 
   const handleLatePickup = (appointment: AppointmentWithDetails) => {
@@ -362,6 +369,10 @@ export default function BoardingCalendar() {
                     <Home className="h-4 w-4 mr-1" />
                     View Kennels
                   </Button>
+                  <Button size="sm" variant="outline" onClick={() => handleKennelManagement(selectedDate)}>
+                    <Edit3 className="h-4 w-4 mr-1" />
+                    Manage Kennels
+                  </Button>
                 </div>
               </div>
             )}
@@ -378,10 +389,16 @@ export default function BoardingCalendar() {
                 View all kennels and their current occupancy
               </p>
             </div>
-            <Button onClick={() => setAddKennelModalOpen(true)}>
-              <Plus className="h-4 w-4 mr-2" />
-              Add Kennel
-            </Button>
+            <div className="flex gap-2">
+              <Button onClick={() => handleKennelManagement()}>
+                <Edit3 className="h-4 w-4 mr-2" />
+                Manage Kennels
+              </Button>
+              <Button onClick={() => setAddKennelModalOpen(true)}>
+                <Plus className="h-4 w-4 mr-2" />
+                Add Kennel
+              </Button>
+            </div>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -460,6 +477,12 @@ export default function BoardingCalendar() {
       <AddKennelModal
         open={addKennelModalOpen}
         onOpenChange={setAddKennelModalOpen}
+      />
+
+      <KennelManagementModal
+        open={kennelManagementModalOpen}
+        onOpenChange={setKennelManagementModalOpen}
+        selectedDate={selectedKennelDate}
       />
 
       <CheckInModal
