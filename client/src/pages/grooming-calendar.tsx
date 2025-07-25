@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -70,6 +70,8 @@ export default function GroomingCalendar() {
     return groomingAppointments.filter(apt => apt.date === dateString);
   };
 
+  const selectedDateAppointments = selectedDate ? getGroomingAppointmentsForDate(selectedDate) : [];
+
   const handleDateClick = (date: Date) => {
     setSelectedDate(date);
   };
@@ -104,8 +106,6 @@ export default function GroomingCalendar() {
       color: appointmentColor
     };
   };
-
-  const selectedDateAppointments = selectedDate ? getGroomingAppointmentsForDate(selectedDate) : [];
 
   return (
     <div className="flex h-screen">
@@ -218,7 +218,7 @@ export default function GroomingCalendar() {
                           }}
                         >
                           <div className="font-medium truncate">
-                            {appointment.clientName}
+                            {appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name}
                           </div>
                           <div className="text-xs opacity-75">
                             {appointment.time}
@@ -298,17 +298,17 @@ export default function GroomingCalendar() {
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between mb-2">
                         <div>
-                          <p className="font-medium">{appointment.clientName}</p>
-                          <p className="text-sm text-muted-foreground">{appointment.petName}</p>
+                          <p className="font-medium">{appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name}</p>
+                          <p className="text-sm text-muted-foreground">{appointment.isWalkIn ? appointment.walkInPetName : appointment.pet?.name}</p>
                         </div>
-                        <Badge className={getAppointmentColor(appointment)}>
+                        <Badge variant="secondary">
                           {appointment.time}
                         </Badge>
                       </div>
                       
-                      {appointment.groomingServices && (
+                      {appointment.groomingServices && Array.isArray(appointment.groomingServices) && (
                         <div className="flex flex-wrap gap-1 mb-3">
-                          {(appointment.groomingServices as string[]).map((service, index) => (
+                          {(appointment.groomingServices as string[]).map((service: string, index: number) => (
                             <Badge key={index} variant="outline" className="text-xs">
                               {service}
                             </Badge>
