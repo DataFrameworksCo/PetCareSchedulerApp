@@ -1088,6 +1088,107 @@ export const industryTypes = [
 
 export type IndustryType = typeof industryTypes[number]['value'];
 
+// Advanced Feature Types for API compatibility
+export interface BusinessMetric {
+  id: number;
+  date: string;
+  metric: string;
+  value: number;
+  organizationId: number;
+}
+
+export interface StaffPerformance {
+  id: number;
+  userId: number;
+  date: string;
+  appointmentsCompleted: number;
+  revenue: number;
+  commission: number;
+  rating: number;
+  organizationId: number;
+}
+
+export interface StaffSchedule {
+  id: number;
+  userId: number;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  isAvailable: boolean;
+  organizationId: number;
+}
+
+export interface EmailCampaign {
+  id: number;
+  name: string;
+  subject: string;
+  content: string;
+  status: string;
+  sentAt: string | null;
+  organizationId: number;
+}
+
+export interface ClientReferral {
+  id: number;
+  referrerClientId: number;
+  referredClientId: number;
+  status: string;
+  reward: number;
+  createdAt: string;
+  organizationId: number;
+}
+
+export interface ClientReview {
+  id: number;
+  clientId: number;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  organizationId: number;
+}
+
+export interface PetHealthRecord {
+  id: number;
+  petId: number;
+  recordType: string;
+  date: string;
+  notes: string;
+  weight: number | null;
+  organizationId: number;
+}
+
+export interface InventoryItem {
+  id: number;
+  name: string;
+  category: string;
+  currentStock: number;
+  minStock: number;
+  cost: number;
+  organizationId: number;
+}
+
+export interface InventoryUsage {
+  id: number;
+  itemId: number;
+  quantityUsed: number;
+  usageType: string;
+  date: string;
+  notes: string;
+  organizationId: number;
+}
+
+export interface RecurringSchedule {
+  id: number;
+  clientId: number;
+  petId: number;
+  frequency: string;
+  services: string[];
+  dayOfWeek: number;
+  time: string;
+  isActive: boolean;
+  organizationId: number;
+}
+
 // Strong password validation schema
 export const strongPasswordSchema = z
   .string()

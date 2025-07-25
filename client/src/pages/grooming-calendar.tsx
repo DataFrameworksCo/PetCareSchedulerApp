@@ -183,7 +183,7 @@ export default function GroomingCalendar() {
                           
                           {appointment.groomingServices && Array.isArray(appointment.groomingServices) && appointment.groomingServices.length > 0 && (
                             <div className="flex flex-wrap gap-1 mt-1">
-                              {appointment.groomingServices.map((service: string, index: number) => (
+                              {(appointment.groomingServices as string[]).map((service: string, index: number) => (
                                 <Badge key={index} variant="outline" className="text-xs px-1 py-0">
                                   {service.replace("-", " ")}
                                 </Badge>

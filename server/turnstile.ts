@@ -10,6 +10,12 @@ export interface TurnstileResponse {
 }
 
 export async function verifyTurnstileToken(token: string, remoteIP?: string): Promise<boolean> {
+  // Skip verification in development environment
+  if (process.env.NODE_ENV === "development") {
+    console.log("Development mode: Skipping Turnstile verification");
+    return true;
+  }
+
   const secretKey = process.env.TURNSTILE_SECRET_KEY;
   
   if (!secretKey) {
@@ -60,6 +66,12 @@ export async function verifyTurnstileToken(token: string, remoteIP?: string): Pr
  * Express middleware for Turnstile verification
  */
 export function requireTurnstile(req: any, res: any, next: any) {
+  // Skip verification in development environment
+  if (process.env.NODE_ENV === "development") {
+    console.log("Development mode: Skipping Turnstile middleware verification");
+    return next();
+  }
+
   const token = req.body.turnstileToken;
   const remoteIP = req.ip || req.connection.remoteAddress;
 
