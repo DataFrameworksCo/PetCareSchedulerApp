@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -13,14 +13,14 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 
-const kennelFormSchema = insertKennelSchema.extend({
+const kennelFormSchema = z.object({
   locationId: z.number(),
   kennelNumber: z.string().min(1, "Kennel number is required"),
   kennelType: z.enum(["small", "large", "custom"]),
   maxCapacity: z.number().min(1).max(5),
-  dailyRate: z.string().optional(),
-  size: z.string().optional(),
-  notes: z.string().optional(),
+  dailyRate: z.string().optional().nullable(),
+  size: z.string().optional().nullable(),
+  notes: z.string().optional().nullable(),
 });
 
 interface AddKennelModalProps {
@@ -42,14 +42,21 @@ export default function AddKennelModal({ open, onOpenChange }: AddKennelModalPro
     resolver: zodResolver(kennelFormSchema),
     defaultValues: {
       kennelNumber: "",
-      kennelType: "small",
+      kennelType: "small" as const,
       maxCapacity: 1,
-      locationId: locations[0]?.id || 8, // Default to first available location
+      locationId: locations.length > 0 ? locations[0].id : 6, // Default to first available location
       notes: "",
       dailyRate: "",
       size: "",
     },
   });
+
+  // Update locationId when locations load
+  useEffect(() => {
+    if (locations.length > 0 && !form.getValues().locationId) {
+      form.setValue('locationId', locations[0].id);
+    }
+  }, [locations, form]);
 
   const createKennelMutation = useMutation({
     mutationFn: async (data: z.infer<typeof kennelFormSchema>) => {
@@ -75,9 +82,20 @@ export default function AddKennelModal({ open, onOpenChange }: AddKennelModalPro
   });
 
   const onSubmit = async (data: z.infer<typeof kennelFormSchema>) => {
+    console.log('Form submission started with data:', data);
     setIsLoading(true);
     try {
-      await createKennelMutation.mutateAsync(data);
+      // Clean the data before sending
+      const cleanData = {
+        ...data,
+        dailyRate: data.dailyRate?.trim() || null,
+        size: data.size?.trim() || null,
+        notes: data.notes?.trim() || null,
+      };
+      console.log('Sending cleaned data:', cleanData);
+      await createKennelMutation.mutateAsync(cleanData);
+    } catch (error) {
+      console.error('Form submission error:', error);
     } finally {
       setIsLoading(false);
     }
