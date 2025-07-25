@@ -30,6 +30,7 @@ export default function BoardingCalendar() {
   const [checkInModalOpen, setCheckInModalOpen] = useState(false);
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
   const [appointmentDetailsModalOpen, setAppointmentDetailsModalOpen] = useState(false);
+  const [sortBy, setSortBy] = useState<'time' | 'created' | 'alphabetical' | 'numerical'>('time');
 
   const { data: appointments = [] } = useQuery<AppointmentWithDetails[]>({
     queryKey: ["/api/appointments"],
@@ -80,13 +81,32 @@ export default function BoardingCalendar() {
 
   const getBoardingAppointmentsForDate = (date: Date) => {
     const dateString = formatLocalDate(date);
-    return boardingAppointments.filter(apt => {
-      // Check if date falls within boarding period
-      if (apt.endDate) {
-        return dateString >= apt.date && dateString <= apt.endDate;
-      }
-      return apt.date === dateString;
-    });
+    return boardingAppointments
+      .filter(apt => {
+        // Check if date falls within boarding period
+        if (apt.endDate) {
+          return dateString >= apt.date && dateString <= apt.endDate;
+        }
+        return apt.date === dateString;
+      })
+      .sort((a, b) => {
+        switch (sortBy) {
+          case 'time':
+            return a.time.localeCompare(b.time);
+          case 'created':
+            return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+          case 'alphabetical':
+            const nameA = (a.client?.name || a.walkInClientName || '').toLowerCase();
+            const nameB = (b.client?.name || b.walkInClientName || '').toLowerCase();
+            return nameA.localeCompare(nameB);
+          case 'numerical':
+            const idA = a.id || 0;
+            const idB = b.id || 0;
+            return idA - idB;
+          default:
+            return 0;
+        }
+      });
   };
 
   const handleDateClick = (date: Date) => {
@@ -194,6 +214,17 @@ export default function BoardingCalendar() {
               </SelectItem>
             </SelectContent>
           </Select>
+          <Select value={sortBy} onValueChange={(value: 'time' | 'created' | 'alphabetical' | 'numerical') => setSortBy(value)}>
+            <SelectTrigger className="w-[140px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="time">Sort by Time</SelectItem>
+              <SelectItem value="created">Sort by Created</SelectItem>
+              <SelectItem value="alphabetical">Sort A-Z</SelectItem>
+              <SelectItem value="numerical">Sort by ID</SelectItem>
+            </SelectContent>
+          </Select>
           <Button onClick={() => handleNewBoardingAppointment()}>
             <Plus className="h-4 w-4 mr-2" />
             New Boarding
@@ -252,7 +283,24 @@ export default function BoardingCalendar() {
                       )}
                     </div>
                     <div className="space-y-1">
-                      {boardingAppts.slice(0, 3).map((appointment) => {
+                      {boardingAppts.sort((a, b) => {
+                        switch (sortBy) {
+                          case 'time':
+                            return a.time.localeCompare(b.time);
+                          case 'created':
+                            return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+                          case 'alphabetical':
+                            const nameA = (a.client?.name || a.walkInClientName || '').toLowerCase();
+                            const nameB = (b.client?.name || b.walkInClientName || '').toLowerCase();
+                            return nameA.localeCompare(nameB);
+                          case 'numerical':
+                            const idA = a.id || 0;
+                            const idB = b.id || 0;
+                            return idA - idB;
+                          default:
+                            return 0;
+                        }
+                      }).slice(0, 3).map((appointment) => {
                         const isOverdue = appointment.endDate && new Date() > new Date(appointment.endDate);
                         return (
                           <div
@@ -473,9 +521,22 @@ export default function BoardingCalendar() {
             </div>
 
             <div className="space-y-3">
-              <h4 className="font-medium text-sm text-muted-foreground">
-                Boarding Appointments ({selectedDateAppointments.length})
-              </h4>
+              <div className="flex items-center justify-between">
+                <h4 className="font-medium text-sm text-muted-foreground">
+                  Boarding Appointments ({selectedDateAppointments.length})
+                </h4>
+                <Select value={sortBy} onValueChange={(value: 'time' | 'created' | 'alphabetical' | 'numerical') => setSortBy(value)}>
+                  <SelectTrigger className="w-[140px] h-8">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="time">Sort by Time</SelectItem>
+                    <SelectItem value="created">Sort by Created</SelectItem>
+                    <SelectItem value="alphabetical">Sort A-Z</SelectItem>
+                    <SelectItem value="numerical">Sort by ID</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               
               {selectedDateAppointments.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-8">
