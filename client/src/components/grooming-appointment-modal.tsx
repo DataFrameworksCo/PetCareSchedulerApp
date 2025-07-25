@@ -27,6 +27,7 @@ const groomingSchema = z.object({
   groomingServices: z.array(z.string()).min(1, "Please select at least one service"),
   notes: z.string().optional(),
   price: z.string().optional(),
+  color: z.string().default("#3b82f6"),
   isWalkIn: z.boolean().default(false),
   walkInClientName: z.string().optional(),
   walkInPetName: z.string().optional(),
@@ -68,6 +69,17 @@ const timeOptions = [
   "16:00", "16:30", "17:00", "17:30", "18:00"
 ];
 
+const colorOptions = [
+  { value: "#3b82f6", label: "Blue", bg: "bg-blue-500" },
+  { value: "#10b981", label: "Green", bg: "bg-green-500" },
+  { value: "#f59e0b", label: "Orange", bg: "bg-orange-500" },
+  { value: "#ef4444", label: "Red", bg: "bg-red-500" },
+  { value: "#8b5cf6", label: "Purple", bg: "bg-purple-500" },
+  { value: "#06b6d4", label: "Cyan", bg: "bg-cyan-500" },
+  { value: "#84cc16", label: "Lime", bg: "bg-lime-500" },
+  { value: "#ec4899", label: "Pink", bg: "bg-pink-500" },
+];
+
 export default function GroomingAppointmentModal({ 
   open, 
   onOpenChange, 
@@ -99,6 +111,7 @@ export default function GroomingAppointmentModal({
       groomingServices: [],
       notes: "",
       price: "",
+      color: "#3b82f6",
       isWalkIn: false,
       walkInClientName: "",
       walkInPetName: "",
@@ -138,6 +151,7 @@ export default function GroomingAppointmentModal({
         notes: data.notes || "",
         price: data.price || "0.00",
         groomingServices: data.groomingServices,
+        color: data.color,
         isWalkIn: data.isWalkIn,
         walkInClientName: data.walkInClientName,
         walkInPetName: data.walkInPetName,
@@ -452,6 +466,35 @@ export default function GroomingAppointmentModal({
                       />
                     ))}
                   </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Color Selection */}
+            <FormField
+              control={form.control}
+              name="color"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Appointment Color</FormLabel>
+                  <FormControl>
+                    <div className="flex gap-2 flex-wrap">
+                      {colorOptions.map((colorOption) => (
+                        <button
+                          key={colorOption.value}
+                          type="button"
+                          className={cn(
+                            "w-8 h-8 rounded-full border-2 border-gray-200 transition-all",
+                            colorOption.bg,
+                            field.value === colorOption.value && "ring-2 ring-gray-400 ring-offset-2"
+                          )}
+                          onClick={() => field.onChange(colorOption.value)}
+                          title={colorOption.label}
+                        />
+                      ))}
+                    </div>
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}

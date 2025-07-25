@@ -68,14 +68,24 @@ export default function GroomingCalendar() {
   };
 
   const getAppointmentColor = (appointment: AppointmentWithDetails) => {
-    // Service-based colors for grooming
-    if (appointment.groomingServices && Array.isArray(appointment.groomingServices)) {
-      if (appointment.groomingServices.includes('Full Grooming')) return 'bg-blue-100 text-blue-800';
-      if (appointment.groomingServices.includes('Bath Only')) return 'bg-green-100 text-green-800';
-      if (appointment.groomingServices.includes('Nail Trim')) return 'bg-purple-100 text-purple-800';
-    }
-    // Default grooming color
-    return 'bg-orange-100 text-orange-800';
+    const appointmentColor = appointment.color || '#3b82f6'; // Default blue color
+    
+    // Convert hex to RGB for lighter background
+    const hexToRgb = (hex: string) => {
+      const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+      return result ? {
+        r: parseInt(result[1], 16),
+        g: parseInt(result[2], 16),
+        b: parseInt(result[3], 16)
+      } : { r: 59, g: 130, b: 246 }; // Default blue
+    };
+    
+    const rgb = hexToRgb(appointmentColor);
+    return {
+      backgroundColor: `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.1)`,
+      borderColor: appointmentColor,
+      color: appointmentColor
+    };
   };
 
   const selectedDateAppointments = selectedDate ? getGroomingAppointmentsForDate(selectedDate) : [];
@@ -174,13 +184,17 @@ export default function GroomingCalendar() {
                     </div>
                     
                     <div className="space-y-1">
-                      {dayAppointments.slice(0, 3).map((appointment) => (
+                      {dayAppointments.slice(0, 3).map((appointment) => {
+                        const colorStyle = getAppointmentColor(appointment);
+                        return (
                         <div
                           key={appointment.id}
-                          className={`
-                            text-xs p-1 rounded border cursor-pointer hover:opacity-80
-                            ${getAppointmentColor(appointment)}
-                          `}
+                          className="text-xs p-1 rounded border cursor-pointer hover:opacity-80"
+                          style={{
+                            backgroundColor: colorStyle.backgroundColor,
+                            borderColor: colorStyle.borderColor,
+                            color: colorStyle.color
+                          }}
                           onClick={(e) => {
                             e.stopPropagation();
                             handleAppointmentClick(appointment);
@@ -193,7 +207,8 @@ export default function GroomingCalendar() {
                             {appointment.time}
                           </div>
                         </div>
-                      ))}
+                      );
+                      })}
                       
                       {dayAppointments.length > 3 && (
                         <div className="text-xs text-gray-500 font-medium">

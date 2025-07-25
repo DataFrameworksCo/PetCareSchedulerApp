@@ -109,6 +109,7 @@ const multiServiceAppointmentSchema = z.object({
   boardingNotes: z.string().optional(),
   // General
   notes: z.string().optional(),
+  color: z.string().default("#3b82f6"),
   isWalkIn: z.boolean().default(false),
   walkInClientName: z.string().optional(),
   walkInPetName: z.string().optional(),
@@ -194,6 +195,7 @@ export default function MultiServiceAppointmentModal({
       boardingPrice: "",
       boardingNotes: "",
       notes: "",
+      color: "#3b82f6",
       isWalkIn: false,
     },
   });
@@ -235,6 +237,7 @@ export default function MultiServiceAppointmentModal({
           price: data.groomingPrice,
           notes: data.groomingNotes,
           groomingType: data.groomingType,
+          color: data.color,
           isWalkIn: data.isWalkIn,
           walkInClientName: data.walkInClientName,
           walkInPetName: data.walkInPetName,
@@ -265,6 +268,7 @@ export default function MultiServiceAppointmentModal({
           duration: "All day",
           price: totalBoardingPrice,
           notes: data.boardingNotes,
+          color: data.color,
           isWalkIn: data.isWalkIn,
           walkInClientName: data.walkInClientName,
           walkInPetName: data.walkInPetName,
