@@ -185,6 +185,7 @@ The system uses a relational database with the following main entities:
 - **Pet deceased status functionality implemented** - Added ability to mark pets as deceased with date tracking, visual indicators, and status management through pet profile dropdown menu
 - **Pet ownership transfer functionality implemented** - Added ability to transfer pets between clients while preserving all history, tags, and appointments through pet profile dropdown menu
 - **Fixed pet birth date field** - Restored missing birth date field in pet-form-inline component for inline pet creation with proper date input and processing
+- **Enhanced deceased pet filtering in appointment scheduling** - Updated both standard appointment modal and multi-service appointment modal to properly filter out deceased pets from selection, preventing new appointments from being scheduled for inactive pets
 - **Enhanced client search in appointments** - Implemented searchable client selector in appointment modal using Command component for easy client lookup, similar to breed selection functionality
 - **Enhanced appointments tab visibility** - Separated appointments into Today's Appointments, Upcoming Appointments, and Past Appointments sections with improved sorting and visual indicators for better upcoming appointment visibility
 - **Fixed pet tagging system** - Enhanced pet modal with comprehensive tag management including create new tag capability, proper tag display, and add/remove functionality with search interface

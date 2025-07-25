@@ -149,7 +149,9 @@ export default function MultiServiceAppointmentModal({
   });
 
   const selectedClientId = form.watch("clientId");
-  const clientPets = pets.filter(pet => pet.clientId === selectedClientId);
+  const clientPets = pets.filter(pet => 
+    pet.clientId === selectedClientId && !pet.deceased
+  );
   const hasGrooming = form.watch("hasGrooming");
   const hasBoarding = form.watch("hasBoarding");
 

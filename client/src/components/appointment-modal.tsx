@@ -418,7 +418,9 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
     form.setValue("petId", undefined); // Reset pet selection
   };
 
-  const filteredPets = allPets.filter(pet => pet.clientId === selectedClientId);
+  const filteredPets = allPets.filter(pet => 
+    pet.clientId === selectedClientId && !pet.deceased
+  );
 
   // Check if we should show edit mode or view mode
   const shouldShowEdit = mode === "edit" || !appointment || isEditing;
