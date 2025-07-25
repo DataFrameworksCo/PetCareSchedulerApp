@@ -30,6 +30,7 @@ export default function AppointmentDetailsModal({
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'scheduled': return 'bg-blue-100 text-blue-800';
+      case 'late': return 'bg-orange-100 text-orange-800';
       case 'checked_in': return 'bg-green-100 text-green-800';
       case 'in_progress': return 'bg-yellow-100 text-yellow-800';
       case 'completed': return 'bg-purple-100 text-purple-800';
@@ -51,7 +52,7 @@ export default function AppointmentDetailsModal({
     }
   };
 
-  const canCheckIn = appointment.status === 'scheduled';
+  const canCheckIn = appointment.status === 'scheduled' || appointment.status === 'late';
   const canCheckOut = ['checked_in', 'in_progress', 'completed'].includes(appointment.status);
 
   return (

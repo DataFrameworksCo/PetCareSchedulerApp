@@ -351,7 +351,7 @@ export default function Calendar() {
                                 <div className="flex flex-wrap gap-1">
                                   {batchCheckInGroups.map(([clientKey, appointments]) => {
                                     const clientName = appointments[0]?.isWalkIn ? 'Walk-in' : appointments[0]?.client?.name || 'Unknown';
-                                    const eligibleAppts = appointments.filter(apt => apt.status === 'scheduled');
+                                    const eligibleAppts = appointments.filter(apt => apt.status === 'scheduled' || apt.status === 'late');
                                     return eligibleAppts.length > 0 ? (
                                       <Button
                                         key={`checkin-${clientKey}`}
