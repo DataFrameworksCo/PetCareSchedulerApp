@@ -2631,6 +2631,49 @@ export class DatabaseStorage implements IStorage {
       return false;
     }
   }
+
+  // Helper methods for appending notes to client and pet special notes
+  async appendClientSpecialNotes(clientId: number, newNote: string, organizationId: number): Promise<void> {
+    try {
+      const client = await this.getClient(clientId, organizationId);
+      if (!client) return;
+      
+      const existingNotes = client.specialNotes || '';
+      const updatedNotes = existingNotes 
+        ? `${existingNotes}\n${newNote}`
+        : newNote;
+      
+      await db.update(clients)
+        .set({ 
+          specialNotes: updatedNotes,
+          updatedAt: new Date()
+        })
+        .where(and(eq(clients.id, clientId), eq(clients.organizationId, organizationId)));
+    } catch (error) {
+      console.error("Error appending client special notes:", error);
+    }
+  }
+
+  async appendPetSpecialNotes(petId: number, newNote: string, organizationId: number): Promise<void> {
+    try {
+      const pet = await this.getPet(petId, organizationId);
+      if (!pet) return;
+      
+      const existingNotes = pet.specialNotes || '';
+      const updatedNotes = existingNotes 
+        ? `${existingNotes}\n${newNote}`
+        : newNote;
+      
+      await db.update(pets)
+        .set({ 
+          specialNotes: updatedNotes,
+          updatedAt: new Date()
+        })
+        .where(and(eq(pets.id, petId), eq(pets.organizationId, organizationId)));
+    } catch (error) {
+      console.error("Error appending pet special notes:", error);
+    }
+  }
 }
 
 export const storage = new DatabaseStorage();

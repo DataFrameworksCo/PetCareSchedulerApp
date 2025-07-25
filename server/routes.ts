@@ -1714,15 +1714,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const id = parseInt(req.params.id);
       const organizationId = (req.session as any).organizationId;
       const { notes, healthNotes, emergencyContact } = req.body;
-      const appointment = await storage.checkInAppointment(id, {
+      
+      // Get the appointment first to access client/pet info
+      const appointment = await storage.getAppointment(id, organizationId);
+      if (!appointment) {
+        return res.status(404).json({ message: "Appointment not found" });
+      }
+
+      // Check in the appointment
+      const checkedInAppointment = await storage.checkInAppointment(id, {
         notes,
         healthNotes,
         emergencyContact
       }, organizationId);
-      if (!appointment) {
-        return res.status(404).json({ message: "Appointment not found" });
+      
+      // If we have notes, save them to client's special notes history
+      if (notes && appointment.clientId) {
+        const timestamp = new Date().toLocaleString();
+        const newNote = `[${timestamp}] Check-in notes: ${notes}`;
+        await storage.appendClientSpecialNotes(appointment.clientId, newNote, organizationId);
       }
-      res.json(appointment);
+
+      // If we have health notes, save them to pet's special notes
+      if (healthNotes && appointment.petId) {
+        const timestamp = new Date().toLocaleString();
+        const newHealthNote = `[${timestamp}] Health/Service notes: ${healthNotes}`;
+        await storage.appendPetSpecialNotes(appointment.petId, newHealthNote, organizationId);
+      }
+      
+      res.json(checkedInAppointment);
     } catch (error) {
       console.error("Check-in error:", error);
       res.status(500).json({ message: "Failed to check in appointment" });
@@ -1733,24 +1753,137 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const id = parseInt(req.params.id);
       const organizationId = (req.session as any).organizationId;
-      const { serviceNotes, serviceFee, taxAmount, tipAmount, otherFees, totalAmount, paymentMethod, paymentStatus } = req.body;
-      const appointment = await storage.checkOutAppointment(id, {
-        serviceNotes,
-        serviceFee,
-        taxAmount,
-        tipAmount,
-        otherFees,
-        totalAmount,
-        paymentMethod,
-        paymentStatus
-      }, organizationId);
+      const { notes, serviceNotes, ...checkoutData } = req.body;
+      
+      // Get the appointment first to access client/pet info
+      const appointment = await storage.getAppointment(id, organizationId);
       if (!appointment) {
         return res.status(404).json({ message: "Appointment not found" });
       }
-      res.json(appointment);
+
+      // Check out the appointment
+      const checkedOutAppointment = await storage.checkOutAppointment(id, req.body, organizationId);
+      
+      // If we have checkout notes, save them to client's special notes history
+      if (notes && appointment.clientId) {
+        const timestamp = new Date().toLocaleString();
+        const newNote = `[${timestamp}] Check-out notes: ${notes}`;
+        await storage.appendClientSpecialNotes(appointment.clientId, newNote, organizationId);
+      }
+
+      // If we have service notes, save them to pet's special notes
+      if (serviceNotes && appointment.petId) {
+        const timestamp = new Date().toLocaleString();
+        const newServiceNote = `[${timestamp}] Service completed: ${serviceNotes}`;
+        await storage.appendPetSpecialNotes(appointment.petId, newServiceNote, organizationId);
+      }
+      
+      res.json(checkedOutAppointment);
     } catch (error) {
       console.error("Check-out error:", error);
       res.status(500).json({ message: "Failed to check out appointment" });
+    }
+  });
+
+  // Batch check-in route
+  app.post("/api/appointments/batch-check-in", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const { appointments } = req.body;
+      
+      const results = [];
+      
+      for (const appointmentData of appointments) {
+        const { id, notes, healthNotes, emergencyContact } = appointmentData;
+        
+        // Get the appointment first to access client/pet info
+        const appointment = await storage.getAppointment(id, organizationId);
+        if (!appointment) {
+          results.push({ id, success: false, error: "Appointment not found" });
+          continue;
+        }
+
+        try {
+          // Check in the appointment
+          const checkedInAppointment = await storage.checkInAppointment(id, {
+            notes,
+            healthNotes,
+            emergencyContact
+          }, organizationId);
+          
+          // If we have notes, save them to client's special notes history
+          if (notes && appointment.clientId) {
+            const timestamp = new Date().toLocaleString();
+            const newNote = `[${timestamp}] Batch check-in notes: ${notes}`;
+            await storage.appendClientSpecialNotes(appointment.clientId, newNote, organizationId);
+          }
+
+          // If we have health notes, save them to pet's special notes
+          if (healthNotes && appointment.petId) {
+            const timestamp = new Date().toLocaleString();
+            const newHealthNote = `[${timestamp}] Batch health/service notes: ${healthNotes}`;
+            await storage.appendPetSpecialNotes(appointment.petId, newHealthNote, organizationId);
+          }
+          
+          results.push({ id, success: true, appointment: checkedInAppointment });
+        } catch (error) {
+          results.push({ id, success: false, error: error.message });
+        }
+      }
+      
+      res.json({ results });
+    } catch (error) {
+      console.error("Batch check-in error:", error);
+      res.status(500).json({ message: "Failed to batch check-in appointments" });
+    }
+  });
+
+  // Batch check-out route
+  app.post("/api/appointments/batch-check-out", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const { appointments } = req.body;
+      
+      const results = [];
+      
+      for (const appointmentData of appointments) {
+        const { id, notes, serviceNotes, ...checkoutData } = appointmentData;
+        
+        // Get the appointment first to access client/pet info
+        const appointment = await storage.getAppointment(id, organizationId);
+        if (!appointment) {
+          results.push({ id, success: false, error: "Appointment not found" });
+          continue;
+        }
+
+        try {
+          // Check out the appointment
+          const checkedOutAppointment = await storage.checkOutAppointment(id, appointmentData, organizationId);
+          
+          // If we have checkout notes, save them to client's special notes history
+          if (notes && appointment.clientId) {
+            const timestamp = new Date().toLocaleString();
+            const newNote = `[${timestamp}] Batch check-out notes: ${notes}`;
+            await storage.appendClientSpecialNotes(appointment.clientId, newNote, organizationId);
+          }
+
+          // If we have service notes, save them to pet's special notes
+          if (serviceNotes && appointment.petId) {
+            const timestamp = new Date().toLocaleString();
+            const newServiceNote = `[${timestamp}] Batch service completed: ${serviceNotes}`;
+            await storage.appendPetSpecialNotes(appointment.petId, newServiceNote, organizationId);
+          }
+          
+          results.push({ id, success: true, appointment: checkedOutAppointment });
+        } catch (error) {
+          results.push({ id, success: false, error: error.message });
+        }
+      }
+      
+      res.json({ results });
+    } catch (error) {
+      console.error("Batch check-out error:", error);
+      res.status(500).json({ message: "Failed to batch check-out appointments" });
     }
   });
 

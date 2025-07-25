@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { formatTime } from "@/lib/utils";
 import { AppointmentWithDetails } from "@shared/schema";
+import PrintCheckInSheet from "./print-checkin-sheet";
 
 interface CheckInModalProps {
   appointment: AppointmentWithDetails | null;
@@ -35,9 +36,52 @@ export default function CheckInModal({ appointment, open, onOpenChange }: CheckI
         healthNotes, 
         emergencyContact 
       }),
-    onSuccess: async () => {
+    onSuccess: async (response) => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
       toast({ title: "Success", description: "Pet checked in successfully" });
+      
+      // Automatically print check-in sheet
+      setTimeout(() => {
+        const printContent = document.getElementById('print-checkin-content');
+        if (printContent) {
+          const newWindow = window.open('', '_blank');
+          if (newWindow) {
+            newWindow.document.write(`
+              <html>
+                <head>
+                  <title>Check-In Sheet - ${appointment?.isWalkIn ? appointment.walkInPetName : appointment?.pet?.name}</title>
+                  <style>
+                    @media print {
+                      @page { margin: 0.5in; }
+                      body { font-family: Arial, sans-serif; font-size: 12px; line-height: 1.4; margin: 0; }
+                      .no-print { display: none; }
+                    }
+                    body { font-family: Arial, sans-serif; font-size: 12px; line-height: 1.4; margin: 20px; }
+                    .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; }
+                    .section { margin-bottom: 15px; border: 1px solid #ddd; padding: 10px; }
+                    .section-title { font-weight: bold; font-size: 14px; margin-bottom: 8px; color: #333; }
+                    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+                    .info-item { margin-bottom: 5px; }
+                    .label { font-weight: bold; }
+                    .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+                    .tag { background: #f0f0f0; padding: 2px 6px; border-radius: 3px; font-size: 10px; }
+                    .notes-section { min-height: 60px; border: 1px solid #ccc; padding: 8px; margin-top: 5px; }
+                    .signature-section { margin-top: 20px; border-top: 1px solid #000; padding-top: 10px; }
+                    .signature-line { border-bottom: 1px solid #000; margin: 10px 0; height: 30px; }
+                  </style>
+                </head>
+                <body>
+                  ${printContent.innerHTML}
+                </body>
+              </html>
+            `);
+            newWindow.document.close();
+            newWindow.print();
+            newWindow.close();
+          }
+        }
+      }, 500);
+      
       onOpenChange(false);
       setCheckInNotes("");
       setHealthNotes("");
@@ -138,6 +182,16 @@ export default function CheckInModal({ appointment, open, onOpenChange }: CheckI
               placeholder="Emergency contact name and phone number"
               value={emergencyContact}
               onChange={(e) => setEmergencyContact(e.target.value)}
+            />
+          </div>
+
+          {/* Hidden Print Component */}
+          <div className="hidden">
+            <PrintCheckInSheet
+              appointment={appointment}
+              notes={checkInNotes}
+              healthNotes={healthNotes}
+              emergencyContact={emergencyContact}
             />
           </div>
         </div>

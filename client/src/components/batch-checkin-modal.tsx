@@ -71,8 +71,24 @@ export default function BatchCheckInModal({ appointments, open, onOpenChange, mo
 
   const batchMutation = useMutation({
     mutationFn: async (selectedAppointments: AppointmentFormData[]) => {
-      const promises = selectedAppointments.map(apt => {
-        const endpoint = mode === 'checkin' ? 'check-in' : 'check-out';
+      const endpoint = mode === 'checkin' ? 'batch-check-in' : 'batch-check-out';
+      
+      return apiRequest("POST", `/api/appointments/${endpoint}`, {
+        appointments: selectedAppointments.map(apt => ({
+          id: apt.id,
+          notes: apt.notes,
+          healthNotes: apt.healthNotes,
+          emergencyContact: apt.emergencyContact,
+          serviceNotes: apt.serviceNotes,
+          serviceFee: apt.serviceFee,
+          taxAmount: apt.taxAmount,
+          tipAmount: apt.tipAmount,
+          otherFees: apt.otherFees,
+          totalAmount: apt.totalAmount,
+          paymentMethod: apt.paymentMethod,
+          paymentStatus: apt.paymentStatus,
+        }))
+      });
         const payload = mode === 'checkin' ? {
           notes: apt.notes || globalNotes,
           healthNotes: apt.healthNotes || globalHealthNotes,
