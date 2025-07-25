@@ -342,6 +342,8 @@ export default function BoardingCalendar() {
                             </div>
                             <div className="truncate">
                               {appointment.pet?.name || appointment.walkInPetName}
+                              {appointment.walkInPetBreed && appointment.walkInPetName && ` • ${appointment.walkInPetBreed}`}
+                              {appointment.pet?.breed && appointment.pet?.name && ` • ${appointment.pet.breed}`}
                             </div>
                             <div className="truncate text-xs opacity-90">
                               {appointment.type}
@@ -600,7 +602,11 @@ export default function BoardingCalendar() {
                           />
                           <div>
                             <p className="font-medium">{appointment.client?.name || appointment.walkInClientName}</p>
-                            <p className="text-sm text-muted-foreground">{appointment.pet?.name || appointment.walkInPetName}</p>
+                            <p className="text-sm text-muted-foreground">
+                              {appointment.pet?.name || appointment.walkInPetName}
+                              {appointment.walkInPetBreed && appointment.walkInPetName && ` • ${appointment.walkInPetBreed}`}
+                              {appointment.pet?.breed && appointment.pet?.name && ` • ${appointment.pet.breed}`}
+                            </p>
                           </div>
                         </div>
                         <Badge className={getStatusColor(appointment.status)}>

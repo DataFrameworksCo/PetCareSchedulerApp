@@ -296,6 +296,8 @@ export default function GroomingCalendar() {
                           </div>
                           <div className="truncate">
                             {appointment.pet?.name || appointment.walkInPetName}
+                            {appointment.walkInPetBreed && appointment.walkInPetName && ` • ${appointment.walkInPetBreed}`}
+                            {appointment.pet?.breed && appointment.pet?.name && ` • ${appointment.pet.breed}`}
                           </div>
                           <div className="text-xs opacity-90">
                             {appointment.time}
@@ -406,7 +408,11 @@ export default function GroomingCalendar() {
                       <div className="flex items-start justify-between mb-2">
                         <div>
                           <p className="font-medium">{appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name}</p>
-                          <p className="text-sm text-muted-foreground">{appointment.isWalkIn ? appointment.walkInPetName : appointment.pet?.name}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {appointment.isWalkIn ? appointment.walkInPetName : appointment.pet?.name}
+                            {appointment.isWalkIn && appointment.walkInPetBreed && ` • ${appointment.walkInPetBreed}`}
+                            {!appointment.isWalkIn && appointment.pet?.breed && ` • ${appointment.pet.breed}`}
+                          </p>
                         </div>
                         <Badge variant="secondary">
                           {appointment.time}
