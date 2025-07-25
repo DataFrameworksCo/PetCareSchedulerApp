@@ -538,69 +538,6 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="breed"
-                render={({ field }) => (
-                  <FormItem className="md:col-span-2">
-                    <FormLabel>Breed</FormLabel>
-                    <Popover open={breedOpen} onOpenChange={setBreedOpen}>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button
-                            variant="outline"
-                            role="combobox"
-                            className={cn(
-                              "w-full justify-between",
-                              !field.value && "text-muted-foreground"
-                            )}
-                          >
-                            {field.value || "Select breed..."}
-                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-full p-0">
-                        <Command>
-                          <CommandInput placeholder="Search breeds..." />
-                          <CommandList>
-                            <CommandEmpty>No breed found.</CommandEmpty>
-                            <CommandGroup>
-                              {DOG_BREEDS.map((breed) => (
-                                <CommandItem
-                                  key={breed}
-                                  value={breed}
-                                  onSelect={() => {
-                                    if (breed === "Other") {
-                                      const customBreed = prompt("Enter custom breed:");
-                                      if (customBreed) {
-                                        field.onChange(customBreed);
-                                      }
-                                    } else {
-                                      field.onChange(breed);
-                                    }
-                                    setBreedOpen(false);
-                                  }}
-                                >
-                                  <Check
-                                    className={cn(
-                                      "mr-2 h-4 w-4",
-                                      field.value === breed ? "opacity-100" : "opacity-0"
-                                    )}
-                                  />
-                                  {breed}
-                                </CommandItem>
-                              ))}
-                            </CommandGroup>
-                          </CommandList>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
                 name="color"
                 render={({ field }) => (
                   <FormItem>
@@ -700,20 +637,6 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
                         name={field.name}
                         ref={field.ref}
                       />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="weight"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Weight</FormLabel>
-                    <FormControl>
-                      <Input placeholder="25 lbs" {...field} value={field.value || ""} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
