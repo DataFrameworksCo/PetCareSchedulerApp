@@ -78,8 +78,12 @@ export default function GroomingCalendar() {
     return 'bg-orange-100 text-orange-800';
   };
 
+  const selectedDateAppointments = selectedDate ? getGroomingAppointmentsForDate(selectedDate) : [];
+
   return (
-    <div className="space-y-6">
+    <div className="flex h-screen">
+      {/* Main Calendar Area */}
+      <div className={`${selectedDate ? 'flex-1' : 'w-full'} p-6 space-y-6`}>
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -219,6 +223,93 @@ export default function GroomingCalendar() {
           appointment={selectedAppointment}
           mode="view"
         />
+      )}
+      </div>
+
+      {/* Side Panel for Selected Date */}
+      {selectedDate && (
+        <div className="w-96 border-l bg-white p-6 overflow-y-auto">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold">
+              {format(selectedDate, 'MMMM d, yyyy')}
+            </h3>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSelectedDate(null)}
+            >
+              ✕
+            </Button>
+          </div>
+
+          <div className="space-y-4">
+            <Button
+              onClick={() => handleNewGroomingAppointment(selectedDate)}
+              className="w-full"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              New Grooming Appointment
+            </Button>
+
+            <div className="space-y-3">
+              <h4 className="font-medium text-sm text-muted-foreground">
+                Appointments ({selectedDateAppointments.length})
+              </h4>
+              
+              {selectedDateAppointments.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-8">
+                  No appointments for this date
+                </p>
+              ) : (
+                selectedDateAppointments.map((appointment) => (
+                  <Card key={appointment.id} className="cursor-pointer hover:shadow-md transition-shadow">
+                    <CardContent className="p-4">
+                      <div className="flex items-start justify-between mb-2">
+                        <div>
+                          <p className="font-medium">{appointment.clientName}</p>
+                          <p className="text-sm text-muted-foreground">{appointment.petName}</p>
+                        </div>
+                        <Badge className={getAppointmentColor(appointment)}>
+                          {appointment.time}
+                        </Badge>
+                      </div>
+                      
+                      {appointment.groomingServices && (
+                        <div className="flex flex-wrap gap-1 mb-3">
+                          {(appointment.groomingServices as string[]).map((service, index) => (
+                            <Badge key={index} variant="outline" className="text-xs">
+                              {service}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleAppointmentClick(appointment)}
+                        >
+                          View Details
+                        </Button>
+                        {appointment.status === 'scheduled' && (
+                          <Button size="sm" variant="default">
+                            Check In
+                          </Button>
+                        )}
+                        {appointment.status === 'in-progress' && (
+                          <Button size="sm" variant="default">
+                            Check Out
+                          </Button>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -150,8 +150,8 @@ export default function RecurringSchedulesPage() {
                     </CardDescription>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Badge className={getServiceTypeColor(schedule.serviceType)}>
-                      {schedule.serviceType}
+                    <Badge className={getServiceTypeColor(schedule.type)}>
+                      {schedule.type}
                     </Badge>
                     <Badge variant={schedule.isActive ? "default" : "secondary"}>
                       {schedule.isActive ? "Active" : "Paused"}
@@ -169,19 +169,19 @@ export default function RecurringSchedulesPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Clock className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm">{schedule.time}</span>
+                    <span className="text-sm">{schedule.startTime}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Settings className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm">{schedule.duration} minutes</span>
+                    <span className="text-sm">{schedule.estimatedDuration} minutes</span>
                   </div>
                 </div>
 
-                {schedule.nextBookingDate && (
+                {schedule.nextBooked && (
                   <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
                     <p className="text-sm font-medium text-blue-900">Next Booking</p>
                     <p className="text-sm text-blue-700">
-                      {new Date(schedule.nextBookingDate).toLocaleDateString('en-US', {
+                      {new Date(schedule.nextBooked).toLocaleDateString('en-US', {
                         weekday: 'long',
                         year: 'numeric',
                         month: 'long',
@@ -201,8 +201,8 @@ export default function RecurringSchedulesPage() {
                 <div className="flex items-center justify-between pt-4 border-t">
                   <div className="text-sm text-muted-foreground">
                     Started: {new Date(schedule.startDate).toLocaleDateString()}
-                    {schedule.lastBookedDate && (
-                      <span> • Last booked: {new Date(schedule.lastBookedDate).toLocaleDateString()}</span>
+                    {schedule.lastBooked && (
+                      <span> • Last booked: {new Date(schedule.lastBooked).toLocaleDateString()}</span>
                     )}
                   </div>
                   <div className="flex items-center gap-2">

@@ -84,9 +84,13 @@ export default function BoardingCalendar() {
     setLatePickupModalOpen(true);
   };
 
+  const selectedDateAppointments = selectedDate ? getBoardingAppointmentsForDate(selectedDate) : [];
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
+    <div className="flex h-screen">
+      {/* Main Calendar Area */}
+      <div className={`${selectedDate ? 'flex-1' : 'w-full'} p-6 space-y-6`}>
+        {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Boarding Calendar</h1>
@@ -324,6 +328,114 @@ export default function BoardingCalendar() {
         open={addKennelModalOpen}
         onOpenChange={setAddKennelModalOpen}
       />
+      </div>
+
+      {/* Side Panel for Selected Date */}
+      {selectedDate && (
+        <div className="w-96 border-l bg-white p-6 overflow-y-auto">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold">
+              {format(selectedDate, 'MMMM d, yyyy')}
+            </h3>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSelectedDate(null)}
+            >
+              ✕
+            </Button>
+          </div>
+
+          <div className="space-y-4">
+            <div className="flex gap-2">
+              <Button
+                onClick={() => handleNewBoardingAppointment(selectedDate)}
+                className="flex-1"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                New Boarding
+              </Button>
+              <Button
+                onClick={() => handleKennelView(selectedDate)}
+                variant="outline"
+                className="flex-1"
+              >
+                <Home className="h-4 w-4 mr-2" />
+                Kennels
+              </Button>
+            </div>
+
+            <div className="space-y-3">
+              <h4 className="font-medium text-sm text-muted-foreground">
+                Boarding Appointments ({selectedDateAppointments.length})
+              </h4>
+              
+              {selectedDateAppointments.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-8">
+                  No boarding appointments for this date
+                </p>
+              ) : (
+                selectedDateAppointments.map((appointment) => (
+                  <Card key={appointment.id} className="cursor-pointer hover:shadow-md transition-shadow">
+                    <CardContent className="p-4">
+                      <div className="flex items-start justify-between mb-2">
+                        <div>
+                          <p className="font-medium">{appointment.clientName}</p>
+                          <p className="text-sm text-muted-foreground">{appointment.petName}</p>
+                        </div>
+                        <Badge variant="outline">
+                          {appointment.status}
+                        </Badge>
+                      </div>
+                      
+                      {appointment.endDate && (
+                        <div className="text-xs text-muted-foreground mb-2">
+                          Until {appointment.endDate}
+                        </div>
+                      )}
+
+                      {appointment.kennel && (
+                        <div className="text-xs text-muted-foreground mb-2">
+                          Kennel: {appointment.kennel}
+                        </div>
+                      )}
+
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleAppointmentClick(appointment)}
+                        >
+                          View Details
+                        </Button>
+                        {appointment.status === 'scheduled' && (
+                          <Button size="sm" variant="default">
+                            Check In
+                          </Button>
+                        )}
+                        {appointment.status === 'in-progress' && (
+                          <Button size="sm" variant="default">
+                            Check Out
+                          </Button>
+                        )}
+                        {appointment.endDate && new Date(appointment.endDate) < new Date() && (
+                          <Button 
+                            size="sm" 
+                            variant="destructive"
+                            onClick={() => handleLatePickup(appointment)}
+                          >
+                            Late Pickup
+                          </Button>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
