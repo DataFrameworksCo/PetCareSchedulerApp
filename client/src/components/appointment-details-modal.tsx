@@ -1,348 +1,241 @@
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AppointmentWithDetails } from "@shared/schema";
-import { formatTime } from "@/lib/utils";
-import { Edit, UserPlus, Phone, MapPin, Clock, DollarSign, CreditCard, FileText, Calendar, LogOut } from "lucide-react";
+import { formatTime, formatDate } from "@/lib/utils";
+import { CalendarDays, Clock, MapPin, User2, PawPrint, Phone, Mail, Trash2, Edit, LogIn, LogOut } from "lucide-react";
 
 interface AppointmentDetailsModalProps {
-  appointment: AppointmentWithDetails | null;
-  open: boolean;
+  isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  onEdit: (appointment: AppointmentWithDetails) => void;
-  onConvertToClient?: (appointment: AppointmentWithDetails) => void;
-  onCheckout?: (appointment: AppointmentWithDetails) => void;
+  appointment: any;
+  onCheckIn: (appointment: any) => void;
+  onCheckOut: (appointment: any) => void;
+  onEdit: (appointment: any) => void;
+  onDelete: (appointment: any) => void;
 }
 
 export default function AppointmentDetailsModal({
-  appointment,
-  open,
+  isOpen,
   onOpenChange,
+  appointment,
+  onCheckIn,
+  onCheckOut,
   onEdit,
-  onConvertToClient,
-  onCheckout
+  onDelete
 }: AppointmentDetailsModalProps) {
   if (!appointment) return null;
 
-  const handleEdit = () => {
-    onEdit(appointment);
-    onOpenChange(false);
-  };
-
-  const handleConvertToClient = () => {
-    if (onConvertToClient) {
-      onConvertToClient(appointment);
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'scheduled': return 'bg-blue-100 text-blue-800';
+      case 'checked_in': return 'bg-green-100 text-green-800';
+      case 'in_progress': return 'bg-yellow-100 text-yellow-800';
+      case 'completed': return 'bg-purple-100 text-purple-800';
+      case 'checked_out': return 'bg-gray-100 text-gray-800';
+      case 'cancelled': return 'bg-red-100 text-red-800';
+      case 'no_show': return 'bg-orange-100 text-orange-800';
+      default: return 'bg-gray-100 text-gray-800';
     }
   };
 
-  const handleCheckout = () => {
-    if (onCheckout) {
-      onCheckout(appointment);
+  const getServiceColor = (service: string) => {
+    switch (service) {
+      case 'grooming': return 'bg-blue-500';
+      case 'boarding': return 'bg-purple-500';
+      case 'veterinary': return 'bg-green-500';
+      case 'daycare': return 'bg-yellow-500';
+      case 'checkup': return 'bg-indigo-500';
+      default: return 'bg-gray-500';
     }
   };
+
+  const canCheckIn = appointment.status === 'scheduled';
+  const canCheckOut = ['checked_in', 'in_progress', 'completed'].includes(appointment.status);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-3">
-            <Calendar className="h-5 w-5" />
+          <DialogTitle className="flex items-center gap-2">
+            <div 
+              className={`w-3 h-3 rounded-full ${getServiceColor(appointment.type)}`}
+            />
             Appointment Details
           </DialogTitle>
-          <DialogDescription>
-            View all appointment information
-          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6">
-          {/* Header Section */}
-          <div className="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
-            <div className="flex items-center gap-4">
-              <div className="text-2xl font-bold text-slate-900">
-                {formatTime(appointment.time)}
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge
-                  style={{ backgroundColor: appointment.color || '#3b82f6' }}
-                  className="text-white"
-                >
-                  {appointment.type}
-                </Badge>
-                <Badge 
-                  variant="outline" 
-                  className={`${
-                    appointment.status === 'completed' ? 'bg-green-50 text-green-700 border-green-200' :
-                    appointment.status === 'checked-in' ? 'bg-blue-50 text-blue-700 border-blue-200' :
-                    appointment.status === 'cancelled' ? 'bg-red-50 text-red-700 border-red-200' :
-                    'bg-gray-50 text-gray-700 border-gray-200'
-                  }`}
-                >
-                  {appointment.status}
-                </Badge>
+          {/* Status and Service */}
+          <div className="flex items-center justify-between">
+            <Badge className={getStatusColor(appointment.status)}>
+              {appointment.status.replace('_', ' ').toUpperCase()}
+            </Badge>
+            <Badge variant="outline" className="text-sm">
+              {appointment.type}
+            </Badge>
+          </div>
+
+          {/* Date and Time */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex items-center gap-2">
+              <CalendarDays className="h-4 w-4 text-muted-foreground" />
+              <div>
+                <p className="text-sm font-medium">Date</p>
+                <p className="text-sm text-muted-foreground">{formatDate(appointment.date)}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              {appointment.status === "checked-in" && onCheckout && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleCheckout}
-                  className="flex items-center gap-2 text-green-700 border-green-200 hover:bg-green-50"
-                >
-                  <LogOut className="h-4 w-4" />
-                  Check Out
-                </Button>
-              )}
-              {appointment.isWalkIn && !appointment.client && onConvertToClient && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleConvertToClient}
-                  className="flex items-center gap-2"
-                >
-                  <UserPlus className="h-4 w-4" />
-                  Convert to Client
-                </Button>
-              )}
-              <Button
-                onClick={handleEdit}
-                size="sm"
-                className="flex items-center gap-2"
-              >
-                <Edit className="h-4 w-4" />
-                Edit
-              </Button>
+              <Clock className="h-4 w-4 text-muted-foreground" />
+              <div>
+                <p className="text-sm font-medium">Time</p>
+                <p className="text-sm text-muted-foreground">
+                  {appointment.time} {appointment.endTime && `- ${appointment.endTime}`}
+                </p>
+              </div>
             </div>
           </div>
 
-          {/* Client Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Phone className="h-5 w-5" />
-                Client Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <label className="text-sm font-medium text-slate-600">Name</label>
-                  <p className="text-lg font-semibold mt-1">
-                    {appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown Client'}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-slate-600">Phone</label>
-                  <p className="text-lg mt-1">
-                    {appointment.isWalkIn ? 
-                      appointment.walkInContactNumber || 'Not provided' : 
-                      appointment.client?.phone || 'Not provided'
-                    }
-                  </p>
-                </div>
-              </div>
-              
-              {!appointment.isWalkIn && appointment.client && (
-                <div className="grid grid-cols-2 gap-6">
-                  <div>
-                    <label className="text-sm font-medium text-slate-600">Email</label>
-                    <p className="text-lg mt-1">{appointment.client.email || 'Not provided'}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-slate-600">Address</label>
-                    <p className="text-lg mt-1">{appointment.client.address || 'Not provided'}</p>
-                  </div>
-                </div>
-              )}
-              
-              {!appointment.isWalkIn && appointment.client?.notes && (
-                <div>
-                  <label className="text-sm font-medium text-slate-600">Client Notes</label>
-                  <p className="text-lg mt-1">{appointment.client.notes}</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          <Separator />
 
-          {/* Pet Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Pet Information</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <label className="text-sm font-medium text-slate-600">Name</label>
-                  <p className="text-lg font-semibold mt-1">
-                    {appointment.isWalkIn ? 
-                      appointment.walkInPetName || 'Not provided' : 
-                      appointment.pet?.name || 'Not provided'
-                    }
+          {/* Client Information */}
+          {appointment.client && (
+            <div className="space-y-3">
+              <h3 className="font-semibold flex items-center gap-2">
+                <User2 className="h-4 w-4" />
+                Client Information
+              </h3>
+              <div className="pl-6 space-y-2">
+                <p><strong>Name:</strong> {appointment.client.name}</p>
+                {appointment.client.phone && (
+                  <p className="flex items-center gap-2">
+                    <Phone className="h-3 w-3" />
+                    {appointment.client.phone}
                   </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-slate-600">Breed</label>
-                  <p className="text-lg mt-1">
-                    {appointment.isWalkIn ? 
-                      appointment.walkInPetBreed || 'Not provided' : 
-                      appointment.pet?.breed || 'Not provided'
-                    }
+                )}
+                {appointment.client.email && (
+                  <p className="flex items-center gap-2">
+                    <Mail className="h-3 w-3" />
+                    {appointment.client.email}
                   </p>
-                </div>
-              </div>
-              
-              <div className="grid grid-cols-3 gap-6">
-                <div>
-                  <label className="text-sm font-medium text-slate-600">Gender</label>
-                  <p className="text-lg mt-1">
-                    {appointment.isWalkIn ? 
-                      (appointment.walkInPetGender ? 
-                        appointment.walkInPetGender.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()) : 
-                        'Not provided'
-                      ) : 
-                      (appointment.pet?.gender ? 
-                        appointment.pet.gender.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()) : 
-                        'Not provided'
-                      )
-                    }
-                  </p>
-                </div>
-                {!appointment.isWalkIn && appointment.pet && (
-                  <>
-                    <div>
-                      <label className="text-sm font-medium text-slate-600">Age</label>
-                      <p className="text-lg mt-1">{appointment.pet.age || 'Not provided'}</p>
-                    </div>
-                    <div>
-                      <label className="text-sm font-medium text-slate-600">Weight</label>
-                      <p className="text-lg mt-1">{appointment.pet.weight || 'Not provided'}</p>
-                    </div>
-                  </>
                 )}
               </div>
-              
-              {!appointment.isWalkIn && appointment.pet?.specialNotes && (
-                <div>
-                  <label className="text-sm font-medium text-slate-600">Special Notes</label>
-                  <p className="text-lg mt-1">{appointment.pet.specialNotes}</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+            </div>
+          )}
 
-          {/* Appointment Details */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Clock className="h-5 w-5" />
-                Appointment Details
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-3 gap-6">
-                <div>
-                  <label className="text-sm font-medium text-slate-600">Date</label>
-                  <p className="text-lg mt-1">{new Date(appointment.date).toLocaleDateString()}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-slate-600">Duration</label>
-                  <p className="text-lg mt-1">{appointment.duration}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-slate-600">Location</label>
-                  <p className="text-lg mt-1">{appointment.location?.name || 'Not specified'}</p>
-                </div>
+          {/* Pet Information */}
+          {appointment.pet && (
+            <div className="space-y-3">
+              <h3 className="font-semibold flex items-center gap-2">
+                <PawPrint className="h-4 w-4" />
+                Pet Information
+              </h3>
+              <div className="pl-6 space-y-2">
+                <p><strong>Name:</strong> {appointment.pet.name}</p>
+                <p><strong>Breed:</strong> {appointment.pet.breed}</p>
+                {appointment.pet.weight && <p><strong>Weight:</strong> {appointment.pet.weight}</p>}
+                {appointment.pet.age && (
+                  <p><strong>Age:</strong> {appointment.pet.age} {appointment.pet.ageUnit || 'years'}</p>
+                )}
+                {appointment.pet.specialNotes && (
+                  <div>
+                    <p><strong>Special Notes:</strong></p>
+                    <p className="text-sm text-muted-foreground bg-gray-50 p-2 rounded">
+                      {appointment.pet.specialNotes}
+                    </p>
+                  </div>
+                )}
               </div>
-              
-              {appointment.notes && (
-                <div>
-                  <label className="text-sm font-medium text-slate-600">Appointment Notes</label>
-                  <p className="text-lg mt-1">{appointment.notes}</p>
-                </div>
-              )}
-              
-              {appointment.serviceNotes && (
-                <div>
-                  <label className="text-sm font-medium text-slate-600">Service Notes</label>
-                  <p className="text-lg mt-1">{appointment.serviceNotes}</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+            </div>
+          )}
 
-          {/* Payment Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <DollarSign className="h-5 w-5" />
-                Payment Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-3 gap-6">
-                <div>
-                  <label className="text-sm font-medium text-slate-600">Price</label>
-                  <p className="text-lg font-semibold mt-1">{appointment.price || 'Not set'}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-slate-600">Payment Status</label>
-                  <p className="text-lg mt-1 capitalize">{appointment.paymentStatus || 'Pending'}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-slate-600">Payment Method</label>
-                  <p className="text-lg mt-1">{appointment.paymentMethod || 'Not set'}</p>
-                </div>
+          {/* Location */}
+          {appointment.location && (
+            <div className="flex items-center gap-2">
+              <MapPin className="h-4 w-4 text-muted-foreground" />
+              <div>
+                <p className="text-sm font-medium">Location</p>
+                <p className="text-sm text-muted-foreground">{appointment.location.name}</p>
               </div>
-              
-              {appointment.totalAmount && (
-                <div>
-                  <label className="text-sm font-medium text-slate-600">Total Amount</label>
-                  <p className="text-lg font-semibold mt-1">${appointment.totalAmount}</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+            </div>
+          )}
 
-          {/* Timestamps */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <FileText className="h-5 w-5" />
-                Activity Log
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <label className="text-sm font-medium text-slate-600">Created</label>
-                  <p className="text-lg mt-1">{new Date(appointment.createdAt).toLocaleString()}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-slate-600">Last Updated</label>
-                  <p className="text-lg mt-1">{new Date(appointment.updatedAt).toLocaleString()}</p>
-                </div>
-              </div>
-              
-              {(appointment.checkedInAt || appointment.checkedOutAt) && (
-                <div className="grid grid-cols-2 gap-6">
-                  {appointment.checkedInAt && (
-                    <div>
-                      <label className="text-sm font-medium text-slate-600">Checked In</label>
-                      <p className="text-lg mt-1">{new Date(appointment.checkedInAt).toLocaleString()}</p>
-                    </div>
-                  )}
-                  {appointment.checkedOutAt && (
-                    <div>
-                      <label className="text-sm font-medium text-slate-600">Checked Out</label>
-                      <p className="text-lg mt-1">{new Date(appointment.checkedOutAt).toLocaleString()}</p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          {/* Appointment Notes */}
+          {appointment.notes && (
+            <div>
+              <h3 className="font-semibold mb-2">Appointment Notes</h3>
+              <p className="text-sm text-muted-foreground bg-gray-50 p-3 rounded">
+                {appointment.notes}
+              </p>
+            </div>
+          )}
+
+          {/* Health Notes */}
+          {appointment.healthNotes && (
+            <div>
+              <h3 className="font-semibold mb-2">Health Notes</h3>
+              <p className="text-sm text-muted-foreground bg-blue-50 p-3 rounded">
+                {appointment.healthNotes}
+              </p>
+            </div>
+          )}
+
+          <Separator />
+
+          {/* Action Buttons */}
+          <div className="flex flex-wrap gap-2">
+            {canCheckIn && (
+              <Button 
+                onClick={() => {
+                  onCheckIn(appointment);
+                  onOpenChange(false);
+                }}
+                className="flex items-center gap-2"
+              >
+                <LogIn className="h-4 w-4" />
+                Check In
+              </Button>
+            )}
+            
+            {canCheckOut && (
+              <Button 
+                onClick={() => {
+                  onCheckOut(appointment);
+                  onOpenChange(false);
+                }}
+                variant="outline"
+                className="flex items-center gap-2"
+              >
+                <LogOut className="h-4 w-4" />
+                Check Out
+              </Button>
+            )}
+
+            <Button 
+              onClick={() => {
+                onEdit(appointment);
+                onOpenChange(false);
+              }}
+              variant="outline"
+              className="flex items-center gap-2"
+            >
+              <Edit className="h-4 w-4" />
+              Edit
+            </Button>
+
+            <Button 
+              onClick={() => {
+                onDelete(appointment);
+                onOpenChange(false);
+              }}
+              variant="destructive"
+              className="flex items-center gap-2"
+            >
+              <Trash2 className="h-4 w-4" />
+              Delete
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

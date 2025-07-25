@@ -14,7 +14,8 @@ import LatePickupBoardingModal from "@/components/late-pickup-boarding-modal";
 import AddKennelModal from "@/components/add-kennel-modal";
 import CheckInModal from "@/components/check-in-modal";
 import CheckoutModal from "@/components/checkout-modal";
-import AppointmentModal from "@/components/appointment-modal";
+import AppointmentDetailsModal from "@/components/appointment-details-modal";
+
 
 export default function BoardingCalendar() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -122,6 +123,43 @@ export default function BoardingCalendar() {
     setCheckoutModalOpen(true);
   };
 
+  const handleEditAppointment = (appointment: AppointmentWithDetails) => {
+    setSelectedAppointment(appointment);
+    setBoardingModalOpen(true);
+  };
+
+  const handleDeleteAppointment = (appointment: AppointmentWithDetails) => {
+    // Add delete functionality here
+    console.log('Delete appointment:', appointment);
+    // You can implement actual delete API call here
+  };
+
+  // Get appointment color based on service type
+  const getAppointmentColor = (appointment: AppointmentWithDetails) => {
+    switch (appointment.type) {
+      case 'grooming': return 'bg-blue-500 border-blue-600';
+      case 'boarding': return 'bg-purple-500 border-purple-600';
+      case 'veterinary': return 'bg-green-500 border-green-600';
+      case 'daycare': return 'bg-yellow-500 border-yellow-600';
+      case 'checkup': return 'bg-indigo-500 border-indigo-600';
+      default: return 'bg-gray-500 border-gray-600';
+    }
+  };
+
+  // Get status color
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'scheduled': return 'bg-blue-100 text-blue-800 border-blue-200';
+      case 'checked_in': return 'bg-green-100 text-green-800 border-green-200';
+      case 'in_progress': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+      case 'completed': return 'bg-purple-100 text-purple-800 border-purple-200';
+      case 'checked_out': return 'bg-gray-100 text-gray-800 border-gray-200';
+      case 'cancelled': return 'bg-red-100 text-red-800 border-red-200';
+      case 'no_show': return 'bg-orange-100 text-orange-800 border-orange-200';
+      default: return 'bg-gray-100 text-gray-800 border-gray-200';
+    }
+  };
+
   const selectedDateAppointments = selectedDate ? getBoardingAppointmentsForDate(selectedDate) : [];
 
   return (
@@ -219,17 +257,20 @@ export default function BoardingCalendar() {
                         return (
                           <div
                             key={appointment.id}
-                            className={`text-xs p-1 rounded border-l-2 relative group ${
-                              isOverdue 
-                                ? 'bg-red-100 text-red-800 border-red-500' 
-                                : 'bg-orange-100 text-orange-800 border-orange-500'
-                            }`}
+                            className={`text-xs p-1 rounded border-l-2 relative group cursor-pointer hover:shadow-sm ${getAppointmentColor(appointment)} text-white`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleViewDetails(appointment);
+                            }}
                           >
                             <div className="font-medium truncate">
                               {appointment.client?.name || appointment.walkInClientName}
                             </div>
-                            <div className={isOverdue ? 'text-red-600' : 'text-orange-600'}>
+                            <div className="truncate">
                               {appointment.pet?.name || appointment.walkInPetName}
+                            </div>
+                            <div className="truncate text-xs opacity-90">
+                              {appointment.type}
                             </div>
                             {isOverdue && (
                               <Button
@@ -385,14 +426,14 @@ export default function BoardingCalendar() {
         appointment={selectedAppointment}
       />
 
-      <AppointmentModal
-        open={appointmentDetailsModalOpen}
+      <AppointmentDetailsModal
+        isOpen={appointmentDetailsModalOpen}
         onOpenChange={setAppointmentDetailsModalOpen}
         appointment={selectedAppointment}
-        onEdit={() => {
-          setAppointmentDetailsModalOpen(false);
-          setBoardingModalOpen(true);
-        }}
+        onCheckIn={handleCheckIn}
+        onCheckOut={handleCheckOut}
+        onEdit={handleEditAppointment}
+        onDelete={handleDeleteAppointment}
       />
       </div>
 
@@ -445,12 +486,17 @@ export default function BoardingCalendar() {
                   <Card key={appointment.id} className="cursor-pointer hover:shadow-md transition-shadow">
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between mb-2">
-                        <div>
-                          <p className="font-medium">{appointment.client?.name || appointment.walkInClientName}</p>
-                          <p className="text-sm text-muted-foreground">{appointment.pet?.name || appointment.walkInPetName}</p>
+                        <div className="flex items-center gap-2">
+                          <div 
+                            className={`w-3 h-3 rounded-full ${getAppointmentColor(appointment).split(' ')[0]}`}
+                          />
+                          <div>
+                            <p className="font-medium">{appointment.client?.name || appointment.walkInClientName}</p>
+                            <p className="text-sm text-muted-foreground">{appointment.pet?.name || appointment.walkInPetName}</p>
+                          </div>
                         </div>
-                        <Badge variant="outline">
-                          {appointment.status}
+                        <Badge className={getStatusColor(appointment.status)}>
+                          {appointment.status.replace('_', ' ').toUpperCase()}
                         </Badge>
                       </div>
                       
@@ -483,7 +529,7 @@ export default function BoardingCalendar() {
                             Check In
                           </Button>
                         )}
-                        {appointment.status === 'checked-in' && (
+                        {['checked_in', 'in_progress', 'completed'].includes(appointment.status) && (
                           <Button 
                             size="sm" 
                             variant="default"
