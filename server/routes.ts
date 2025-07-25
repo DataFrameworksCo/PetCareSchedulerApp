@@ -2001,7 +2001,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/kennels", requireAuth, checkPermission("settings", "edit"), async (req, res) => {
+  app.post("/api/kennels", requireAuth, async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
       const kennelDataWithOrg = { ...req.body, organizationId };

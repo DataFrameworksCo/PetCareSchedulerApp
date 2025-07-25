@@ -18,6 +18,9 @@ const kennelFormSchema = insertKennelSchema.extend({
   kennelNumber: z.string().min(1, "Kennel number is required"),
   kennelType: z.enum(["small", "large", "custom"]),
   maxCapacity: z.number().min(1).max(5),
+  dailyRate: z.string().optional(),
+  size: z.string().optional(),
+  notes: z.string().optional(),
 });
 
 interface AddKennelModalProps {
