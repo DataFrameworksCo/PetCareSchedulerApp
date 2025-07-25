@@ -9,15 +9,20 @@ import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday
 import { formatLocalDate } from "@/lib/date-utils";
 import { AppointmentWithDetails } from "@shared/schema";
 import GroomingAppointmentModal from "../components/grooming-appointment-modal";
-import AppointmentModal from "@/components/appointment-modal";
+import AppointmentDetailsModal from "@/components/appointment-details-modal";
+import CheckInModal from "@/components/check-in-modal";
+import CheckoutModal from "@/components/checkout-modal";
 
 export default function GroomingCalendar() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [appointmentModalOpen, setAppointmentModalOpen] = useState(false);
+  const [appointmentDetailsModalOpen, setAppointmentDetailsModalOpen] = useState(false);
+  const [checkInModalOpen, setCheckInModalOpen] = useState(false);
+  const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState<AppointmentWithDetails | null>(null);
   const [viewMode, setViewMode] = useState<'calendar' | 'stations'>('calendar');
+  const [sortBy, setSortBy] = useState<'time' | 'created' | 'alphabetical' | 'numerical'>('time');
 
   const { data: appointments = [] } = useQuery<AppointmentWithDetails[]>({
     queryKey: ["/api/appointments"],
@@ -67,7 +72,26 @@ export default function GroomingCalendar() {
 
   const getGroomingAppointmentsForDate = (date: Date) => {
     const dateString = formatLocalDate(date);
-    return groomingAppointments.filter(apt => apt.date === dateString);
+    return groomingAppointments
+      .filter(apt => apt.date === dateString)
+      .sort((a, b) => {
+        switch (sortBy) {
+          case 'time':
+            return a.time.localeCompare(b.time);
+          case 'created':
+            return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+          case 'alphabetical':
+            const nameA = (a.client?.name || a.walkInClientName || '').toLowerCase();
+            const nameB = (b.client?.name || b.walkInClientName || '').toLowerCase();
+            return nameA.localeCompare(nameB);
+          case 'numerical':
+            const idA = a.id || 0;
+            const idB = b.id || 0;
+            return idA - idB;
+          default:
+            return 0;
+        }
+      });
   };
 
   const selectedDateAppointments = selectedDate ? getGroomingAppointmentsForDate(selectedDate) : [];
@@ -81,30 +105,56 @@ export default function GroomingCalendar() {
     setCreateModalOpen(true);
   };
 
-  const handleAppointmentClick = (appointment: AppointmentWithDetails) => {
+  const handleViewDetails = (appointment: AppointmentWithDetails) => {
     setSelectedAppointment(appointment);
-    setAppointmentModalOpen(true);
+    setAppointmentDetailsModalOpen(true);
   };
 
+  const handleCheckIn = (appointment: AppointmentWithDetails) => {
+    setSelectedAppointment(appointment);
+    setCheckInModalOpen(true);
+  };
+
+  const handleCheckOut = (appointment: AppointmentWithDetails) => {
+    setSelectedAppointment(appointment);
+    setCheckoutModalOpen(true);
+  };
+
+  const handleEditAppointment = (appointment: AppointmentWithDetails) => {
+    setSelectedAppointment(appointment);
+    setCreateModalOpen(true);
+  };
+
+  const handleDeleteAppointment = (appointment: AppointmentWithDetails) => {
+    // Add delete functionality here
+    console.log('Delete appointment:', appointment);
+    // You can implement actual delete API call here
+  };
+
+  // Get appointment color based on service type
   const getAppointmentColor = (appointment: AppointmentWithDetails) => {
-    const appointmentColor = appointment.color || '#3b82f6'; // Default blue color
-    
-    // Convert hex to RGB for lighter background
-    const hexToRgb = (hex: string) => {
-      const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-      return result ? {
-        r: parseInt(result[1], 16),
-        g: parseInt(result[2], 16),
-        b: parseInt(result[3], 16)
-      } : { r: 59, g: 130, b: 246 }; // Default blue
-    };
-    
-    const rgb = hexToRgb(appointmentColor);
-    return {
-      backgroundColor: `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.1)`,
-      borderColor: appointmentColor,
-      color: appointmentColor
-    };
+    switch (appointment.type) {
+      case 'grooming': return 'bg-blue-500 border-blue-600';
+      case 'boarding': return 'bg-purple-500 border-purple-600';
+      case 'veterinary': return 'bg-green-500 border-green-600';
+      case 'daycare': return 'bg-yellow-500 border-yellow-600';
+      case 'checkup': return 'bg-indigo-500 border-indigo-600';
+      default: return 'bg-gray-500 border-gray-600';
+    }
+  };
+
+  // Get status color
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'scheduled': return 'bg-blue-100 text-blue-800 border-blue-200';
+      case 'checked_in': return 'bg-green-100 text-green-800 border-green-200';
+      case 'in_progress': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+      case 'completed': return 'bg-purple-100 text-purple-800 border-purple-200';
+      case 'checked_out': return 'bg-gray-100 text-gray-800 border-gray-200';
+      case 'cancelled': return 'bg-red-100 text-red-800 border-red-200';
+      case 'no_show': return 'bg-orange-100 text-orange-800 border-orange-200';
+      default: return 'bg-gray-100 text-gray-800 border-gray-200';
+    }
   };
 
   return (
@@ -137,6 +187,17 @@ export default function GroomingCalendar() {
                   Stations
                 </div>
               </SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={sortBy} onValueChange={(value: 'time' | 'created' | 'alphabetical' | 'numerical') => setSortBy(value)}>
+            <SelectTrigger className="w-[140px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="time">Sort by Time</SelectItem>
+              <SelectItem value="created">Sort by Created</SelectItem>
+              <SelectItem value="alphabetical">Sort A-Z</SelectItem>
+              <SelectItem value="numerical">Sort by ID</SelectItem>
             </SelectContent>
           </Select>
           <Button onClick={() => handleNewGroomingAppointment()}>
@@ -202,25 +263,22 @@ export default function GroomingCalendar() {
                     
                     <div className="space-y-1">
                       {dayAppointments.slice(0, 3).map((appointment) => {
-                        const colorStyle = getAppointmentColor(appointment);
                         return (
                         <div
                           key={appointment.id}
-                          className="text-xs p-1 rounded border cursor-pointer hover:opacity-80"
-                          style={{
-                            backgroundColor: colorStyle.backgroundColor,
-                            borderColor: colorStyle.borderColor,
-                            color: colorStyle.color
-                          }}
+                          className={`text-xs p-1 rounded border-l-2 cursor-pointer hover:shadow-sm ${getAppointmentColor(appointment)} text-white`}
                           onClick={(e) => {
                             e.stopPropagation();
-                            handleAppointmentClick(appointment);
+                            handleViewDetails(appointment);
                           }}
                         >
                           <div className="font-medium truncate">
-                            {appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name}
+                            {appointment.client?.name || appointment.walkInClientName}
                           </div>
-                          <div className="text-xs opacity-75">
+                          <div className="truncate">
+                            {appointment.pet?.name || appointment.walkInPetName}
+                          </div>
+                          <div className="text-xs opacity-90">
                             {appointment.time}
                           </div>
                         </div>
@@ -248,14 +306,27 @@ export default function GroomingCalendar() {
         selectedDate={selectedDate}
       />
 
-      {selectedAppointment && (
-        <AppointmentModal
-          open={appointmentModalOpen}
-          onOpenChange={setAppointmentModalOpen}
-          appointment={selectedAppointment}
-          mode="view"
-        />
-      )}
+      <AppointmentDetailsModal
+        open={appointmentDetailsModalOpen}
+        onOpenChange={setAppointmentDetailsModalOpen}
+        appointment={selectedAppointment}
+        onCheckIn={handleCheckIn}
+        onCheckOut={handleCheckOut}
+        onEdit={handleEditAppointment}
+        onDelete={handleDeleteAppointment}
+      />
+
+      <CheckInModal
+        open={checkInModalOpen}
+        onOpenChange={setCheckInModalOpen}
+        appointment={selectedAppointment}
+      />
+
+      <CheckoutModal
+        open={checkoutModalOpen}
+        onOpenChange={setCheckoutModalOpen}
+        appointment={selectedAppointment}
+      />
       </div>
 
       {/* Side Panel for Selected Date */}
@@ -284,9 +355,22 @@ export default function GroomingCalendar() {
             </Button>
 
             <div className="space-y-3">
-              <h4 className="font-medium text-sm text-muted-foreground">
-                Appointments ({selectedDateAppointments.length})
-              </h4>
+              <div className="flex items-center justify-between">
+                <h4 className="font-medium text-sm text-muted-foreground">
+                  Appointments ({selectedDateAppointments.length})
+                </h4>
+                <Select value={sortBy} onValueChange={(value: 'time' | 'created' | 'alphabetical' | 'numerical') => setSortBy(value)}>
+                  <SelectTrigger className="w-[120px] h-8">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="time">Time</SelectItem>
+                    <SelectItem value="created">Created</SelectItem>
+                    <SelectItem value="alphabetical">A-Z</SelectItem>
+                    <SelectItem value="numerical">ID</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               
               {selectedDateAppointments.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-8">
@@ -316,24 +400,37 @@ export default function GroomingCalendar() {
                         </div>
                       )}
 
-                      <div className="flex gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleAppointmentClick(appointment)}
-                        >
-                          View Details
-                        </Button>
-                        {appointment.status === 'scheduled' && (
-                          <Button size="sm" variant="default">
-                            Check In
+                      <div className="flex items-center justify-between">
+                        <Badge className={getStatusColor(appointment.status)}>
+                          {appointment.status.replace('_', ' ').toUpperCase()}
+                        </Badge>
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleViewDetails(appointment)}
+                          >
+                            View Details
                           </Button>
-                        )}
-                        {appointment.status === 'in-progress' && (
-                          <Button size="sm" variant="default">
-                            Check Out
-                          </Button>
-                        )}
+                          {(appointment.status === 'scheduled' || appointment.status === 'checked_in') && (
+                            <Button 
+                              size="sm" 
+                              variant="default"
+                              onClick={() => handleCheckIn(appointment)}
+                            >
+                              Check In
+                            </Button>
+                          )}
+                          {(appointment.status === 'in_progress' || appointment.status === 'checked_in') && (
+                            <Button 
+                              size="sm" 
+                              variant="default"
+                              onClick={() => handleCheckOut(appointment)}
+                            >
+                              Check Out
+                            </Button>
+                          )}
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
