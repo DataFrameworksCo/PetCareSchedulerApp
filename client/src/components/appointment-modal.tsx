@@ -697,7 +697,9 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
                               <CommandList>
                                 <CommandEmpty>No client found.</CommandEmpty>
                                 <CommandGroup>
-                                  {clients.map((client) => (
+                                  {clients
+                                    .sort((a, b) => a.name.localeCompare(b.name))
+                                    .map((client) => (
                                     <CommandItem
                                       key={client.id}
                                       value={client.name}

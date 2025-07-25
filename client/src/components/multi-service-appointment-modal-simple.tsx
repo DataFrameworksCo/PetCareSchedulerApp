@@ -176,6 +176,7 @@ export default function MultiServiceAppointmentModal({
   const { toast } = useToast();
   const [isWalkIn, setIsWalkIn] = useState(false);
   const [breedOpen, setBreedOpen] = useState(false);
+  const [clientOpen, setClientOpen] = useState(false);
 
   const form = useForm<MultiServiceAppointmentFormData>({
     resolver: zodResolver(multiServiceAppointmentSchema),
@@ -493,20 +494,53 @@ export default function MultiServiceAppointmentModal({
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Client</FormLabel>
-                          <Select onValueChange={(value) => field.onChange(parseInt(value))}>
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select client" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {clients.map((client) => (
-                                <SelectItem key={client.id} value={client.id.toString()}>
-                                  {client.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                          <Popover open={clientOpen} onOpenChange={setClientOpen}>
+                            <PopoverTrigger asChild>
+                              <FormControl>
+                                <Button
+                                  variant="outline"
+                                  role="combobox"
+                                  aria-expanded={clientOpen}
+                                  className="w-full justify-between"
+                                >
+                                  {field.value 
+                                    ? clients.find(client => client.id === field.value)?.name || "Select client..."
+                                    : "Select client..."}
+                                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                </Button>
+                              </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-full p-0">
+                              <Command>
+                                <CommandInput placeholder="Search clients..." />
+                                <CommandList>
+                                  <CommandEmpty>No client found.</CommandEmpty>
+                                  <CommandGroup>
+                                    {clients
+                                      .sort((a, b) => a.name.localeCompare(b.name))
+                                      .map((client) => (
+                                      <CommandItem
+                                        key={client.id}
+                                        value={client.name}
+                                        onSelect={() => {
+                                          field.onChange(client.id);
+                                          setClientOpen(false);
+                                        }}
+                                      >
+                                        <Check
+                                          className={cn(
+                                            "mr-2 h-4 w-4",
+                                            field.value === client.id ? "opacity-100" : "opacity-0"
+                                          )}
+                                        />
+                                        {client.name}
+                                      </CommandItem>
+                                    ))}
+                                  </CommandGroup>
+                                </CommandList>
+                              </Command>
+                            </PopoverContent>
+                          </Popover>
                           <FormMessage />
                         </FormItem>
                       )}
