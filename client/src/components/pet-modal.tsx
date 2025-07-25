@@ -11,7 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
-import { Check, ChevronsUpDown, Tag, X, Plus } from "lucide-react";
+import { Check, ChevronsUpDown, Tag, X, Plus, Upload, Camera } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -121,6 +121,8 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
   const [showCreateTag, setShowCreateTag] = useState(false);
   const [newTagName, setNewTagName] = useState("");
   const [newTagColor, setNewTagColor] = useState("#3b82f6");
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   const { data: allTags = [] } = useQuery<TagType[]>({
     queryKey: ["/api/tags"],
@@ -197,6 +199,66 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
     }
   }, [pet?.id, petTags]);
 
+  // Handle image selection
+  const handleImageSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      // Check file type
+      const validTypes = ['image/jpeg', 'image/jpg', 'image/png'];
+      if (!validTypes.includes(file.type)) {
+        toast({
+          title: "Invalid File Type",
+          description: "Please select a JPEG or PNG image file.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Check file size (limit to 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        toast({
+          title: "File Too Large",
+          description: "Please select an image under 5MB.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      setSelectedImage(file);
+      
+      // Create preview
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setImagePreview(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Clear selected image
+  const clearImage = () => {
+    setSelectedImage(null);
+    setImagePreview(null);
+  };
+
+  // Reset image state when modal closes or pet changes
+  useEffect(() => {
+    if (!open) {
+      setSelectedImage(null);
+      setImagePreview(null);
+    }
+  }, [open]);
+
+  // Set existing pet image preview if available
+  useEffect(() => {
+    if (pet?.photos && Array.isArray(pet.photos) && pet.photos.length > 0) {
+      setImagePreview(pet.photos[0]);
+    } else {
+      setImagePreview(null);
+    }
+    setSelectedImage(null);
+  }, [pet]);
+
   const createMutation = useMutation({
     mutationFn: async (data: FormData) => {
       // Ensure birthDate is handled properly
@@ -204,8 +266,27 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
         ...data,
         birthDate: data.birthDate || undefined,
       };
-      const response = await apiRequest("POST", "/api/pets", processedData);
-      return response.json();
+      
+      // Handle image upload
+      if (selectedImage) {
+        const formData = new FormData();
+        formData.append('image', selectedImage);
+        formData.append('petData', JSON.stringify(processedData));
+        
+        const response = await fetch('/api/pets/with-image', {
+          method: 'POST',
+          body: formData,
+        });
+        
+        if (!response.ok) {
+          throw new Error('Failed to create pet with image');
+        }
+        
+        return response.json();
+      } else {
+        const response = await apiRequest("POST", "/api/pets", processedData);
+        return response.json();
+      }
     },
     onSuccess: async (newPet) => {
       // Add tags to the new pet
@@ -231,7 +312,28 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
       console.log("Pet ID:", pet?.id);
       
       try {
-        const response = await apiRequest("PUT", `/api/pets/${pet?.id}`, data);
+        let response;
+        
+        // Handle image upload for updates
+        if (selectedImage) {
+          const formData = new FormData();
+          formData.append('image', selectedImage);
+          formData.append('petData', JSON.stringify(data));
+          
+          response = await fetch(`/api/pets/${pet?.id}/with-image`, {
+            method: 'PUT',
+            body: formData,
+          });
+          
+          if (!response.ok) {
+            throw new Error('Failed to update pet with image');
+          }
+          
+          response = { json: () => response.json() };
+        } else {
+          response = await apiRequest("PUT", `/api/pets/${pet?.id}`, data);
+        }
+        
         console.log("Pet update response:", response);
         
         // Update tags - remove old ones and add new ones
@@ -637,6 +739,61 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
                 </FormItem>
               )}
             />
+
+            {/* Image Upload Section */}
+            <div>
+              <FormLabel className="text-sm font-medium mb-3 block">Pet Photo (Optional)</FormLabel>
+              <div className="space-y-3">
+                {/* Image Preview */}
+                {imagePreview && (
+                  <div className="relative inline-block">
+                    <img
+                      src={imagePreview}
+                      alt="Pet preview"
+                      className="w-32 h-32 object-cover rounded-lg border-2 border-gray-200"
+                    />
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      className="absolute -top-2 -right-2 h-6 w-6 rounded-full p-0"
+                      onClick={clearImage}
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </div>
+                )}
+                
+                {/* Upload Button */}
+                {!imagePreview && (
+                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                    <Camera className="mx-auto h-12 w-12 text-gray-400 mb-2" />
+                    <div className="text-sm text-gray-600 mb-2">
+                      Upload a photo of your pet
+                    </div>
+                    <div className="text-xs text-gray-500 mb-4">
+                      JPEG or PNG files only (Max 5MB)
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => document.getElementById('pet-image-input')?.click()}
+                      className="flex items-center gap-2"
+                    >
+                      <Upload className="h-4 w-4" />
+                      Choose File
+                    </Button>
+                    <input
+                      id="pet-image-input"
+                      type="file"
+                      accept="image/jpeg,image/jpg,image/png"
+                      onChange={handleImageSelect}
+                      className="hidden"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
 
             {/* Tags Section */}
             <div>

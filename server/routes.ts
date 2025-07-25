@@ -1,5 +1,9 @@
 import type { Express } from "express";
+import express from "express";
 import { createServer, type Server } from "http";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
 import { storage } from "./storage";
 import { insertClientSchema, insertPetSchema, insertAppointmentSchema, insertUserSchema, insertRoleSchema, insertReportSchema, insertBusinessHoursSchema, insertClosureDateSchema, insertLocationSchema, insertPeriodicReportSchema, strongPasswordSchema, insertTicketSchema, insertTicketResponseSchema, insertHelpdeskTicketSchema, insertHelpdeskMessageSchema, insertNotificationSchema, insertCustomBreedSchema, insertKennelSchema } from "@shared/schema";
 import { emailService } from "./email-service";
@@ -38,6 +42,40 @@ const checkPermission = (resource: string, action: string) => {
 };
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Create uploads directory if it doesn't exist
+  const uploadsDir = path.join(process.cwd(), 'uploads');
+  if (!fs.existsSync(uploadsDir)) {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+  }
+
+  // Multer configuration for image uploads
+  const storage_multer = multer.diskStorage({
+    destination: (req, file, cb) => {
+      cb(null, uploadsDir);
+    },
+    filename: (req, file, cb) => {
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+      cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+    }
+  });
+
+  const upload = multer({
+    storage: storage_multer,
+    limits: {
+      fileSize: 5 * 1024 * 1024, // 5MB limit
+    },
+    fileFilter: (req, file, cb) => {
+      if (file.mimetype === 'image/jpeg' || file.mimetype === 'image/jpg' || file.mimetype === 'image/png') {
+        cb(null, true);
+      } else {
+        cb(new Error('Only JPEG and PNG files are allowed'));
+      }
+    }
+  });
+
+  // Serve uploaded images
+  app.use('/uploads', express.static(uploadsDir));
+
   // Session configuration
   const sessionTtl = 7 * 24 * 60 * 60 * 1000; // 1 week
   const pgStore = connectPgSimple(session);
@@ -1583,6 +1621,110 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Transfer pet ownership error:", error);
       res.status(500).json({ message: error.message || "Failed to transfer pet ownership" });
+    }
+  });
+
+  // Create pet with image
+  app.post("/api/pets/with-image", requireAuth, upload.single('image'), async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      console.log("Creating pet with image. Body:", req.body);
+      console.log("File:", req.file);
+      
+      // Parse pet data from form
+      const petData = JSON.parse(req.body.petData);
+      const petDataWithOrg = { ...petData, organizationId };
+      console.log("Pet data with org:", petDataWithOrg);
+      
+      // Validate pet data
+      const validatedPetData = insertPetSchema.parse(petDataWithOrg);
+      
+      // Create pet
+      const pet = await storage.createPet(validatedPetData);
+      console.log("Pet created:", pet);
+      
+      // If image was uploaded, update pet with image path
+      if (req.file) {
+        const imagePath = `/uploads/${req.file.filename}`;
+        const updatedPet = await storage.updatePet(pet.id, { imageUrl: imagePath }, organizationId);
+        res.status(201).json(updatedPet);
+      } else {
+        res.status(201).json(pet);
+      }
+    } catch (error) {
+      // Clean up uploaded file on error
+      if (req.file) {
+        fs.unlinkSync(req.file.path);
+      }
+      console.error("Pet creation with image error:", error);
+      if (error.issues) {
+        console.error("Validation issues:", error.issues);
+        res.status(400).json({ 
+          message: "Invalid pet data", 
+          errors: error.issues.map(i => `${i.path.join('.')}: ${i.message}`)
+        });
+      } else {
+        res.status(400).json({ message: "Invalid pet data", error: error.message });
+      }
+    }
+  });
+
+  // Pet image upload routes
+  app.post("/api/pets/:id/image", requireAuth, upload.single('image'), async (req, res) => {
+    try {
+      const petId = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
+      
+      if (!req.file) {
+        return res.status(400).json({ message: "No image file provided" });
+      }
+
+      // Update pet with image path
+      const imagePath = `/uploads/${req.file.filename}`;
+      const pet = await storage.updatePet(petId, { imageUrl: imagePath }, organizationId);
+      
+      if (!pet) {
+        // Clean up uploaded file if pet not found
+        fs.unlinkSync(req.file.path);
+        return res.status(404).json({ message: "Pet not found" });
+      }
+
+      res.json({ imageUrl: imagePath, pet });
+    } catch (error) {
+      // Clean up uploaded file on error
+      if (req.file) {
+        fs.unlinkSync(req.file.path);
+      }
+      console.error("Pet image upload error:", error);
+      res.status(500).json({ message: "Failed to upload image" });
+    }
+  });
+
+  app.delete("/api/pets/:id/image", requireAuth, async (req, res) => {
+    try {
+      const petId = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
+      
+      // Get current pet to find existing image
+      const currentPet = await storage.getPet(petId, organizationId);
+      if (!currentPet) {
+        return res.status(404).json({ message: "Pet not found" });
+      }
+
+      // Delete old image file if it exists
+      if (currentPet.imageUrl) {
+        const imagePath = path.join(process.cwd(), currentPet.imageUrl);
+        if (fs.existsSync(imagePath)) {
+          fs.unlinkSync(imagePath);
+        }
+      }
+
+      // Update pet to remove image URL
+      const pet = await storage.updatePet(petId, { imageUrl: null }, organizationId);
+      res.json({ pet });
+    } catch (error) {
+      console.error("Pet image delete error:", error);
+      res.status(500).json({ message: "Failed to delete image" });
     }
   });
 

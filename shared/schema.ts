@@ -69,6 +69,7 @@ export const pets = pgTable("pets", {
   deceasedDate: timestamp("deceased_date"),
   
   // New features
+  imageUrl: text("image_url"), // Primary pet image URL/path
   photos: jsonb("photos"), // Array of photo URLs/paths
   lastGroomingDate: timestamp("last_grooming_date"),
   groomingFrequency: integer("grooming_frequency"), // Recommended days between grooming
