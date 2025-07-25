@@ -49,6 +49,23 @@ export default function Appointments() {
     queryKey: ["/api/appointments"],
   });
 
+  // Listen for schedule appointment events from check-in/checkout modals
+  useEffect(() => {
+    const handleScheduleAppointment = (event: CustomEvent) => {
+      const { clientId, petId } = event.detail;
+      // Set the client/pet data and open appointment modal
+      setSelectedAppointment(undefined); // Clear selected appointment for new booking
+      setAppointmentModalOpen(true);
+      // You could pass clientId/petId to the modal if needed
+    };
+
+    window.addEventListener('schedule-appointment', handleScheduleAppointment as EventListener);
+    
+    return () => {
+      window.removeEventListener('schedule-appointment', handleScheduleAppointment as EventListener);
+    };
+  }, []);
+
   // Check for late appointments
   useEffect(() => {
     // Don't check for late appointments if modal is already open or appointments are loading
@@ -220,7 +237,7 @@ export default function Appointments() {
   };
 
   const getStatusBadge = (status: string) => {
-    const statusColors = {
+    const statusColors: { [key: string]: string } = {
       'scheduled': 'bg-blue-100 text-blue-800',
       'checked-in': 'bg-green-100 text-green-800',
       'in-progress': 'bg-yellow-100 text-yellow-800',
@@ -671,7 +688,7 @@ export default function Appointments() {
       <LateAppointmentModal
         open={lateAppointmentModalOpen}
         onOpenChange={setLateAppointmentModalOpen}
-        appointment={selectedAppointment}
+        appointment={selectedAppointment || null}
         notificationType={lateAppointmentType}
         onAcknowledged={(appointmentId) => {
           // Add to acknowledged set to prevent re-triggering
@@ -685,7 +702,7 @@ export default function Appointments() {
       <CheckoutModal
         open={checkOutModalOpen}
         onOpenChange={setCheckOutModalOpen}
-        appointment={selectedAppointment}
+        appointment={selectedAppointment || null}
         onScheduleNext={() => {
           if (selectedAppointment) {
             // Pre-fill the appointment modal with the same client and pet

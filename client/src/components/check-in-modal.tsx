@@ -86,6 +86,24 @@ export default function CheckInModal({ appointment, open, onOpenChange }: CheckI
       setCheckInNotes("");
       setHealthNotes("");
       setEmergencyContact("");
+      
+      // Ask if user wants to schedule another appointment
+      setTimeout(() => {
+        const shouldSchedule = window.confirm(
+          `${appointment?.isWalkIn ? appointment.walkInPetName : appointment?.pet?.name} has been successfully checked in!\n\nWould you like to schedule another appointment for this client?`
+        );
+        
+        if (shouldSchedule && appointment) {
+          // Open appointment modal with pre-filled client data
+          const event = new CustomEvent('schedule-appointment', {
+            detail: {
+              clientId: appointment.clientId,
+              petId: appointment.petId
+            }
+          });
+          window.dispatchEvent(event);
+        }
+      }, 1000);
     },
     onError: () => {
       toast({ title: "Error", description: "Failed to check in", variant: "destructive" });

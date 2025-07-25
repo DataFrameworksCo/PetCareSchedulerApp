@@ -82,7 +82,26 @@ export default function CheckoutModal({ open, onOpenChange, appointment, onSched
       onOpenChange(false);
       form.reset();
       
-      // Show reschedule prompt after successful checkout
+      // Ask if user wants to schedule another appointment after checkout
+      setTimeout(() => {
+        const petName = appointment.isWalkIn ? appointment.walkInPetName : appointment.pet?.name;
+        const shouldSchedule = window.confirm(
+          `${petName} has been successfully checked out!\n\nWould you like to schedule another appointment for this client?`
+        );
+        
+        if (shouldSchedule) {
+          // Open appointment modal with pre-filled client data
+          const event = new CustomEvent('schedule-appointment', {
+            detail: {
+              clientId: appointment.clientId,
+              petId: appointment.petId
+            }
+          });
+          window.dispatchEvent(event);
+        }
+      }, 1000);
+      
+      // Show reschedule prompt after successful checkout (legacy)
       if (onScheduleNext) {
         setShowReschedulePrompt(true);
       }

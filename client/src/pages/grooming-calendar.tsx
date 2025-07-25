@@ -23,6 +23,23 @@ export default function GroomingCalendar() {
     queryKey: ["/api/appointments"],
   });
 
+  // Listen for schedule appointment events from check-in/checkout modals
+  useEffect(() => {
+    const handleScheduleAppointment = (event: CustomEvent) => {
+      const { clientId, petId } = event.detail;
+      // Set the client/pet data and open appointment modal
+      setSelectedAppointment(null); // Clear selected appointment for new booking
+      setCreateModalOpen(true);
+      // You could pass clientId/petId to the modal if needed
+    };
+
+    window.addEventListener('schedule-appointment', handleScheduleAppointment as EventListener);
+    
+    return () => {
+      window.removeEventListener('schedule-appointment', handleScheduleAppointment as EventListener);
+    };
+  }, []);
+
   // Filter appointments for grooming and boarding with grooming services
   const groomingAppointments = appointments.filter(appointment => 
     appointment.type === "grooming" || 

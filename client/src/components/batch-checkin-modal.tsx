@@ -89,25 +89,6 @@ export default function BatchCheckInModal({ appointments, open, onOpenChange, mo
           paymentStatus: apt.paymentStatus,
         }))
       });
-        const payload = mode === 'checkin' ? {
-          notes: apt.notes || globalNotes,
-          healthNotes: apt.healthNotes || globalHealthNotes,
-          emergencyContact: apt.emergencyContact || globalEmergencyContact
-        } : {
-          serviceNotes: apt.serviceNotes,
-          serviceFee: apt.serviceFee,
-          taxAmount: apt.taxAmount,
-          tipAmount: apt.tipAmount,
-          otherFees: apt.otherFees,
-          totalAmount: apt.totalAmount,
-          paymentMethod: apt.paymentMethod,
-          paymentStatus: apt.paymentStatus
-        };
-        
-        return apiRequest("POST", `/api/appointments/${apt.id}/${endpoint}`, payload);
-      });
-      
-      return Promise.all(promises);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
@@ -119,6 +100,28 @@ export default function BatchCheckInModal({ appointments, open, onOpenChange, mo
       });
       onOpenChange(false);
       resetForm();
+      
+      // Ask if user wants to schedule another appointment for any of the clients
+      if (appointments.length > 0) {
+        setTimeout(() => {
+          const action = mode === 'checkin' ? 'checked in' : 'checked out';
+          const clientName = appointments[0]?.isWalkIn ? 'Walk-in Customer' : appointments[0]?.client?.name;
+          const shouldSchedule = window.confirm(
+            `Pets have been successfully ${action}!\n\nWould you like to schedule another appointment for ${clientName}?`
+          );
+          
+          if (shouldSchedule) {
+            // Open appointment modal with pre-filled client data
+            const event = new CustomEvent('schedule-appointment', {
+              detail: {
+                clientId: appointments[0].clientId,
+                petId: appointments[0].petId
+              }
+            });
+            window.dispatchEvent(event);
+          }
+        }, 1000);
+      }
     },
     onError: () => {
       const action = mode === 'checkin' ? 'check in' : 'check out';

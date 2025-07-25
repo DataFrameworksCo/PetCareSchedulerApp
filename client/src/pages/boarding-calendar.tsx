@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,6 +31,23 @@ export default function BoardingCalendar() {
   const { data: kennels = [] } = useQuery<Kennel[]>({
     queryKey: ["/api/kennels"],
   });
+
+  // Listen for schedule appointment events from check-in/checkout modals
+  useEffect(() => {
+    const handleScheduleAppointment = (event: CustomEvent) => {
+      const { clientId, petId } = event.detail;
+      // Set the client/pet data and open appointment modal
+      setSelectedAppointment(null); // Clear selected appointment for new booking
+      setBoardingModalOpen(true);
+      // You could pass clientId/petId to the modal if needed
+    };
+
+    window.addEventListener('schedule-appointment', handleScheduleAppointment as EventListener);
+    
+    return () => {
+      window.removeEventListener('schedule-appointment', handleScheduleAppointment as EventListener);
+    };
+  }, []);
 
   // Filter for boarding appointments only
   const boardingAppointments = appointments.filter(apt => apt.type === 'boarding');
