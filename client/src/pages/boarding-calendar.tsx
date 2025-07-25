@@ -161,8 +161,14 @@ export default function BoardingCalendar() {
     // You can implement actual delete API call here
   };
 
-  // Get appointment color based on service type
+  // Get appointment color based on stored color or fallback to type
   const getAppointmentColor = (appointment: AppointmentWithDetails) => {
+    // Use the stored appointment color if available
+    if (appointment.color) {
+      return `border-l-2 cursor-pointer hover:shadow-sm text-white`;
+    }
+    
+    // Fallback to type-based colors if no color is stored
     switch (appointment.type) {
       case 'grooming': return 'bg-blue-500 border-blue-600';
       case 'boarding': return 'bg-purple-500 border-purple-600';
@@ -171,6 +177,17 @@ export default function BoardingCalendar() {
       case 'checkup': return 'bg-indigo-500 border-indigo-600';
       default: return 'bg-gray-500 border-gray-600';
     }
+  };
+
+  // Get appointment style with custom color
+  const getAppointmentStyle = (appointment: AppointmentWithDetails) => {
+    if (appointment.color) {
+      return {
+        backgroundColor: appointment.color,
+        borderLeftColor: appointment.color,
+      };
+    }
+    return {};
   };
 
   // Get status color
@@ -313,7 +330,8 @@ export default function BoardingCalendar() {
                         return (
                           <div
                             key={appointment.id}
-                            className={`text-xs p-1 rounded border-l-2 relative group cursor-pointer hover:shadow-sm ${getAppointmentColor(appointment)} text-white`}
+                            className={`text-xs p-1 rounded relative group cursor-pointer hover:shadow-sm ${getAppointmentColor(appointment)} text-white`}
+                            style={getAppointmentStyle(appointment)}
                             onClick={(e) => {
                               e.stopPropagation();
                               handleViewDetails(appointment);
@@ -568,12 +586,17 @@ export default function BoardingCalendar() {
                 </p>
               ) : (
                 selectedDateAppointments.map((appointment) => (
-                  <Card key={appointment.id} className="cursor-pointer hover:shadow-md transition-shadow">
+                  <Card 
+                    key={appointment.id} 
+                    className="cursor-pointer hover:shadow-md transition-shadow border-l-4"
+                    style={{ borderLeftColor: appointment.color || '#7c3aed' }}
+                  >
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between mb-2">
                         <div className="flex items-center gap-2">
                           <div 
-                            className={`w-3 h-3 rounded-full ${getAppointmentColor(appointment).split(' ')[0]}`}
+                            className="w-3 h-3 rounded-full"
+                            style={{ backgroundColor: appointment.color || '#7c3aed' }}
                           />
                           <div>
                             <p className="font-medium">{appointment.client?.name || appointment.walkInClientName}</p>
