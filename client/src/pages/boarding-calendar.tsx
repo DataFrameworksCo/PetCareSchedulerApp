@@ -12,6 +12,9 @@ import KennelViewModal from "@/components/kennel-view-modal";
 import BoardingAppointmentModal from "@/components/boarding-appointment-modal";
 import LatePickupBoardingModal from "@/components/late-pickup-boarding-modal";
 import AddKennelModal from "@/components/add-kennel-modal";
+import CheckInModal from "@/components/check-in-modal";
+import CheckoutModal from "@/components/checkout-modal";
+import AppointmentModal from "@/components/appointment-modal";
 
 export default function BoardingCalendar() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -23,6 +26,9 @@ export default function BoardingCalendar() {
   const [selectedKennelDate, setSelectedKennelDate] = useState<Date | null>(null);
   const [selectedAppointment, setSelectedAppointment] = useState<AppointmentWithDetails | null>(null);
   const [viewMode, setViewMode] = useState<'calendar' | 'kennels'>('calendar');
+  const [checkInModalOpen, setCheckInModalOpen] = useState(false);
+  const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
+  const [appointmentDetailsModalOpen, setAppointmentDetailsModalOpen] = useState(false);
 
   const { data: appointments = [] } = useQuery<AppointmentWithDetails[]>({
     queryKey: ["/api/appointments"],
@@ -99,6 +105,21 @@ export default function BoardingCalendar() {
   const handleLatePickup = (appointment: AppointmentWithDetails) => {
     setSelectedAppointment(appointment);
     setLatePickupModalOpen(true);
+  };
+
+  const handleViewDetails = (appointment: AppointmentWithDetails) => {
+    setSelectedAppointment(appointment);
+    setAppointmentDetailsModalOpen(true);
+  };
+
+  const handleCheckIn = (appointment: AppointmentWithDetails) => {
+    setSelectedAppointment(appointment);
+    setCheckInModalOpen(true);
+  };
+
+  const handleCheckOut = (appointment: AppointmentWithDetails) => {
+    setSelectedAppointment(appointment);
+    setCheckoutModalOpen(true);
   };
 
   const selectedDateAppointments = selectedDate ? getBoardingAppointmentsForDate(selectedDate) : [];
@@ -351,6 +372,28 @@ export default function BoardingCalendar() {
         open={addKennelModalOpen}
         onOpenChange={setAddKennelModalOpen}
       />
+
+      <CheckInModal
+        open={checkInModalOpen}
+        onOpenChange={setCheckInModalOpen}
+        appointment={selectedAppointment}
+      />
+
+      <CheckoutModal
+        open={checkoutModalOpen}
+        onOpenChange={setCheckoutModalOpen}
+        appointment={selectedAppointment}
+      />
+
+      <AppointmentModal
+        open={appointmentDetailsModalOpen}
+        onOpenChange={setAppointmentDetailsModalOpen}
+        appointment={selectedAppointment}
+        onEdit={() => {
+          setAppointmentDetailsModalOpen(false);
+          setBoardingModalOpen(true);
+        }}
+      />
       </div>
 
       {/* Side Panel for Selected Date */}
@@ -427,17 +470,25 @@ export default function BoardingCalendar() {
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => setSelectedAppointment(appointment)}
+                          onClick={() => handleViewDetails(appointment)}
                         >
                           View Details
                         </Button>
                         {appointment.status === 'scheduled' && (
-                          <Button size="sm" variant="default">
+                          <Button 
+                            size="sm" 
+                            variant="default"
+                            onClick={() => handleCheckIn(appointment)}
+                          >
                             Check In
                           </Button>
                         )}
-                        {appointment.status === 'in-progress' && (
-                          <Button size="sm" variant="default">
+                        {appointment.status === 'checked-in' && (
+                          <Button 
+                            size="sm" 
+                            variant="default"
+                            onClick={() => handleCheckOut(appointment)}
+                          >
                             Check Out
                           </Button>
                         )}
