@@ -12,7 +12,7 @@ import ClientModal from "@/components/client-modal-fixed";
 import ClientFormInline from "@/components/client-form-inline";
 import PetFormInline from "@/components/pet-form-inline";
 import PetModal from "@/components/pet-modal";
-import PetProfileDetailed from "@/components/pet-profile-detailed";
+
 import ClientTags from "@/components/client-tags";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -506,21 +506,23 @@ export default function Clients() {
                       )}
                     </div>
 
-                    {/* Pet Summary */}
+                    {/* Pet Summary - Clickable */}
                     {clientPets.length > 0 && (
                       <div className="pt-2">
                         <div className="text-xs font-medium text-slate-700 mb-1">Pets:</div>
                         <div className="flex flex-wrap gap-1">
-                          {clientPets.slice(0, 3).map((pet) => (
-                            <Badge key={pet.id} variant="secondary" className="text-xs">
-                              {pet.name}
-                            </Badge>
+                          {clientPets.map((pet) => (
+                            <button
+                              key={pet.id}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleEditPet(pet);
+                              }}
+                              className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-800 hover:bg-slate-200 transition-colors cursor-pointer"
+                            >
+                              {pet.name} • {pet.breed}
+                            </button>
                           ))}
-                          {clientPets.length > 3 && (
-                            <Badge variant="secondary" className="text-xs">
-                              +{clientPets.length - 3} more
-                            </Badge>
-                          )}
                         </div>
                       </div>
                     )}
@@ -543,22 +545,65 @@ export default function Clients() {
                   <CollapsibleContent>
                     <div className="px-6 pb-6">
                       <div className="border-t border-slate-100 pt-4">
-                        <div className="space-y-4">
-                          {clientPets.map((pet) => (
-                            <PetProfileDetailed
-                              key={pet.id}
-                              pet={pet}
-                              onEdit={handleEditPet}
-                              onDelete={handleDeletePet}
-                            />
-                          ))}
-                          {clientPets.length === 0 && (
-                            <div className="text-center py-6 text-slate-500">
-                              <PawPrint className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                              <p className="text-sm">No pets yet</p>
+                        {clientPets.length === 0 ? (
+                          <div className="text-center py-6 text-slate-500">
+                            <PawPrint className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                            <p className="text-sm">No pets yet</p>
+                          </div>
+                        ) : (
+                          <div className="space-y-3">
+                            <div className="text-sm font-medium text-slate-700 mb-3">Pet Details</div>
+                            <div className="grid gap-2">
+                              {clientPets.map((pet) => (
+                                <div
+                                  key={pet.id}
+                                  className="flex items-center justify-between p-3 rounded-lg border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-colors cursor-pointer"
+                                  onClick={() => handleEditPet(pet)}
+                                >
+                                  <div className="flex items-center space-x-3">
+                                    <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center">
+                                      <PawPrint className="h-4 w-4 text-slate-600" />
+                                    </div>
+                                    <div>
+                                      <div className="font-medium text-slate-900">{pet.name}</div>
+                                      <div className="text-sm text-slate-600">
+                                        {pet.breed} • {pet.gender}
+                                        {pet.isDeceased && (
+                                          <Badge variant="destructive" className="ml-2 text-xs">
+                                            Deceased
+                                          </Badge>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center space-x-2">
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleEditPet(pet);
+                                      }}
+                                    >
+                                      <Edit className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleDeletePet(pet);
+                                      }}
+                                      className="text-red-600 hover:text-red-700"
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                  </div>
+                                </div>
+                              ))}
                             </div>
-                          )}
-                        </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </CollapsibleContent>
