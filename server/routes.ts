@@ -2532,9 +2532,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/service-templates", requireAuth, async (req: AuthenticatedRequest, res) => {
+  app.post("/api/service-templates", requireAuth, async (req, res) => {
     try {
-      const data = { ...req.body, organizationId: req.user!.organizationId };
+      const organizationId = (req.session as any).organizationId;
+      const data = { ...req.body, organizationId };
       const template = await storage.createServiceTemplate(data);
       res.status(201).json(template);
     } catch (error) {
@@ -2543,10 +2544,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/service-templates/:id", requireAuth, async (req: AuthenticatedRequest, res) => {
+  app.patch("/api/service-templates/:id", requireAuth, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const template = await storage.updateServiceTemplate(id, req.user!.organizationId, req.body);
+      const organizationId = (req.session as any).organizationId;
+      const template = await storage.updateServiceTemplate(id, organizationId, req.body);
       res.json(template);
     } catch (error) {
       console.error("Error updating service template:", error);
@@ -2554,10 +2556,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/service-templates/:id", requireAuth, async (req: AuthenticatedRequest, res) => {
+  app.delete("/api/service-templates/:id", requireAuth, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      await storage.deleteServiceTemplate(id, req.user!.organizationId);
+      const organizationId = (req.session as any).organizationId;
+      await storage.deleteServiceTemplate(id, organizationId);
       res.status(204).send();
     } catch (error) {
       console.error("Error deleting service template:", error);
@@ -2742,28 +2745,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/service-templates", requireAuth, async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
-      // Return sample data for now - this would integrate with actual service template storage
-      const templates = [
-        {
-          id: 1,
-          name: "Basic Grooming Package",
-          services: ["Full Grooming", "Nail Trim"],
-          estimatedDuration: 120,
-          basePrice: 75.00,
-          organizationId
-        },
-        {
-          id: 2,
-          name: "Premium Spa Package",
-          services: ["Full Grooming", "Bath Only", "Nail Trim"],
-          estimatedDuration: 180,
-          basePrice: 125.00,
-          organizationId
-        }
-      ];
+      const templates = await storage.getServiceTemplates(organizationId);
       res.json(templates);
     } catch (error) {
-      console.error("Get service templates error:", error);
+      console.error("Error fetching service templates:", error);
       res.status(500).json({ message: "Failed to fetch service templates" });
     }
   });
@@ -2798,25 +2783,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/recurring-schedules", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const data = { ...req.body, organizationId };
+      const schedule = await storage.createRecurringSchedule(data);
+      res.status(201).json(schedule);
+    } catch (error) {
+      console.error("Error creating recurring schedule:", error);
+      res.status(500).json({ message: "Failed to create recurring schedule" });
+    }
+  });
+
   app.patch("/api/recurring-schedules/:id", requireAuth, async (req, res) => {
     try {
-      const { id } = req.params;
-      const { isActive } = req.body;
-      // Sample response for updating schedule status
-      res.json({ id: parseInt(id), isActive, message: "Schedule updated" });
+      const id = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
+      const schedule = await storage.updateRecurringSchedule(id, organizationId, req.body);
+      res.json(schedule);
     } catch (error) {
-      console.error("Update recurring schedule error:", error);
+      console.error("Error updating recurring schedule:", error);
       res.status(500).json({ message: "Failed to update recurring schedule" });
     }
   });
 
   app.delete("/api/recurring-schedules/:id", requireAuth, async (req, res) => {
     try {
-      const { id } = req.params;
-      // Sample response for deleting schedule
-      res.json({ message: "Schedule deleted successfully" });
+      const id = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
+      await storage.deleteRecurringSchedule(id, organizationId);
+      res.status(204).send();
     } catch (error) {
-      console.error("Delete recurring schedule error:", error);
+      console.error("Error deleting recurring schedule:", error);
       res.status(500).json({ message: "Failed to delete recurring schedule" });
     }
   });

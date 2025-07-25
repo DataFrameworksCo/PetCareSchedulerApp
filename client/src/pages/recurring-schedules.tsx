@@ -6,9 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Calendar, Clock, Plus, Settings, Trash2, Play, Pause, User, Heart } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { RecurringSchedule, Client, Pet as PetType } from "@shared/schema";
+import { RecurringAppointment, Client, Pet as PetType } from "@shared/schema";
 
-type RecurringScheduleWithDetails = RecurringSchedule & {
+type RecurringScheduleWithDetails = RecurringAppointment & {
   client: Client;
   pet: PetType;
 };

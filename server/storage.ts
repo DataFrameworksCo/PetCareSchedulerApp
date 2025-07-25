@@ -2563,6 +2563,74 @@ export class DatabaseStorage implements IStorage {
       return false;
     }
   }
+
+  // Service Templates
+  async getServiceTemplates(organizationId: number): Promise<ServiceTemplate[]> {
+    return await db.select().from(serviceTemplates)
+      .where(eq(serviceTemplates.organizationId, organizationId))
+      .orderBy(asc(serviceTemplates.name));
+  }
+
+  async createServiceTemplate(data: InsertServiceTemplate): Promise<ServiceTemplate> {
+    const [template] = await db.insert(serviceTemplates).values(data).returning();
+    return template;
+  }
+
+  async updateServiceTemplate(id: number, organizationId: number, data: Partial<InsertServiceTemplate>): Promise<ServiceTemplate | undefined> {
+    const [template] = await db.update(serviceTemplates)
+      .set({ ...data, updatedAt: new Date() })
+      .where(and(eq(serviceTemplates.id, id), eq(serviceTemplates.organizationId, organizationId)))
+      .returning();
+    return template;
+  }
+
+  async deleteServiceTemplate(id: number, organizationId: number): Promise<boolean> {
+    try {
+      await db.delete(serviceTemplates)
+        .where(and(eq(serviceTemplates.id, id), eq(serviceTemplates.organizationId, organizationId)));
+      return true;
+    } catch (error) {
+      console.error("Error deleting service template:", error);
+      return false;
+    }
+  }
+
+  // Recurring Schedules (using recurringAppointments table)
+  async getRecurringSchedules(organizationId: number): Promise<(RecurringAppointment & { client: Client; pet: Pet })[]> {
+    return await db.select({
+      ...recurringAppointments,
+      client: clients,
+      pet: pets,
+    }).from(recurringAppointments)
+      .innerJoin(clients, eq(recurringAppointments.clientId, clients.id))
+      .innerJoin(pets, eq(recurringAppointments.petId, pets.id))
+      .where(eq(recurringAppointments.organizationId, organizationId))
+      .orderBy(desc(recurringAppointments.createdAt));
+  }
+
+  async createRecurringSchedule(data: InsertRecurringAppointment): Promise<RecurringAppointment> {
+    const [schedule] = await db.insert(recurringAppointments).values(data).returning();
+    return schedule;
+  }
+
+  async updateRecurringSchedule(id: number, organizationId: number, data: Partial<InsertRecurringAppointment>): Promise<RecurringAppointment | undefined> {
+    const [schedule] = await db.update(recurringAppointments)
+      .set(data)
+      .where(and(eq(recurringAppointments.id, id), eq(recurringAppointments.organizationId, organizationId)))
+      .returning();
+    return schedule;
+  }
+
+  async deleteRecurringSchedule(id: number, organizationId: number): Promise<boolean> {
+    try {
+      await db.delete(recurringAppointments)
+        .where(and(eq(recurringAppointments.id, id), eq(recurringAppointments.organizationId, organizationId)));
+      return true;
+    } catch (error) {
+      console.error("Error deleting recurring schedule:", error);
+      return false;
+    }
+  }
 }
 
 export const storage = new DatabaseStorage();

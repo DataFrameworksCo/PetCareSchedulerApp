@@ -27,10 +27,15 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 interface ServiceTemplate {
   id: number;
   name: string;
-  services: string[];
-  estimatedDuration: number;
-  basePrice: number;
+  type: string;
+  duration: string;
+  basePrice: string;
+  description?: string;
+  breedCategories?: string[];
+  services?: string[];
+  isActive: boolean;
   organizationId: number;
+  createdAt?: string;
 }
 
 export default function ServiceTemplates() {
@@ -202,7 +207,7 @@ export default function ServiceTemplates() {
                 <div>
                   <CardTitle className="text-lg">{template.name}</CardTitle>
                   <CardDescription>
-                    {template.services.length} service{template.services.length !== 1 ? 's' : ''}
+                    {template.type} • {template.services?.length || 0} service{(template.services?.length || 0) !== 1 ? 's' : ''}
                   </CardDescription>
                 </div>
                 <div className="flex space-x-1">
@@ -229,11 +234,11 @@ export default function ServiceTemplates() {
                 <div>
                   <h4 className="text-sm font-medium mb-2">Services Included</h4>
                   <div className="flex flex-wrap gap-1">
-                    {template.services.map((service, index) => (
+                    {template.services?.map((service, index) => (
                       <Badge key={index} variant="outline" className="text-xs">
                         {service}
                       </Badge>
-                    ))}
+                    )) || <span className="text-sm text-muted-foreground">No specific services</span>}
                   </div>
                 </div>
 
@@ -241,11 +246,11 @@ export default function ServiceTemplates() {
                 <div className="flex items-center justify-between text-sm text-muted-foreground">
                   <div className="flex items-center">
                     <Clock className="h-4 w-4 mr-1" />
-                    {formatDuration(template.estimatedDuration)}
+                    {formatDuration(parseInt(template.duration))}
                   </div>
                   <div className="flex items-center">
                     <DollarSign className="h-4 w-4 mr-1" />
-                    {formatPrice(template.basePrice)}
+                    {formatPrice(parseFloat(template.basePrice))}
                   </div>
                 </div>
 
