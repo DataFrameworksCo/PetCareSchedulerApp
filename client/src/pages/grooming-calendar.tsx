@@ -12,6 +12,7 @@ import GroomingAppointmentModal from "../components/grooming-appointment-modal";
 import AppointmentDetailsModal from "@/components/appointment-details-modal";
 import CheckInModal from "@/components/check-in-modal";
 import CheckoutModal from "@/components/checkout-modal";
+import BatchCheckInModal from "@/components/batch-checkin-modal";
 
 export default function GroomingCalendar() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -23,6 +24,9 @@ export default function GroomingCalendar() {
   const [selectedAppointment, setSelectedAppointment] = useState<AppointmentWithDetails | null>(null);
   const [viewMode, setViewMode] = useState<'calendar' | 'stations'>('calendar');
   const [sortBy, setSortBy] = useState<'time' | 'created' | 'alphabetical' | 'numerical'>('time');
+  const [batchCheckInModalOpen, setBatchCheckInModalOpen] = useState(false);
+  const [batchAppointments, setBatchAppointments] = useState<AppointmentWithDetails[]>([]);
+  const [batchMode, setBatchMode] = useState<'checkin' | 'checkout'>('checkin');
 
   const { data: appointments = [] } = useQuery<AppointmentWithDetails[]>({
     queryKey: ["/api/appointments"],
@@ -129,6 +133,25 @@ export default function GroomingCalendar() {
     // Add delete functionality here
     console.log('Delete appointment:', appointment);
     // You can implement actual delete API call here
+  };
+
+  // Batch processing helper functions
+  const getAppointmentsByClient = (appointments: AppointmentWithDetails[]) => {
+    const grouped: Record<string, AppointmentWithDetails[]> = {};
+    appointments.forEach(apt => {
+      const clientKey = apt.isWalkIn ? 'walkin' : apt.clientId?.toString() || 'unknown';
+      if (!grouped[clientKey]) {
+        grouped[clientKey] = [];
+      }
+      grouped[clientKey].push(apt);
+    });
+    return grouped;
+  };
+
+  const handleBatchCheckIn = (appointments: AppointmentWithDetails[], mode: 'checkin' | 'checkout') => {
+    setBatchAppointments(appointments);
+    setBatchMode(mode);
+    setBatchCheckInModalOpen(true);
   };
 
   // Get appointment color based on stored color or fallback to type
@@ -348,6 +371,13 @@ export default function GroomingCalendar() {
         onOpenChange={setCheckoutModalOpen}
         appointment={selectedAppointment}
       />
+
+      <BatchCheckInModal
+        appointments={batchAppointments}
+        open={batchCheckInModalOpen}
+        onOpenChange={setBatchCheckInModalOpen}
+        mode={batchMode}
+      />
       </div>
 
       {/* Side Panel for Selected Date */}
@@ -392,6 +422,58 @@ export default function GroomingCalendar() {
                   </SelectContent>
                 </Select>
               </div>
+              
+              {/* Batch Actions */}
+              {(() => {
+                const clientGroups = getAppointmentsByClient(selectedDateAppointments);
+                const batchCheckInGroups = Object.entries(clientGroups).filter(([, appointments]) => 
+                  appointments.length > 1 && appointments.some(apt => apt.status === 'scheduled' || apt.status === 'late')
+                );
+                const batchCheckOutGroups = Object.entries(clientGroups).filter(([, appointments]) => 
+                  appointments.length > 1 && appointments.some(apt => apt.status === 'checked_in' || apt.status === 'in_progress')
+                );
+                
+                if (batchCheckInGroups.length > 0 || batchCheckOutGroups.length > 0) {
+                  return (
+                    <div className="bg-blue-50 p-3 rounded border border-blue-200 mb-4">
+                      <p className="text-xs text-blue-700 mb-2 font-medium">Batch Actions Available:</p>
+                      <div className="flex flex-wrap gap-1">
+                        {batchCheckInGroups.map(([clientKey, appointments]) => {
+                          const clientName = appointments[0]?.isWalkIn ? 'Walk-in' : appointments[0]?.client?.name || 'Unknown';
+                          const eligibleAppts = appointments.filter(apt => apt.status === 'scheduled' || apt.status === 'late');
+                          return eligibleAppts.length > 0 ? (
+                            <Button
+                              key={`checkin-${clientKey}`}
+                              size="sm"
+                              variant="outline"
+                              className="h-6 px-2 text-xs bg-blue-100 text-blue-800 border-blue-300 hover:bg-blue-200"
+                              onClick={() => handleBatchCheckIn(eligibleAppts, 'checkin')}
+                            >
+                              Check In {eligibleAppts.length} pets for {clientName}
+                            </Button>
+                          ) : null;
+                        })}
+                        {batchCheckOutGroups.map(([clientKey, appointments]) => {
+                          const clientName = appointments[0]?.isWalkIn ? 'Walk-in' : appointments[0]?.client?.name || 'Unknown';
+                          const eligibleAppts = appointments.filter(apt => apt.status === 'checked_in' || apt.status === 'in_progress');
+                          return eligibleAppts.length > 0 ? (
+                            <Button
+                              key={`checkout-${clientKey}`}
+                              size="sm"
+                              variant="outline"
+                              className="h-6 px-2 text-xs bg-green-100 text-green-800 border-green-300 hover:bg-green-200"
+                              onClick={() => handleBatchCheckIn(eligibleAppts, 'checkout')}
+                            >
+                              Check Out {eligibleAppts.length} pets for {clientName}
+                            </Button>
+                          ) : null;
+                        })}
+                      </div>
+                    </div>
+                  );
+                }
+                return null;
+              })()}
               
               {selectedDateAppointments.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-8">
