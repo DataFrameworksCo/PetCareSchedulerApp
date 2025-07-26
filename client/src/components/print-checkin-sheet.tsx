@@ -34,18 +34,18 @@ export default function PrintCheckInSheet({
                   .no-print { display: none; }
                   .print-break { page-break-before: always; }
                 }
-                body { font-family: Arial, sans-serif; font-size: 12px; line-height: 1.4; margin: 20px; }
-                .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; }
-                .section { margin-bottom: 15px; border: 1px solid #ddd; padding: 10px; }
-                .section-title { font-weight: bold; font-size: 14px; margin-bottom: 8px; color: #333; }
-                .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-                .info-item { margin-bottom: 5px; }
-                .label { font-weight: bold; }
-                .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
-                .tag { background: #f0f0f0; padding: 2px 6px; border-radius: 3px; font-size: 10px; }
-                .notes-section { min-height: 60px; border: 1px solid #ccc; padding: 8px; margin-top: 5px; }
-                .signature-section { margin-top: 20px; border-top: 1px solid #000; padding-top: 10px; }
-                .signature-line { border-bottom: 1px solid #000; margin: 10px 0; height: 30px; }
+                body { font-family: Arial, sans-serif; font-size: 11px; line-height: 1.3; margin: 15px; }
+                .header { text-align: center; border-bottom: 3px solid #000; padding-bottom: 15px; margin-bottom: 20px; }
+                .section { margin-bottom: 12px; border: 2px solid #333; padding: 12px; background: #fafafa; }
+                .section-title { font-weight: bold; font-size: 13px; margin-bottom: 10px; color: #000; background: #e0e0e0; padding: 5px; margin: -12px -12px 10px -12px; }
+                .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+                .info-item { margin-bottom: 6px; }
+                .label { font-weight: bold; color: #333; }
+                .tags { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 5px; }
+                .tag { background: #e0e0e0; padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; border: 1px solid #ccc; }
+                .notes-section { min-height: 50px; border: 2px solid #333; padding: 10px; margin-top: 8px; background: white; }
+                .signature-section { margin-top: 25px; border-top: 3px solid #000; padding-top: 15px; background: #f9f9f9; padding: 15px; margin-left: -15px; margin-right: -15px; }
+                .signature-line { border-bottom: 2px solid #000; margin: 15px 0; height: 40px; }
               </style>
             </head>
             <body>
@@ -86,15 +86,41 @@ export default function PrintCheckInSheet({
     <div id="print-checkin-content">
       {/* Header */}
       <div className="header">
-        <h1 style={{ margin: 0, fontSize: '18px' }}>Pet Check-In Sheet</h1>
-        <p style={{ margin: '5px 0', fontSize: '14px' }}>
-          Date: {formatLocalDate(new Date())} | Time: {new Date().toLocaleTimeString()}
+        <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 'bold' }}>PET CHECK-IN SHEET</h1>
+        <p style={{ margin: '8px 0', fontSize: '16px', fontWeight: 'bold' }}>
+          🗓️ APPOINTMENT: {formatLocalDate(new Date(appointment.date))} at {formatTime(appointment.time)}
         </p>
+        <p style={{ margin: '5px 0', fontSize: '12px' }}>
+          Printed: {formatLocalDate(new Date())} at {new Date().toLocaleTimeString()}
+        </p>
+      </div>
+
+      {/* Quick Summary */}
+      <div className="section">
+        <div className="section-title">📋 APPOINTMENT SUMMARY</div>
+        <div className="info-grid">
+          <div className="info-item">
+            <span className="label">Client:</span> {
+              appointment.isWalkIn ? appointment.walkInClientName : appointment.client?.name
+            }
+          </div>
+          <div className="info-item">
+            <span className="label">Pet:</span> {
+              appointment.isWalkIn ? appointment.walkInPetName : appointment.pet?.name
+            } ({appointment.isWalkIn ? appointment.walkInPetBreed : appointment.pet?.breed})
+          </div>
+          <div className="info-item">
+            <span className="label">Service Type:</span> {appointment.type?.toUpperCase()}
+          </div>
+          <div className="info-item">
+            <span className="label">Status:</span> {appointment.status?.replace('_', ' ').toUpperCase()}
+          </div>
+        </div>
       </div>
 
       {/* Client Information */}
       <div className="section">
-        <div className="section-title">Client Information</div>
+        <div className="section-title">👤 CLIENT INFORMATION</div>
         <div className="info-grid">
           <div className="info-item">
             <span className="label">Client Name:</span> {
@@ -120,11 +146,11 @@ export default function PrintCheckInSheet({
           </div>
         </div>
         
-        {appointment.client?.specialNotes && (
+        {appointment.client?.notes && (
           <div className="info-item" style={{ marginTop: '10px' }}>
             <span className="label">Client Special Notes:</span>
             <div className="notes-section" style={{ minHeight: '40px' }}>
-              {appointment.client.specialNotes}
+              {appointment.client.notes}
             </div>
           </div>
         )}
@@ -132,7 +158,7 @@ export default function PrintCheckInSheet({
 
       {/* Pet Information */}
       <div className="section">
-        <div className="section-title">Pet Information</div>
+        <div className="section-title">🐕 PET INFORMATION</div>
         <div className="info-grid">
           <div className="info-item">
             <span className="label">Pet Name:</span> {
@@ -160,18 +186,18 @@ export default function PrintCheckInSheet({
             }
           </div>
           <div className="info-item">
-            <span className="label">Microchip:</span> {
-              appointment.pet?.microchipNumber || 'Not provided'
+            <span className="label">Color:</span> {
+              appointment.pet?.color || 'Not specified'
             }
           </div>
         </div>
 
         {/* Pet Tags */}
-        {appointment.pet?.tags && appointment.pet.tags.length > 0 && (
+        {appointment.pet?.tags && Array.isArray(appointment.pet.tags) && appointment.pet.tags.length > 0 && (
           <div className="info-item" style={{ marginTop: '10px' }}>
             <span className="label">Pet Tags:</span>
             <div className="tags">
-              {appointment.pet.tags.map((tag: any, index: number) => (
+              {(appointment.pet.tags as any[]).map((tag: any, index: number) => (
                 <span key={index} className="tag">
                   {typeof tag === 'string' ? tag : tag.name || 'Unknown'}
                 </span>
@@ -193,7 +219,7 @@ export default function PrintCheckInSheet({
 
       {/* Appointment Details */}
       <div className="section">
-        <div className="section-title">Appointment Details</div>
+        <div className="section-title">✂️ SERVICES & APPOINTMENT DETAILS</div>
         <div className="info-grid">
           <div className="info-item">
             <span className="label">Service Type:</span> {appointment.type}
@@ -209,12 +235,12 @@ export default function PrintCheckInSheet({
           </div>
         </div>
 
-        {/* Grooming Services */}
-        {appointment.groomingServices && appointment.groomingServices.length > 0 && (
+        {/* Services */}
+        {appointment.groomingServices && Array.isArray(appointment.groomingServices) && appointment.groomingServices.length > 0 && (
           <div className="info-item" style={{ marginTop: '10px' }}>
             <span className="label">Grooming Services:</span>
             <div style={{ marginTop: '5px' }}>
-              {appointment.groomingServices.map((service: string, index: number) => (
+              {(appointment.groomingServices as string[]).map((service: string, index: number) => (
                 <span key={index} className="tag" style={{ marginRight: '5px' }}>
                   {service}
                 </span>
@@ -223,20 +249,25 @@ export default function PrintCheckInSheet({
           </div>
         )}
 
-        {/* Appointment Notes */}
-        {appointment.notes && (
+        {/* Additional Services Info */}
+        {appointment.type === 'boarding' && appointment.endDate && (
           <div className="info-item" style={{ marginTop: '10px' }}>
-            <span className="label">Appointment Notes:</span>
-            <div className="notes-section" style={{ minHeight: '40px' }}>
-              {appointment.notes}
-            </div>
+            <span className="label">Boarding End Date:</span> {formatLocalDate(new Date(appointment.endDate))}
           </div>
         )}
+
+        {/* Appointment Notes */}
+        <div className="info-item" style={{ marginTop: '15px' }}>
+          <span className="label">📝 APPOINTMENT NOTES FROM BOOKING:</span>
+          <div className="notes-section" style={{ minHeight: '50px', background: '#fff3cd', borderColor: '#856404' }}>
+            {appointment.notes || 'No specific notes provided at time of booking.'}
+          </div>
+        </div>
       </div>
 
       {/* Current Service Requirements */}
       <div className="section">
-        <div className="section-title">Current Service Requirements</div>
+        <div className="section-title">⚠️ CURRENT SERVICE REQUIREMENTS</div>
         <div className="notes-section" style={{ minHeight: '60px' }}>
           {healthNotes || appointment.healthNotes || ''}
         </div>
@@ -244,7 +275,7 @@ export default function PrintCheckInSheet({
 
       {/* Previous Service Notes */}
       <div className="section">
-        <div className="section-title">Previous Service Notes</div>
+        <div className="section-title">📋 PREVIOUS SERVICE NOTES</div>
         <div className="notes-section" style={{ minHeight: '60px' }}>
           {notes || ''}
         </div>
@@ -252,7 +283,7 @@ export default function PrintCheckInSheet({
 
       {/* Payment Information */}
       <div className="section">
-        <div className="section-title">Payment Information</div>
+        <div className="section-title">💳 PAYMENT INFORMATION</div>
         <div className="info-grid">
           <div className="info-item">
             <span className="label">Service Fee:</span> ${appointment.serviceFee || '0.00'}
@@ -271,7 +302,7 @@ export default function PrintCheckInSheet({
 
       {/* Check-in/Check-out Times */}
       <div className="section">
-        <div className="section-title">Service Times</div>
+        <div className="section-title">⏰ SERVICE TIME TRACKING</div>
         <div className="info-grid">
           <div className="info-item">
             <span className="label">Check-in Time:</span> {
@@ -297,7 +328,7 @@ export default function PrintCheckInSheet({
 
       {/* Signatures */}
       <div className="signature-section">
-        <div className="section-title">Signatures</div>
+        <div className="section-title">✍️ SIGNATURES & AUTHORIZATION</div>
         <div className="info-grid">
           <div>
             <div className="label">Staff Signature:</div>
