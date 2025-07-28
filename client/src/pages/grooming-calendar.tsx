@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, Plus, Scissors, Calendar as CalendarIcon, Clock, Printer } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Scissors, Calendar as CalendarIcon, Clock, Printer, Trash2 } from "lucide-react";
 import { formatDate, formatTime } from "@/lib/utils";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, isSameMonth, addMonths, subMonths } from "date-fns";
 import { formatLocalDate } from "@/lib/date-utils";
@@ -286,10 +288,26 @@ export default function GroomingCalendar() {
     setCreateModalOpen(true);
   };
 
+  const { toast } = useToast();
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => apiRequest("DELETE", `/api/appointments/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      toast({ title: "Success", description: "Appointment deleted successfully" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete appointment", variant: "destructive" });
+    },
+  });
+
   const handleDeleteAppointment = (appointment: AppointmentWithDetails) => {
-    // Add delete functionality here
-    console.log('Delete appointment:', appointment);
-    // You can implement actual delete API call here
+    const clientName = appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown Client';
+    const petName = appointment.isWalkIn ? appointment.walkInPetName : appointment.pet?.name || 'Unknown Pet';
+    
+    if (confirm(`Are you sure you want to delete the appointment for ${clientName}'s pet ${petName}?`)) {
+      deleteMutation.mutate(appointment.id);
+    }
   };
 
   // Batch processing helper functions
@@ -709,6 +727,15 @@ export default function GroomingCalendar() {
                               Print
                             </Button>
                           )}
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => handleDeleteAppointment(appointment)}
+                            className="flex items-center gap-1 text-red-600 border-red-200 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            Delete
+                          </Button>
                         </div>
                       </div>
                     </CardContent>
