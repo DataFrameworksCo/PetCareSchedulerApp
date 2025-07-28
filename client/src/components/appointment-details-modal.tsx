@@ -176,40 +176,55 @@ export default function AppointmentDetailsModal({
   };
 
   const handlePrintCheckIn = () => {
-    const printContent = generatePrintContent(appointment);
-    
-    const newWindow = window.open('', '_blank');
-    if (newWindow) {
-      newWindow.document.write(`
-        <html>
-          <head>
-            <title>Check-In Sheet - ${appointment?.isWalkIn ? appointment.walkInPetName : appointment?.pet?.name}</title>
-            <style>
-              @media print {
-                @page { margin: 0.5in; }
-                body { font-family: Arial, sans-serif; font-size: 11px; line-height: 1.3; margin: 0; }
-                .no-print { display: none; }
-              }
-              body { font-family: Arial, sans-serif; font-size: 11px; line-height: 1.3; margin: 15px; }
-              .header { text-align: center; border-bottom: 3px solid #000; padding-bottom: 15px; margin-bottom: 20px; }
-              .section { margin-bottom: 12px; border: 2px solid #333; padding: 12px; background: #fafafa; }
-              .section-title { font-weight: bold; font-size: 13px; margin-bottom: 10px; color: #000; background: #e0e0e0; padding: 5px; margin: -12px -12px 10px -12px; }
-              .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-              .info-item { margin-bottom: 6px; }
-              .label { font-weight: bold; color: #333; }
-              .notes-section { min-height: 50px; border: 2px solid #333; padding: 10px; margin-top: 8px; background: white; }
-              .signature-section { margin-top: 25px; border-top: 3px solid #000; padding-top: 15px; background: #f9f9f9; padding: 15px; margin-left: -15px; margin-right: -15px; }
-              .signature-line { border-bottom: 2px solid #000; margin: 15px 0; height: 40px; }
-            </style>
-          </head>
-          <body>
-            ${printContent}
-          </body>
-        </html>
-      `);
-      newWindow.document.close();
-      newWindow.print();
-      newWindow.close();
+    try {
+      console.log('Print button clicked for appointment:', appointment);
+      const printContent = generatePrintContent(appointment);
+      
+      const newWindow = window.open('', '_blank', 'width=800,height=600');
+      if (newWindow) {
+        newWindow.document.write(`
+          <html>
+            <head>
+              <title>Check-In Sheet - ${appointment?.isWalkIn ? appointment.walkInPetName : appointment?.pet?.name}</title>
+              <style>
+                @media print {
+                  @page { margin: 0.5in; }
+                  body { font-family: Arial, sans-serif; font-size: 11px; line-height: 1.3; margin: 0; }
+                  .no-print { display: none; }
+                }
+                body { font-family: Arial, sans-serif; font-size: 11px; line-height: 1.3; margin: 15px; }
+                .header { text-align: center; border-bottom: 3px solid #000; padding-bottom: 15px; margin-bottom: 20px; }
+                .section { margin-bottom: 12px; border: 2px solid #333; padding: 12px; background: #fafafa; }
+                .section-title { font-weight: bold; font-size: 13px; margin-bottom: 10px; color: #000; background: #e0e0e0; padding: 5px; margin: -12px -12px 10px -12px; }
+                .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+                .info-item { margin-bottom: 6px; }
+                .label { font-weight: bold; color: #333; }
+                .notes-section { min-height: 50px; border: 2px solid #333; padding: 10px; margin-top: 8px; background: white; }
+                .signature-section { margin-top: 25px; border-top: 3px solid #000; padding-top: 15px; background: #f9f9f9; padding: 15px; margin-left: -15px; margin-right: -15px; }
+                .signature-line { border-bottom: 2px solid #000; margin: 15px 0; height: 40px; }
+              </style>
+            </head>
+            <body>
+              ${printContent}
+              <div class="no-print" style="margin-top: 20px; text-align: center;">
+                <button onclick="window.print()" style="padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;">Print</button>
+                <button onclick="window.close()" style="padding: 10px 20px; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer; margin-left: 10px;">Close</button>
+              </div>
+            </body>
+          </html>
+        `);
+        newWindow.document.close();
+        
+        // Auto-print after a short delay to ensure content is loaded
+        setTimeout(() => {
+          newWindow.print();
+        }, 500);
+      } else {
+        alert('Unable to open print window. Please check your browser\'s popup blocker settings.');
+      }
+    } catch (error) {
+      console.error('Error opening print window:', error);
+      alert('Error opening print window. Please try again.');
     }
   };
 
