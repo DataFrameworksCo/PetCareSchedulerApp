@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { formatTime } from "@/lib/utils";
+import { formatLocalDate } from "@/lib/date-utils";
 import { AppointmentWithDetails } from "@shared/schema";
 import PrintCheckInSheet from "./print-checkin-sheet";
 
@@ -16,6 +17,133 @@ interface CheckInModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
+
+const generatePrintContent = (appointment: AppointmentWithDetails, notes?: string, healthNotes?: string, emergencyContact?: string) => {
+  const formatDateTime = (date: string, time: string) => {
+    try {
+      const dateObj = new Date(date + 'T' + time);
+      return dateObj.toLocaleString();
+    } catch {
+      return `${date} ${time}`;
+    }
+  };
+
+  return `
+    <div class="header">
+      <h1>Purrfectlea Pampered Pets</h1>
+      <h2>Pet Check-In Sheet</h2>
+      <div style="font-size: 10px; margin-top: 5px;">
+        Check-in Date: ${new Date().toLocaleDateString()} | Time: ${new Date().toLocaleTimeString()}
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Appointment Information</div>
+      <div class="info-grid">
+        <div class="info-item">
+          <span class="label">Date:</span> ${formatLocalDate(appointment.date)}
+        </div>
+        <div class="info-item">
+          <span class="label">Time:</span> ${formatTime(appointment.time)}
+        </div>
+        <div class="info-item">
+          <span class="label">Service:</span> ${appointment.type}
+        </div>
+        <div class="info-item">
+          <span class="label">Duration:</span> ${appointment.duration}
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Pet Information</div>
+      <div class="info-grid">
+        <div class="info-item">
+          <span class="label">Pet Name:</span> ${appointment.isWalkIn ? appointment.walkInPetName || 'Walk-in Pet' : appointment.pet?.name || 'Unknown Pet'}
+        </div>
+        <div class="info-item">
+          <span class="label">Breed:</span> ${appointment.isWalkIn ? appointment.walkInPetBreed || 'Unknown' : appointment.pet?.breed || 'Unknown'}
+        </div>
+        <div class="info-item">
+          <span class="label">Weight:</span> ${appointment.pet?.weight || 'Not specified'}
+        </div>
+        <div class="info-item">
+          <span class="label">Age:</span> ${appointment.pet?.age || 'Unknown'}
+        </div>
+      </div>
+      ${appointment.pet?.specialNotes ? `
+        <div class="info-item" style="margin-top: 8px;">
+          <span class="label">Pet Special Notes:</span>
+          <div class="notes-section">${appointment.pet.specialNotes}</div>
+        </div>
+      ` : ''}
+    </div>
+
+    <div class="section">
+      <div class="section-title">Client Information</div>
+      <div class="info-grid">
+        <div class="info-item">
+          <span class="label">Owner:</span> ${appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown Client'}
+        </div>
+        <div class="info-item">
+          <span class="label">Phone:</span> ${appointment.client?.phone || 'Not provided'}
+        </div>
+        <div class="info-item">
+          <span class="label">Email:</span> ${appointment.client?.email || 'Not provided'}
+        </div>
+        <div class="info-item">
+          <span class="label">Emergency Contact:</span> ${emergencyContact || 'Not provided'}
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Previous Service Notes</div>
+      <div class="notes-section">
+        ${notes || 'No previous service notes provided'}
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Current Service Requirements</div>
+      <div class="notes-section">
+        ${healthNotes || 'No current service requirements noted'}
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Service Details</div>
+      <div class="info-grid">
+        <div class="info-item">
+          <span class="label">Service Fee:</span> $____.__</div>
+        <div class="info-item">
+          <span class="label">Tax:</span> $____.__</div>
+        <div class="info-item">
+          <span class="label">Tip:</span> $____.__</div>
+        <div class="info-item">
+          <span class="label">Total:</span> $____.__</div>
+      </div>
+      <div class="info-item" style="margin-top: 10px;">
+        <span class="label">Payment Method:</span> ________________
+      </div>
+    </div>
+
+    <div class="signature-section">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <div>
+          <div class="label">Staff Signature:</div>
+          <div class="signature-line"></div>
+          <div style="font-size: 10px;">Print Name: _________________</div>
+        </div>
+        <div>
+          <div class="label">Check-out Time:</div>
+          <div class="signature-line"></div>
+          <div style="font-size: 10px;">Time: ____:____ AM/PM</div>
+        </div>
+      </div>
+    </div>
+  `;
+};
 
 export default function CheckInModal({ appointment, open, onOpenChange }: CheckInModalProps) {
   const [checkInNotes, setCheckInNotes] = useState("");
@@ -37,48 +165,50 @@ export default function CheckInModal({ appointment, open, onOpenChange }: CheckI
         emergencyContact 
       }),
     onSuccess: async (response) => {
+      // Get the updated appointment data from the response
+      const updatedAppointment = await response.json();
+      
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
       toast({ title: "Success", description: "Pet checked in successfully" });
       
-      // Automatically print check-in sheet
+      // Automatically print check-in sheet using new window approach
       setTimeout(() => {
-        const printContent = document.getElementById('print-checkin-content');
-        if (printContent) {
-          const newWindow = window.open('', '_blank');
-          if (newWindow) {
-            newWindow.document.write(`
-              <html>
-                <head>
-                  <title>Check-In Sheet - ${appointment?.isWalkIn ? appointment.walkInPetName : appointment?.pet?.name}</title>
-                  <style>
-                    @media print {
-                      @page { margin: 0.5in; }
-                      body { font-family: Arial, sans-serif; font-size: 12px; line-height: 1.4; margin: 0; }
-                      .no-print { display: none; }
-                    }
-                    body { font-family: Arial, sans-serif; font-size: 12px; line-height: 1.4; margin: 20px; }
-                    .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; }
-                    .section { margin-bottom: 15px; border: 1px solid #ddd; padding: 10px; }
-                    .section-title { font-weight: bold; font-size: 14px; margin-bottom: 8px; color: #333; }
-                    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-                    .info-item { margin-bottom: 5px; }
-                    .label { font-weight: bold; }
-                    .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
-                    .tag { background: #f0f0f0; padding: 2px 6px; border-radius: 3px; font-size: 10px; }
-                    .notes-section { min-height: 60px; border: 1px solid #ccc; padding: 8px; margin-top: 5px; }
-                    .signature-section { margin-top: 20px; border-top: 1px solid #000; padding-top: 10px; }
-                    .signature-line { border-bottom: 1px solid #000; margin: 10px 0; height: 30px; }
-                  </style>
-                </head>
-                <body>
-                  ${printContent.innerHTML}
-                </body>
-              </html>
-            `);
-            newWindow.document.close();
-            newWindow.print();
-            newWindow.close();
-          }
+        const printContent = generatePrintContent(updatedAppointment, checkInNotes, healthNotes, emergencyContact);
+        
+        const newWindow = window.open('', '_blank');
+        if (newWindow) {
+          newWindow.document.write(`
+            <html>
+              <head>
+                <title>Check-In Sheet - ${appointment?.isWalkIn ? appointment.walkInPetName : appointment?.pet?.name}</title>
+                <style>
+                  @media print {
+                    @page { margin: 0.5in; }
+                    body { font-family: Arial, sans-serif; font-size: 11px; line-height: 1.3; margin: 0; }
+                    .no-print { display: none; }
+                  }
+                  body { font-family: Arial, sans-serif; font-size: 11px; line-height: 1.3; margin: 15px; }
+                  .header { text-align: center; border-bottom: 3px solid #000; padding-bottom: 15px; margin-bottom: 20px; }
+                  .section { margin-bottom: 12px; border: 2px solid #333; padding: 12px; background: #fafafa; }
+                  .section-title { font-weight: bold; font-size: 13px; margin-bottom: 10px; color: #000; background: #e0e0e0; padding: 5px; margin: -12px -12px 10px -12px; }
+                  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+                  .info-item { margin-bottom: 6px; }
+                  .label { font-weight: bold; color: #333; }
+                  .tags { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 5px; }
+                  .tag { background: #e0e0e0; padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; border: 1px solid #ccc; }
+                  .notes-section { min-height: 50px; border: 2px solid #333; padding: 10px; margin-top: 8px; background: white; }
+                  .signature-section { margin-top: 25px; border-top: 3px solid #000; padding-top: 15px; background: #f9f9f9; padding: 15px; margin-left: -15px; margin-right: -15px; }
+                  .signature-line { border-bottom: 2px solid #000; margin: 15px 0; height: 40px; }
+                </style>
+              </head>
+              <body>
+                ${printContent}
+              </body>
+            </html>
+          `);
+          newWindow.document.close();
+          newWindow.print();
+          newWindow.close();
         }
       }, 500);
       
