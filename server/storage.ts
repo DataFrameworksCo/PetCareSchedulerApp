@@ -86,7 +86,11 @@ export interface IStorage {
   deleteAppointment(id: number, organizationId: number): Promise<boolean>;
   
   // Check-in/Check-out functionality
-  checkInAppointment(id: number, organizationId: number, notes?: string): Promise<AppointmentWithDetails | undefined>;
+  checkInAppointment(id: number, checkInData?: {
+    notes?: string;
+    healthNotes?: string;
+    emergencyContact?: string;
+  }, organizationId?: number): Promise<AppointmentWithDetails | undefined>;
   checkOutAppointment(id: number, data: {
     serviceNotes?: string;
     serviceFee?: string;
@@ -98,6 +102,10 @@ export interface IStorage {
     paymentStatus?: string;
   }, organizationId?: number): Promise<AppointmentWithDetails | undefined>;
   updateAppointmentStatus(id: number, status: string, organizationId: number): Promise<AppointmentWithDetails | undefined>;
+  
+  // Helper methods for notes
+  appendClientSpecialNotes(clientId: number, notes: string, organizationId: number): Promise<void>;
+  appendPetSpecialNotes(petId: number, notes: string, organizationId: number): Promise<void>;
 
   // Users & Authentication
   getUserByUsername(username: string): Promise<User | undefined>;
@@ -973,6 +981,48 @@ export class DatabaseStorage implements IStorage {
     if (!appointment) return undefined;
     
     return await this.getAppointment(id, organizationId || appointment.organizationId);
+  }
+
+  async appendClientSpecialNotes(clientId: number, notes: string, organizationId: number): Promise<void> {
+    const [currentClient] = await db.select().from(clients).where(
+      and(eq(clients.id, clientId), eq(clients.organizationId, organizationId))
+    ).limit(1);
+    
+    if (currentClient) {
+      const existingNotes = currentClient.specialNotes || '';
+      const updatedNotes = existingNotes 
+        ? `${existingNotes}\n${notes}`
+        : notes;
+      
+      await db
+        .update(clients)
+        .set({ 
+          specialNotes: updatedNotes,
+          updatedAt: new Date()
+        })
+        .where(and(eq(clients.id, clientId), eq(clients.organizationId, organizationId)));
+    }
+  }
+
+  async appendPetSpecialNotes(petId: number, notes: string, organizationId: number): Promise<void> {
+    const [currentPet] = await db.select().from(pets).where(
+      and(eq(pets.id, petId), eq(pets.organizationId, organizationId))
+    ).limit(1);
+    
+    if (currentPet) {
+      const existingNotes = currentPet.specialNotes || '';
+      const updatedNotes = existingNotes 
+        ? `${existingNotes}\n${notes}`
+        : notes;
+      
+      await db
+        .update(pets)
+        .set({ 
+          specialNotes: updatedNotes,
+          updatedAt: new Date()
+        })
+        .where(and(eq(pets.id, petId), eq(pets.organizationId, organizationId)));
+    }
   }
 
   async updateAppointmentStatus(id: number, status: string, organizationId: number): Promise<AppointmentWithDetails | undefined> {
