@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, Plus, Scissors, Calendar as CalendarIcon, Clock } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Scissors, Calendar as CalendarIcon, Clock, Printer } from "lucide-react";
+import { formatDate, formatTime } from "@/lib/utils";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, isSameMonth, addMonths, subMonths } from "date-fns";
 import { formatLocalDate } from "@/lib/date-utils";
 import { AppointmentWithDetails } from "@shared/schema";
@@ -122,6 +123,162 @@ export default function GroomingCalendar() {
   const handleCheckOut = (appointment: AppointmentWithDetails) => {
     setSelectedAppointment(appointment);
     setCheckoutModalOpen(true);
+  };
+
+  const generatePrintContent = (appointment: AppointmentWithDetails) => {
+    return `
+      <div class="header">
+        <h1>Purrfectlea Pampered Pets</h1>
+        <h2>Pet Check-In Sheet</h2>
+        <div style="font-size: 10px; margin-top: 5px;">
+          Check-in Date: ${new Date().toLocaleDateString()} | Time: ${new Date().toLocaleTimeString()}
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Appointment Information</div>
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="label">Date:</span> ${formatLocalDate(appointment.date)}
+          </div>
+          <div class="info-item">
+            <span class="label">Time:</span> ${formatTime(appointment.time)}
+          </div>
+          <div class="info-item">
+            <span class="label">Service:</span> ${appointment.type}
+          </div>
+          <div class="info-item">
+            <span class="label">Duration:</span> ${appointment.duration || 'Not specified'}
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Pet Information</div>
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="label">Pet Name:</span> ${appointment.isWalkIn ? appointment.walkInPetName || 'Walk-in Pet' : appointment.pet?.name || 'Unknown Pet'}
+          </div>
+          <div class="info-item">
+            <span class="label">Breed:</span> ${appointment.isWalkIn ? appointment.walkInPetBreed || 'Unknown' : appointment.pet?.breed || 'Unknown'}
+          </div>
+          <div class="info-item">
+            <span class="label">Weight:</span> ${appointment.pet?.weight || 'Not specified'}
+          </div>
+          <div class="info-item">
+            <span class="label">Age:</span> ${appointment.pet?.age || 'Unknown'}
+          </div>
+        </div>
+        ${appointment.pet?.specialNotes ? `
+          <div class="info-item" style="margin-top: 8px;">
+            <span class="label">Pet Special Notes:</span>
+            <div class="notes-section">${appointment.pet.specialNotes}</div>
+          </div>
+        ` : ''}
+      </div>
+
+      <div class="section">
+        <div class="section-title">Client Information</div>
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="label">Owner:</span> ${appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown Client'}
+          </div>
+          <div class="info-item">
+            <span class="label">Phone:</span> ${appointment.client?.phone || 'Not provided'}
+          </div>
+          <div class="info-item">
+            <span class="label">Email:</span> ${appointment.client?.email || 'Not provided'}
+          </div>
+          <div class="info-item">
+            <span class="label">Emergency Contact:</span> ${appointment.emergencyContact || 'Not provided'}
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Previous Service Notes</div>
+        <div class="notes-section">
+          ${appointment.notes || 'No previous service notes provided'}
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Current Service Requirements</div>
+        <div class="notes-section">
+          ${appointment.healthNotes || 'No current service requirements noted'}
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Service Details</div>
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="label">Service Fee:</span> ${appointment.serviceFee ? '$' + appointment.serviceFee : '$____.__'}</div>
+          <div class="info-item">
+            <span class="label">Tax:</span> ${appointment.taxAmount ? '$' + appointment.taxAmount : '$____.__'}</div>
+          <div class="info-item">
+            <span class="label">Tip:</span> ${appointment.tipAmount ? '$' + appointment.tipAmount : '$____.__'}</div>
+          <div class="info-item">
+            <span class="label">Total:</span> ${appointment.totalAmount ? '$' + appointment.totalAmount : '$____.__'}</div>
+        </div>
+        <div class="info-item" style="margin-top: 10px;">
+          <span class="label">Payment Method:</span> ${appointment.paymentMethod || '________________'}
+        </div>
+      </div>
+
+      <div class="signature-section">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+          <div>
+            <div class="label">Staff Signature:</div>
+            <div class="signature-line"></div>
+            <div style="font-size: 10px;">Print Name: _________________</div>
+          </div>
+          <div>
+            <div class="label">Check-out Time:</div>
+            <div class="signature-line"></div>
+            <div style="font-size: 10px;">Time: ${appointment.checkedOutAt ? new Date(appointment.checkedOutAt).toLocaleTimeString() : '____:____ AM/PM'}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
+  const handlePrintCheckIn = (appointment: AppointmentWithDetails) => {
+    const printContent = generatePrintContent(appointment);
+    
+    const newWindow = window.open('', '_blank');
+    if (newWindow) {
+      newWindow.document.write(`
+        <html>
+          <head>
+            <title>Check-In Sheet - ${appointment?.isWalkIn ? appointment.walkInPetName : appointment?.pet?.name}</title>
+            <style>
+              @media print {
+                @page { margin: 0.5in; }
+                body { font-family: Arial, sans-serif; font-size: 11px; line-height: 1.3; margin: 0; }
+                .no-print { display: none; }
+              }
+              body { font-family: Arial, sans-serif; font-size: 11px; line-height: 1.3; margin: 15px; }
+              .header { text-align: center; border-bottom: 3px solid #000; padding-bottom: 15px; margin-bottom: 20px; }
+              .section { margin-bottom: 12px; border: 2px solid #333; padding: 12px; background: #fafafa; }
+              .section-title { font-weight: bold; font-size: 13px; margin-bottom: 10px; color: #000; background: #e0e0e0; padding: 5px; margin: -12px -12px 10px -12px; }
+              .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+              .info-item { margin-bottom: 6px; }
+              .label { font-weight: bold; color: #333; }
+              .notes-section { min-height: 50px; border: 2px solid #333; padding: 10px; margin-top: 8px; background: white; }
+              .signature-section { margin-top: 25px; border-top: 3px solid #000; padding-top: 15px; background: #f9f9f9; padding: 15px; margin-left: -15px; margin-right: -15px; }
+              .signature-line { border-bottom: 2px solid #000; margin: 15px 0; height: 40px; }
+            </style>
+          </head>
+          <body>
+            ${printContent}
+          </body>
+        </html>
+      `);
+      newWindow.document.close();
+      newWindow.print();
+      newWindow.close();
+    }
   };
 
   const handleEditAppointment = (appointment: AppointmentWithDetails) => {
@@ -515,7 +672,7 @@ export default function GroomingCalendar() {
                         <Badge className={getStatusColor(appointment.status)}>
                           {appointment.status.replace('_', ' ').toUpperCase()}
                         </Badge>
-                        <div className="flex gap-2">
+                        <div className="flex gap-1 flex-wrap">
                           <Button
                             size="sm"
                             variant="outline"
@@ -539,6 +696,17 @@ export default function GroomingCalendar() {
                               onClick={() => handleCheckOut(appointment)}
                             >
                               Check Out
+                            </Button>
+                          )}
+                          {(['checked_in', 'in_progress', 'completed', 'checked-in'].includes(appointment.status)) && (
+                            <Button 
+                              size="sm" 
+                              variant="outline"
+                              onClick={() => handlePrintCheckIn(appointment)}
+                              className="flex items-center gap-1"
+                            >
+                              <Printer className="h-3 w-3" />
+                              Print
                             </Button>
                           )}
                         </div>
