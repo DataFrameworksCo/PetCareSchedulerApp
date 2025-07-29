@@ -1741,14 +1741,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Organization ID not found in session" });
       }
       
-      // Simple direct query to appointments table only
-      const result = await db
-        .select()
-        .from(appointments)
-        .where(eq(appointments.organizationId, organizationId));
+      // Direct database query to bypass storage layer issues
+      const result = await pool.query(`
+        SELECT * FROM appointments 
+        WHERE organization_id = $1 
+        ORDER BY date, time
+      `, [organizationId]);
       
-      console.log("Successfully fetched appointments:", result?.length || 0);
-      res.json(result || []);
+      const appointments = result.rows;
+      
+      console.log("Successfully fetched appointments:", appointments?.length || 0);
+      res.json(appointments || []);
     } catch (error) {
       console.error("Error fetching appointments:", error);
       res.status(500).json({ message: `Failed to fetch appointments: ${error}` });
