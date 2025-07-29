@@ -200,13 +200,14 @@ export default function GroomingAppointmentModal({
   // Filter pets by selected client
   const clientPets = pets.filter(pet => pet.clientId === watchedClient);
 
-  // Reset form when appointment changes
+  // Reset form when appointment or selectedDate changes
   useEffect(() => {
     if (appointment) {
+      // Editing existing appointment
       form.reset({
         clientId: appointment.clientId || undefined,
         petId: appointment.petId || undefined,
-        date: appointment ? formatLocalDate(appointment.date) : (selectedDate ? formatLocalDate(selectedDate) : ""),
+        date: formatLocalDate(appointment.date),
         time: appointment.time || "",
         groomingServices: appointment.groomingServices || [],
         notes: appointment.notes || "",
@@ -224,8 +225,27 @@ export default function GroomingAppointmentModal({
         const client = clients.find(c => c.id === appointment.clientId);
         setSelectedClient(client || null);
       }
+    } else if (selectedDate && open) {
+      // Creating new appointment with selected date
+      form.reset({
+        clientId: undefined,
+        petId: undefined,
+        date: formatLocalDate(selectedDate),
+        time: "",
+        groomingServices: [],
+        notes: "",
+        price: "",
+        color: "#3b82f6",
+        isWalkIn: false,
+        walkInClientName: "",
+        walkInPetName: "",
+        walkInPetBreed: "",
+        walkInPetGender: "",
+        walkInContactNumber: "",
+      });
+      setSelectedClient(null);
     }
-  }, [appointment, clients, selectedDate, form]);
+  }, [appointment, selectedDate, open, clients, form]);
 
   // Reset pet selection when client changes (but not during initial load)
   useEffect(() => {

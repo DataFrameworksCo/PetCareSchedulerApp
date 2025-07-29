@@ -133,21 +133,59 @@ export default function BoardingAppointmentModal({
       })
     : [];
 
+  // Reset form when appointment or selectedDate changes
   useEffect(() => {
-    if (selectedDate) {
-      form.setValue("startDate", formatLocalDate(selectedDate));
+    if (appointment) {
+      // Editing existing appointment
+      form.reset({
+        clientId: appointment.clientId || 0,
+        petId: appointment.petId || 0,
+        startDate: formatLocalDate(appointment.date),
+        endDate: appointment.endDate ? formatLocalDate(appointment.endDate) : "",
+        notes: appointment.notes || "",
+        price: appointment.price || "",
+        groomingServices: appointment.groomingServices || [],
+        specialRequirements: appointment.specialRequirements || "",
+        feedingInstructions: appointment.feedingInstructions || "",
+        medicationInstructions: appointment.medicationInstructions || "",
+        exerciseNotes: appointment.exerciseNotes || "",
+      });
+      
+      if (appointment.clientId) {
+        const client = clients.find(c => c.id === appointment.clientId);
+        setSelectedClient(client || null);
+      }
+    } else if (selectedDate && open) {
+      // Creating new appointment with selected date
+      const nextDay = new Date(selectedDate);
+      nextDay.setDate(nextDay.getDate() + 1);
+      
+      form.reset({
+        clientId: 0,
+        petId: 0,
+        startDate: formatLocalDate(selectedDate),
+        endDate: formatLocalDate(nextDay), // Default to next day for boarding
+        notes: "",
+        price: "",
+        groomingServices: [],
+        specialRequirements: "",
+        feedingInstructions: "",
+        medicationInstructions: "",
+        exerciseNotes: "",
+      });
+      setSelectedClient(null);
     }
-  }, [selectedDate, form]);
+  }, [appointment, selectedDate, open, clients, form]);
 
   useEffect(() => {
     const client = clients.find(c => c.id === watchedClient);
     setSelectedClient(client || null);
     
-    // Reset pet selection when client changes
-    if (watchedClient) {
+    // Reset pet selection when client changes (but not during initial load)
+    if (watchedClient && !appointment) {
       form.setValue("petId", 0);
     }
-  }, [watchedClient, clients, form]);
+  }, [watchedClient, clients, form, appointment]);
 
   const createMutation = useMutation({
     mutationFn: async (data: BoardingFormData) => {
