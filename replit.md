@@ -211,6 +211,7 @@ The system uses a relational database with the following main entities:
 - **Fixed time format in print receipts** - Updated all time displays in check-in sheets to use 12-hour AM/PM format instead of military time for better readability
 - **Added calendar plus buttons** - Implemented plus buttons on calendar dates in both grooming and boarding calendars for easy appointment creation with pre-selected dates
 - **Fixed walk-in appointment submission** - Corrected form validation and schema refinement to properly handle walk-in appointment creation with required fields
+- **Fixed appointment edit functionality** - Corrected edit button to properly load existing appointment information instead of creating new appointment scheduler, now supports both create and update modes
 - **Enhanced check-in workflow** - Added automatic prompt after successful check-in asking if user wants to schedule additional future appointments for the same client, with pre-populated appointment modal for streamlined booking
 - **Comprehensive print receipt enhancement** - Added complete check-in information including pet breed, weight, special notes, emergency contacts, payment breakdown (service fee, tax, tip), checkout times, late status indicators, and multi-service details to printable receipt
 - **Added Current Service Requirements and Previous Service Notes fields** - Print receipt now includes dedicated sections for health notes/requirements and appointment notes as requested, ensuring all check-in information is captured on the printable sheet

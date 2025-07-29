@@ -108,6 +108,7 @@ export default function GroomingCalendar() {
   };
 
   const handleNewGroomingAppointment = (date?: Date) => {
+    setSelectedAppointment(null); // Clear any existing appointment for new creation
     setSelectedDate(date || null);
     setCreateModalOpen(true);
   };
@@ -300,6 +301,7 @@ export default function GroomingCalendar() {
 
   const handleEditAppointment = (appointment: AppointmentWithDetails) => {
     setSelectedAppointment(appointment);
+    setSelectedDate(new Date(appointment.date)); // Set selected date for consistency
     setCreateModalOpen(true);
   };
 
@@ -431,7 +433,10 @@ export default function GroomingCalendar() {
               <SelectItem value="numerical">Sort by ID</SelectItem>
             </SelectContent>
           </Select>
-          <Button onClick={() => handleNewGroomingAppointment()}>
+          <Button onClick={() => {
+            setSelectedAppointment(null); // Clear any existing appointment for new creation
+            setCreateModalOpen(true);
+          }}>
             <Plus className="h-4 w-4 mr-2" />
             New Grooming
           </Button>
@@ -497,6 +502,7 @@ export default function GroomingCalendar() {
                           className="h-5 w-5 p-0 hover:bg-blue-100"
                           onClick={(e) => {
                             e.stopPropagation();
+                            setSelectedAppointment(null); // Clear for new appointment
                             setSelectedDate(day);
                             setCreateModalOpen(true);
                           }}
@@ -553,6 +559,7 @@ export default function GroomingCalendar() {
         open={createModalOpen}
         onOpenChange={setCreateModalOpen}
         selectedDate={selectedDate}
+        appointment={selectedAppointment}
       />
 
       <AppointmentDetailsModal

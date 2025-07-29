@@ -123,6 +123,7 @@ export default function BoardingCalendar() {
   };
 
   const handleNewBoardingAppointment = (date?: Date) => {
+    setSelectedAppointment(null); // Clear any existing appointment for new creation
     setSelectedDate(date || null);
     setBoardingModalOpen(true);
   };
@@ -159,6 +160,7 @@ export default function BoardingCalendar() {
 
   const handleEditAppointment = (appointment: AppointmentWithDetails) => {
     setSelectedAppointment(appointment);
+    setSelectedDate(new Date(appointment.date)); // Set selected date for consistency
     setBoardingModalOpen(true);
   };
 
@@ -463,7 +465,10 @@ export default function BoardingCalendar() {
               <SelectItem value="numerical">Sort by ID</SelectItem>
             </SelectContent>
           </Select>
-          <Button onClick={() => handleNewBoardingAppointment()}>
+          <Button onClick={() => {
+            setSelectedAppointment(null); // Clear any existing appointment for new creation
+            setBoardingModalOpen(true);
+          }}>
             <Plus className="h-4 w-4 mr-2" />
             New Boarding
           </Button>
@@ -526,8 +531,9 @@ export default function BoardingCalendar() {
                           className="h-5 w-5 p-0 hover:bg-blue-100"
                           onClick={(e) => {
                             e.stopPropagation();
+                            setSelectedAppointment(null); // Clear for new appointment
                             setSelectedDate(day);
-                            setCreateModalOpen(true);
+                            setBoardingModalOpen(true);
                           }}
                           title={`Add appointment for ${format(day, 'MMM d')}`}
                         >
@@ -709,6 +715,7 @@ export default function BoardingCalendar() {
         open={boardingModalOpen}
         onOpenChange={setBoardingModalOpen}
         selectedDate={selectedDate}
+        appointment={selectedAppointment}
       />
 
       <KennelViewModal

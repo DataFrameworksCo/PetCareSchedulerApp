@@ -52,6 +52,7 @@ interface BoardingAppointmentModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   selectedDate?: Date | null;
+  appointment?: any; // For editing existing appointments
 }
 
 const groomingServiceOptions = [
@@ -66,7 +67,8 @@ const groomingServiceOptions = [
 export default function BoardingAppointmentModal({ 
   open, 
   onOpenChange, 
-  selectedDate 
+  selectedDate,
+  appointment 
 }: BoardingAppointmentModalProps) {
   const { toast } = useToast();
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
@@ -84,24 +86,24 @@ export default function BoardingAppointmentModal({
     queryKey: ["/api/kennels"],
   });
 
-  const { data: locations = [] } = useQuery({
+  const { data: locations = [] } = useQuery<any[]>({
     queryKey: ["/api/locations"],
   });
 
   const form = useForm<BoardingFormData>({
     resolver: zodResolver(boardingSchema),
     defaultValues: {
-      clientId: 0,
-      petId: 0,
-      startDate: selectedDate ? formatLocalDate(selectedDate) : "",
-      endDate: "",
-      notes: "",
-      price: "",
-      groomingServices: [],
-      specialRequirements: "",
-      feedingInstructions: "",
-      medicationInstructions: "",
-      exerciseNotes: "",
+      clientId: appointment?.clientId || 0,
+      petId: appointment?.petId || 0,
+      startDate: appointment ? formatLocalDate(appointment.date) : (selectedDate ? formatLocalDate(selectedDate) : ""),
+      endDate: appointment?.endDate ? formatLocalDate(appointment.endDate) : "",
+      notes: appointment?.notes || "",
+      price: appointment?.price || "",
+      groomingServices: appointment?.groomingServices || [],
+      specialRequirements: appointment?.specialRequirements || "",
+      feedingInstructions: appointment?.feedingInstructions || "",
+      medicationInstructions: appointment?.medicationInstructions || "",
+      exerciseNotes: appointment?.exerciseNotes || "",
     },
   });
 
@@ -169,19 +171,29 @@ export default function BoardingAppointmentModal({
         groomingServices: data.groomingServices || [],
       };
       
-      const response = await apiRequest("POST", "/api/appointments", appointmentData);
-      return response.json();
+      if (appointment) {
+        // Update existing appointment
+        const response = await apiRequest("PUT", `/api/appointments/${appointment.id}`, appointmentData);
+        return response.json();
+      } else {
+        // Create new appointment
+        const response = await apiRequest("POST", "/api/appointments", appointmentData);
+        return response.json();
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
-      toast({ title: "Success", description: "Boarding appointment created successfully" });
+      toast({ 
+        title: "Success", 
+        description: appointment ? "Appointment updated successfully" : "Boarding appointment created successfully" 
+      });
       onOpenChange(false);
       form.reset();
     },
     onError: (error: any) => {
       toast({ 
         title: "Error", 
-        description: error.message || "Failed to create boarding appointment", 
+        description: error.message || `Failed to ${appointment ? 'update' : 'create'} boarding appointment`, 
         variant: "destructive" 
       });
     },
@@ -197,7 +209,7 @@ export default function BoardingAppointmentModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Home className="h-5 w-5" />
-            New Boarding Appointment
+            {appointment ? "Edit Boarding Appointment" : "New Boarding Appointment"}
           </DialogTitle>
         </DialogHeader>
 
@@ -593,7 +605,10 @@ export default function BoardingAppointmentModal({
                 Cancel
               </Button>
               <Button type="submit" disabled={createMutation.isPending}>
-                {createMutation.isPending ? "Creating..." : "Create Boarding Appointment"}
+                {createMutation.isPending 
+                  ? (appointment ? "Updating..." : "Creating...") 
+                  : (appointment ? "Update Appointment" : "Create Boarding Appointment")
+                }
               </Button>
             </div>
           </form>

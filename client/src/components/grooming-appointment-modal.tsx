@@ -51,6 +51,7 @@ interface GroomingAppointmentModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   selectedDate?: Date | null;
+  appointment?: any; // For editing existing appointments
 }
 
 const groomingServiceOptions = [
@@ -84,7 +85,8 @@ const colorOptions = [
 export default function GroomingAppointmentModal({ 
   open, 
   onOpenChange, 
-  selectedDate 
+  selectedDate,
+  appointment 
 }: GroomingAppointmentModalProps) {
   const { toast } = useToast();
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
@@ -105,20 +107,20 @@ export default function GroomingAppointmentModal({
   const form = useForm<GroomingFormData>({
     resolver: zodResolver(groomingSchema),
     defaultValues: {
-      clientId: undefined,
-      petId: undefined,
-      date: selectedDate ? formatLocalDate(selectedDate) : "",
-      time: "",
-      groomingServices: [],
-      notes: "",
-      price: "",
-      color: "#3b82f6",
-      isWalkIn: false,
-      walkInClientName: "",
-      walkInPetName: "",
-      walkInPetBreed: "",
-      walkInPetGender: "",
-      walkInContactNumber: "",
+      clientId: appointment?.clientId || undefined,
+      petId: appointment?.petId || undefined,
+      date: appointment ? formatLocalDate(appointment.date) : (selectedDate ? formatLocalDate(selectedDate) : ""),
+      time: appointment?.time || "",
+      groomingServices: appointment?.groomingServices || [],
+      notes: appointment?.notes || "",
+      price: appointment?.price || "",
+      color: appointment?.color || "#3b82f6",
+      isWalkIn: appointment?.isWalkIn || false,
+      walkInClientName: appointment?.walkInClientName || "",
+      walkInPetName: appointment?.walkInPetName || "",
+      walkInPetBreed: appointment?.walkInPetBreed || "",
+      walkInPetGender: appointment?.walkInPetGender || "",
+      walkInContactNumber: appointment?.walkInContactNumber || "",
     },
   });
 
@@ -161,20 +163,30 @@ export default function GroomingAppointmentModal({
         walkInContactNumber: data.walkInContactNumber,
       };
       
-      const response = await apiRequest("POST", "/api/appointments", appointmentData);
-      return response.json();
+      if (appointment) {
+        // Update existing appointment
+        const response = await apiRequest("PUT", `/api/appointments/${appointment.id}`, appointmentData);
+        return response.json();
+      } else {
+        // Create new appointment  
+        const response = await apiRequest("POST", "/api/appointments", appointmentData);
+        return response.json();
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
-      toast({ title: "Success", description: "Grooming appointment created successfully" });
+      toast({ 
+        title: "Success", 
+        description: appointment ? "Appointment updated successfully" : "Grooming appointment created successfully" 
+      });
       onOpenChange(false);
       form.reset();
     },
     onError: (error: any) => {
-      console.error("Appointment creation error:", error);
+      console.error("Appointment operation error:", error);
       toast({ 
         title: "Error", 
-        description: error.message || "Failed to create grooming appointment", 
+        description: error.message || `Failed to ${appointment ? 'update' : 'create'} grooming appointment`, 
         variant: "destructive" 
       });
     },
@@ -191,7 +203,7 @@ export default function GroomingAppointmentModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Scissors className="h-5 w-5" />
-            New Grooming Appointment
+            {appointment ? "Edit Grooming Appointment" : "New Grooming Appointment"}
           </DialogTitle>
         </DialogHeader>
 
@@ -542,7 +554,10 @@ export default function GroomingAppointmentModal({
                 type="submit" 
                 disabled={createMutation.isPending}
               >
-                {createMutation.isPending ? "Creating..." : "Create Appointment"}
+                {createMutation.isPending 
+                  ? (appointment ? "Updating..." : "Creating...") 
+                  : (appointment ? "Update Appointment" : "Create Appointment")
+                }
               </Button>
             </div>
           </form>
