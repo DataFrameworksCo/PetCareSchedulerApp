@@ -20,6 +20,8 @@ import CheckInModal from "@/components/check-in-modal";
 import CheckoutModal from "@/components/checkout-modal";
 import AppointmentDetailsModal from "@/components/appointment-details-modal";
 import BatchCheckInModal from "@/components/batch-checkin-modal";
+import MultiPetCheckinModal from "@/components/multi-pet-checkin-modal";
+import MultiPetCheckoutModal from "@/components/multi-pet-checkout-modal";
 
 
 export default function BoardingCalendar() {
@@ -40,6 +42,9 @@ export default function BoardingCalendar() {
   const [batchCheckInModalOpen, setBatchCheckInModalOpen] = useState(false);
   const [batchAppointments, setBatchAppointments] = useState<AppointmentWithDetails[]>([]);
   const [batchMode, setBatchMode] = useState<'checkin' | 'checkout'>('checkin');
+  const [multiPetCheckinModalOpen, setMultiPetCheckinModalOpen] = useState(false);
+  const [multiPetCheckoutModalOpen, setMultiPetCheckoutModalOpen] = useState(false);
+  const [selectedClient, setSelectedClient] = useState<any>(null);
 
   const { data: appointments = [] } = useQuery<AppointmentWithDetails[]>({
     queryKey: ["/api/appointments"],
@@ -156,6 +161,16 @@ export default function BoardingCalendar() {
   const handleCheckOut = (appointment: AppointmentWithDetails) => {
     setSelectedAppointment(appointment);
     setCheckoutModalOpen(true);
+  };
+
+  const handleMultiPetCheckIn = (client: any) => {
+    setSelectedClient(client);
+    setMultiPetCheckinModalOpen(true);
+  };
+
+  const handleMultiPetCheckOut = (client: any) => {
+    setSelectedClient(client);
+    setMultiPetCheckoutModalOpen(true);
   };
 
   const handleEditAppointment = (appointment: AppointmentWithDetails) => {
@@ -769,6 +784,20 @@ export default function BoardingCalendar() {
         onOpenChange={setBatchCheckInModalOpen}
         mode={batchMode}
       />
+
+      <MultiPetCheckinModal
+        open={multiPetCheckinModalOpen}
+        onOpenChange={setMultiPetCheckinModalOpen}
+        client={selectedClient}
+        onSuccess={() => queryClient.invalidateQueries({ queryKey: ["/api/appointments"] })}
+      />
+
+      <MultiPetCheckoutModal
+        open={multiPetCheckoutModalOpen}
+        onOpenChange={setMultiPetCheckoutModalOpen}
+        client={selectedClient}
+        onSuccess={() => queryClient.invalidateQueries({ queryKey: ["/api/appointments"] })}
+      />
       </div>
 
       {/* Side Panel for Selected Date */}
@@ -803,6 +832,38 @@ export default function BoardingCalendar() {
               >
                 <Home className="h-4 w-4 mr-2" />
                 Kennels
+              </Button>
+            </div>
+
+            {/* Multi-Pet Quick Actions */}
+            <div className="space-y-2">
+              <Button
+                onClick={() => {
+                  // Open client selector or use first available client
+                  const firstClient = selectedDateAppointments[0]?.client;
+                  if (firstClient) {
+                    handleMultiPetCheckIn(firstClient);
+                  }
+                }}
+                variant="outline"
+                className="w-full text-sm"
+                disabled={selectedDateAppointments.length === 0}
+              >
+                Multi-Pet Check In
+              </Button>
+              <Button
+                onClick={() => {
+                  // Open client selector or use first available client
+                  const firstClient = selectedDateAppointments[0]?.client;
+                  if (firstClient) {
+                    handleMultiPetCheckOut(firstClient);
+                  }
+                }}
+                variant="outline" 
+                className="w-full text-sm"
+                disabled={selectedDateAppointments.length === 0}
+              >
+                Multi-Pet Check Out
               </Button>
             </div>
 

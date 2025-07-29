@@ -1,0 +1,431 @@
+import { useState, useEffect } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { User2, PawPrint, Phone, Mail, LogIn, Printer } from "lucide-react";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Pet, Client } from "@shared/schema";
+
+const checkInSchema = z.object({
+  pets: z.array(z.object({
+    petId: z.number(),
+    notes: z.string().optional(),
+    healthNotes: z.string().optional(),
+    emergencyContact: z.string().optional(),
+    selected: z.boolean(),
+  })).refine((pets) => pets.some(pet => pet.selected), {
+    message: "Please select at least one pet to check in",
+  }),
+  globalNotes: z.string().optional(),
+  globalHealthNotes: z.string().optional(),
+  globalEmergencyContact: z.string().optional(),
+});
+
+type CheckInFormData = z.infer<typeof checkInSchema>;
+
+interface MultiPetCheckinModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  client: Client | null;
+  onSuccess?: () => void;
+}
+
+export default function MultiPetCheckinModal({
+  open,
+  onOpenChange,
+  client,
+  onSuccess
+}: MultiPetCheckinModalProps) {
+  const { toast } = useToast();
+  const [selectedPets, setSelectedPets] = useState<Set<number>>(new Set());
+
+  // Fetch client's pets
+  const { data: pets = [] } = useQuery<Pet[]>({
+    queryKey: ["/api/pets", client?.id],
+    enabled: !!client?.id,
+  });
+
+  // Filter out deceased pets
+  const activePets = pets.filter(pet => !pet.isDeceased);
+
+  const form = useForm<CheckInFormData>({
+    resolver: zodResolver(checkInSchema),
+    defaultValues: {
+      pets: [],
+      globalNotes: "",
+      globalHealthNotes: "",
+      globalEmergencyContact: client?.phone || "",
+    },
+  });
+
+  // Initialize form when pets data loads
+  useEffect(() => {
+    if (activePets.length > 0) {
+      const petFormData = activePets.map(pet => ({
+        petId: pet.id,
+        notes: "",
+        healthNotes: "",
+        emergencyContact: client?.phone || "",
+        selected: false,
+      }));
+      form.setValue("pets", petFormData);
+    }
+  }, [activePets, client, form]);
+
+  const checkInMutation = useMutation({
+    mutationFn: async (data: CheckInFormData) => {
+      const selectedPetData = data.pets.filter(pet => pet.selected);
+      
+      // Create appointments for each selected pet
+      const appointments = await Promise.all(
+        selectedPetData.map(async (petData) => {
+          const pet = activePets.find(p => p.id === petData.petId);
+          if (!pet) throw new Error(`Pet not found: ${petData.petId}`);
+
+          // Create appointment
+          const appointmentResponse = await apiRequest("POST", "/api/appointments", {
+            clientId: client?.id,
+            petId: pet.id,
+            locationId: 1, // Default location
+            type: "grooming",
+            date: new Date().toISOString().split('T')[0],
+            time: new Date().toTimeString().slice(0, 5),
+            duration: "60 minutes",
+            status: "scheduled",
+            notes: petData.notes || data.globalNotes || "",
+            price: "0.00",
+            isWalkIn: true,
+          });
+
+          const appointment = await appointmentResponse.json();
+
+          // Check in the appointment
+          const checkInResponse = await apiRequest("POST", `/api/appointments/${appointment.id}/check-in`, {
+            notes: petData.notes || data.globalNotes || "",
+            healthNotes: petData.healthNotes || data.globalHealthNotes || "",
+            emergencyContact: petData.emergencyContact || data.globalEmergencyContact || client?.phone || "",
+          });
+
+          return checkInResponse.json();
+        })
+      );
+
+      return appointments;
+    },
+    onSuccess: (appointments) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      toast({ 
+        title: "Success", 
+        description: `Successfully checked in ${appointments.length} pet${appointments.length > 1 ? 's' : ''}` 
+      });
+      onOpenChange(false);
+      form.reset();
+      setSelectedPets(new Set());
+      onSuccess?.();
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error", 
+        description: error.message || "Failed to check in pets", 
+        variant: "destructive" 
+      });
+    },
+  });
+
+  const handlePetToggle = (petId: number, checked: boolean) => {
+    const newSelectedPets = new Set(selectedPets);
+    if (checked) {
+      newSelectedPets.add(petId);
+    } else {
+      newSelectedPets.delete(petId);
+    }
+    setSelectedPets(newSelectedPets);
+
+    // Update form data
+    const currentPets = form.getValues("pets");
+    const updatedPets = currentPets.map(pet => 
+      pet.petId === petId ? { ...pet, selected: checked } : pet
+    );
+    form.setValue("pets", updatedPets);
+  };
+
+  const handleSubmit = (data: CheckInFormData) => {
+    checkInMutation.mutate(data);
+  };
+
+  const handleApplyGlobal = (field: 'notes' | 'healthNotes' | 'emergencyContact') => {
+    const globalValue = form.getValues(`global${field.charAt(0).toUpperCase() + field.slice(1)}` as keyof CheckInFormData) as string;
+    const currentPets = form.getValues("pets");
+    const updatedPets = currentPets.map(pet => ({
+      ...pet,
+      [field]: globalValue
+    }));
+    form.setValue("pets", updatedPets);
+    toast({ 
+      title: "Applied", 
+      description: `${field === 'healthNotes' ? 'Health notes' : field === 'emergencyContact' ? 'Emergency contact' : 'Notes'} applied to all pets` 
+    });
+  };
+
+  if (!client) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <LogIn className="h-5 w-5" />
+            Multi-Pet Check In - {client.name}
+          </DialogTitle>
+        </DialogHeader>
+
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+            {/* Client Information */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base flex items-center gap-2">
+                  <User2 className="h-4 w-4" />
+                  Client Information
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <span className="text-sm font-medium">Name:</span>
+                    <p className="text-sm text-muted-foreground">{client.name}</p>
+                  </div>
+                  <div>
+                    <span className="text-sm font-medium">Phone:</span>
+                    <p className="text-sm text-muted-foreground">{client.phone}</p>
+                  </div>
+                  {client.email && (
+                    <div>
+                      <span className="text-sm font-medium">Email:</span>
+                      <p className="text-sm text-muted-foreground">{client.email}</p>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Global Settings */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Global Settings (Apply to All Pets)</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <FormField
+                      control={form.control}
+                      name="globalNotes"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Previous Service Notes</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              {...field} 
+                              placeholder="Notes about previous services..."
+                              rows={3}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => handleApplyGlobal('notes')}
+                    >
+                      Apply to All
+                    </Button>
+                  </div>
+
+                  <div className="space-y-2">
+                    <FormField
+                      control={form.control}
+                      name="globalHealthNotes"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Current Service Requirements</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              {...field} 
+                              placeholder="Health notes, special requirements..."
+                              rows={3}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => handleApplyGlobal('healthNotes')}
+                    >
+                      Apply to All
+                    </Button>
+                  </div>
+
+                  <div className="space-y-2">
+                    <FormField
+                      control={form.control}
+                      name="globalEmergencyContact"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Emergency Contact</FormLabel>
+                          <FormControl>
+                            <Input 
+                              {...field} 
+                              placeholder="Emergency contact number..."
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => handleApplyGlobal('emergencyContact')}
+                    >
+                      Apply to All
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Pet Selection */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base flex items-center gap-2">
+                  <PawPrint className="h-4 w-4" />
+                  Select Pets to Check In ({selectedPets.size} selected)
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {activePets.length === 0 ? (
+                  <p className="text-muted-foreground">No active pets found for this client.</p>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {activePets.map((pet, index) => (
+                      <Card key={pet.id} className={`border-2 ${selectedPets.has(pet.id) ? 'border-primary bg-primary/5' : 'border-border'}`}>
+                        <CardHeader className="pb-2">
+                          <div className="flex items-center gap-2">
+                            <Checkbox
+                              checked={selectedPets.has(pet.id)}
+                              onCheckedChange={(checked) => handlePetToggle(pet.id, !!checked)}
+                            />
+                            <div className="flex-1">
+                              <h4 className="font-medium">{pet.name}</h4>
+                              <div className="flex gap-2 text-xs text-muted-foreground">
+                                <Badge variant="outline">{pet.breed}</Badge>
+                                {pet.gender && <Badge variant="outline">{pet.gender}</Badge>}
+                              </div>
+                            </div>
+                          </div>
+                        </CardHeader>
+                        {selectedPets.has(pet.id) && (
+                          <CardContent className="pt-0 space-y-3">
+                            <FormField
+                              control={form.control}
+                              name={`pets.${index}.notes`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="text-xs">Previous Service Notes</FormLabel>
+                                  <FormControl>
+                                    <Textarea 
+                                      {...field} 
+                                      placeholder="Pet-specific notes..."
+                                      rows={2}
+                                      className="text-xs"
+                                    />
+                                  </FormControl>
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name={`pets.${index}.healthNotes`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="text-xs">Current Service Requirements</FormLabel>
+                                  <FormControl>
+                                    <Textarea 
+                                      {...field} 
+                                      placeholder="Health notes, requirements..."
+                                      rows={2}
+                                      className="text-xs"
+                                    />
+                                  </FormControl>
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name={`pets.${index}.emergencyContact`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="text-xs">Emergency Contact</FormLabel>
+                                  <FormControl>
+                                    <Input 
+                                      {...field} 
+                                      placeholder="Emergency contact..."
+                                      className="text-xs"
+                                    />
+                                  </FormControl>
+                                </FormItem>
+                              )}
+                            />
+                          </CardContent>
+                        )}
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Separator />
+
+            {/* Form Actions */}
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                Cancel
+              </Button>
+              <Button 
+                type="submit" 
+                disabled={checkInMutation.isPending || selectedPets.size === 0}
+                className="flex items-center gap-2"
+              >
+                <LogIn className="h-4 w-4" />
+                {checkInMutation.isPending 
+                  ? "Checking In..." 
+                  : `Check In ${selectedPets.size} Pet${selectedPets.size !== 1 ? 's' : ''}`
+                }
+              </Button>
+            </div>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}
