@@ -143,6 +143,28 @@ export default function GroomingCalendar() {
     setMultiPetCheckoutModalOpen(true);
   };
 
+  const { toast } = useToast();
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => apiRequest("DELETE", `/api/appointments/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      toast({ title: "Success", description: "Appointment deleted successfully" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete appointment", variant: "destructive" });
+    },
+  });
+
+  const handleDeleteAppointment = (appointment: AppointmentWithDetails) => {
+    const clientName = appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown Client';
+    const petName = appointment.isWalkIn ? appointment.walkInPetName : appointment.pet?.name || 'Unknown Pet';
+    
+    if (confirm(`Are you sure you want to delete the appointment for ${clientName}'s pet ${petName}?`)) {
+      deleteMutation.mutate(appointment.id);
+    }
+  };
+
   const generatePrintContent = (appointment: AppointmentWithDetails) => {
     return `
       <div class="header">
@@ -318,28 +340,6 @@ export default function GroomingCalendar() {
     setSelectedAppointment(appointment);
     setSelectedDate(new Date(appointment.date)); // Set selected date for consistency
     setCreateModalOpen(true);
-  };
-
-  const { toast } = useToast();
-
-  const deleteMutation = useMutation({
-    mutationFn: (id: number) => apiRequest("DELETE", `/api/appointments/${id}`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
-      toast({ title: "Success", description: "Appointment deleted successfully" });
-    },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to delete appointment", variant: "destructive" });
-    },
-  });
-
-  const handleDeleteAppointment = (appointment: AppointmentWithDetails) => {
-    const clientName = appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown Client';
-    const petName = appointment.isWalkIn ? appointment.walkInPetName : appointment.pet?.name || 'Unknown Pet';
-    
-    if (confirm(`Are you sure you want to delete the appointment for ${clientName}'s pet ${petName}?`)) {
-      deleteMutation.mutate(appointment.id);
-    }
   };
 
   // Batch processing helper functions
@@ -776,7 +776,7 @@ export default function GroomingCalendar() {
                       
                       {appointment.groomingServices && Array.isArray(appointment.groomingServices) && (
                         <div className="flex flex-wrap gap-1 mb-3">
-                          {(appointment.groomingServices as string[]).map((service: string, index: number) => (
+                          {appointment.groomingServices.map((service: any, index: number) => (
                             <Badge key={index} variant="outline" className="text-xs">
                               {String(service)}
                             </Badge>
@@ -844,6 +844,76 @@ export default function GroomingCalendar() {
           </div>
         </div>
       )}
+
+      {/* Modals */}
+      <GroomingAppointmentModal 
+        open={createModalOpen}
+        onOpenChange={setCreateModalOpen}
+        selectedDate={selectedDate}
+        appointment={selectedAppointment}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+        }}
+      />
+
+      <AppointmentDetailsModal
+        open={appointmentDetailsModalOpen}
+        onOpenChange={setAppointmentDetailsModalOpen}
+        appointment={selectedAppointment}
+        onCheckIn={handleCheckIn}
+        onCheckOut={handleCheckOut}
+        onEdit={(appointment) => {
+          setSelectedAppointment(appointment);
+          setCreateModalOpen(true);
+        }}
+        onDelete={handleDeleteAppointment}
+      />
+
+      <CheckInModal
+        open={checkInModalOpen}
+        onOpenChange={setCheckInModalOpen}
+        appointment={selectedAppointment}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+        }}
+      />
+
+      <CheckoutModal
+        open={checkoutModalOpen}
+        onOpenChange={setCheckoutModalOpen}
+        appointment={selectedAppointment}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+        }}
+      />
+
+      <BatchCheckInModal
+        open={batchCheckInModalOpen}
+        onOpenChange={setBatchCheckInModalOpen}
+        appointments={batchAppointments}
+        mode={batchMode}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+        }}
+      />
+
+      <MultiPetCheckinModal
+        open={multiPetCheckinModalOpen}
+        onOpenChange={setMultiPetCheckinModalOpen}
+        client={selectedClient}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+        }}
+      />
+
+      <MultiPetCheckoutModal
+        open={multiPetCheckoutModalOpen}
+        onOpenChange={setMultiPetCheckoutModalOpen}
+        client={selectedClient}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+        }}
+      />
     </div>
   );
 }
