@@ -190,7 +190,7 @@ export default function BoardingCalendar() {
         <h1>Purrfectlea Pampered Pets</h1>
         <h2>Pet Check-In Sheet</h2>
         <div style="font-size: 10px; margin-top: 5px;">
-          Check-in Date: ${new Date().toLocaleDateString()} | Time: ${new Date().toLocaleTimeString()}
+          Check-in Date: ${new Date().toLocaleDateString()} | Time: ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}
         </div>
       </div>
 
@@ -295,7 +295,7 @@ export default function BoardingCalendar() {
           <div>
             <div class="label">Check-out Time:</div>
             <div class="signature-line"></div>
-            <div style="font-size: 10px;">Time: ${appointment.checkedOutAt ? new Date(appointment.checkedOutAt).toLocaleTimeString() : '____:____ AM/PM'}</div>
+            <div style="font-size: 10px;">Time: ${appointment.checkedOutAt ? new Date(appointment.checkedOutAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : '____:____ AM/PM'}</div>
           </div>
         </div>
       </div>
