@@ -338,7 +338,29 @@ export default function GroomingCalendar() {
     }
   };
 
+  const handleEditAppointment = (appointment: AppointmentWithDetails) => {
+    setSelectedAppointment(appointment);
+    setSelectedDate(new Date(appointment.date));
+    setCreateModalOpen(true);
+  };
 
+  const getAppointmentsByClient = (appointments: AppointmentWithDetails[]) => {
+    const grouped: Record<string, AppointmentWithDetails[]> = {};
+    appointments.forEach(apt => {
+      const clientKey = apt.isWalkIn ? 'walkin' : apt.clientId?.toString() || 'unknown';
+      if (!grouped[clientKey]) {
+        grouped[clientKey] = [];
+      }
+      grouped[clientKey].push(apt);
+    });
+    return grouped;
+  };
+
+  const handleBatchCheckIn = (appointments: AppointmentWithDetails[], mode: 'checkin' | 'checkout') => {
+    setBatchAppointments(appointments);
+    setBatchMode(mode);
+    setBatchCheckInModalOpen(true);
+  };
 
   // Get appointment color based on stored color or fallback to type
   const getAppointmentColor = (appointment: AppointmentWithDetails) => {
@@ -830,9 +852,6 @@ export default function GroomingCalendar() {
         onOpenChange={setCreateModalOpen}
         selectedDate={selectedDate}
         appointment={selectedAppointment}
-        onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
-        }}
       />
 
       <AppointmentDetailsModal
@@ -852,18 +871,12 @@ export default function GroomingCalendar() {
         open={checkInModalOpen}
         onOpenChange={setCheckInModalOpen}
         appointment={selectedAppointment}
-        onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
-        }}
       />
 
       <CheckoutModal
         open={checkoutModalOpen}
         onOpenChange={setCheckoutModalOpen}
         appointment={selectedAppointment}
-        onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
-        }}
       />
 
       <BatchCheckInModal
@@ -871,9 +884,6 @@ export default function GroomingCalendar() {
         onOpenChange={setBatchCheckInModalOpen}
         appointments={batchAppointments}
         mode={batchMode}
-        onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
-        }}
       />
 
       <MultiPetCheckinModal
