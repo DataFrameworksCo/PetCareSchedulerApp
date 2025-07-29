@@ -485,11 +485,26 @@ export default function GroomingCalendar() {
                       <span className={`text-sm font-medium ${isDayToday ? 'text-blue-600' : ''}`}>
                         {format(day, 'd')}
                       </span>
-                      {dayAppointments.length > 0 && (
-                        <Badge variant="secondary" className="text-xs">
-                          {dayAppointments.length}
-                        </Badge>
-                      )}
+                      <div className="flex items-center gap-1">
+                        {dayAppointments.length > 0 && (
+                          <Badge variant="secondary" className="text-xs">
+                            {dayAppointments.length}
+                          </Badge>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-5 w-5 p-0 hover:bg-blue-100"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedDate(day);
+                            setCreateModalOpen(true);
+                          }}
+                          title={`Add appointment for ${format(day, 'MMM d')}`}
+                        >
+                          <Plus className="h-3 w-3" />
+                        </Button>
+                      </div>
                     </div>
                     
                     <div className="space-y-1">

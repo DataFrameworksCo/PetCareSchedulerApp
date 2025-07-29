@@ -20,8 +20,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Client, Pet } from "@shared/schema";
 
 const groomingSchema = z.object({
-  clientId: z.number().min(1, "Please select a client"),
-  petId: z.number().min(1, "Please select a pet"),
+  clientId: z.number().optional(),
+  petId: z.number().optional(),
   date: z.string().min(1, "Date is required"),
   time: z.string().min(1, "Time is required"),
   groomingServices: z.array(z.string()).min(1, "Please select at least one service"),
@@ -37,10 +37,11 @@ const groomingSchema = z.object({
 }).refine((data) => {
   if (data.isWalkIn) {
     return data.walkInClientName && data.walkInPetName && data.walkInContactNumber;
+  } else {
+    return data.clientId && data.petId;
   }
-  return true;
 }, {
-  message: "Walk-in appointments require client name, pet name, and contact number",
+  message: "Walk-in appointments require client name, pet name, and contact number. Regular appointments require client and pet selection.",
   path: ["walkInClientName"],
 });
 
@@ -104,8 +105,8 @@ export default function GroomingAppointmentModal({
   const form = useForm<GroomingFormData>({
     resolver: zodResolver(groomingSchema),
     defaultValues: {
-      clientId: 0,
-      petId: 0,
+      clientId: undefined,
+      petId: undefined,
       date: selectedDate ? formatLocalDate(selectedDate) : "",
       time: "",
       groomingServices: [],
@@ -170,6 +171,7 @@ export default function GroomingAppointmentModal({
       form.reset();
     },
     onError: (error: any) => {
+      console.error("Appointment creation error:", error);
       toast({ 
         title: "Error", 
         description: error.message || "Failed to create grooming appointment", 
@@ -179,6 +181,7 @@ export default function GroomingAppointmentModal({
   });
 
   const handleSubmit = (data: GroomingFormData) => {
+    console.log("Form submitted with data:", data);
     createMutation.mutate(data);
   };
 
