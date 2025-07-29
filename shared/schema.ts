@@ -38,6 +38,7 @@ export const clients = pgTable("clients", {
   notes: text("notes"),
   alternateContactName: text("alternate_contact_name"),
   alternateContactPhone: text("alternate_contact_phone"),
+  specialNotes: text("special_notes"), // Special notes that get appended during check-in/check-out
   
   // Communication preferences
   reminderPreference: text("reminder_preference").default("both"), // 'sms', 'email', 'both', 'none'
@@ -49,6 +50,8 @@ export const clients = pgTable("clients", {
   vipStatus: boolean("vip_status").default(false),
   firstVisit: timestamp("first_visit"),
   lastVisit: timestamp("last_visit"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const pets = pgTable("pets", {

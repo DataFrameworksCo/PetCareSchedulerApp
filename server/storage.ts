@@ -2296,23 +2296,7 @@ export class DatabaseStorage implements IStorage {
       .orderBy(asc(helpdeskMessages.createdAt));
   }
 
-  // Enhanced Organization Management
-  async deleteOrganization(id: number): Promise<void> {
-    // Delete all organization data in proper order to avoid foreign key constraints
-    await db.delete(appointments).where(eq(appointments.organizationId, id));
-    await db.delete(pets).where(eq(pets.organizationId, id));
-    await db.delete(clients).where(eq(clients.organizationId, id));
-    await db.delete(users).where(eq(users.organizationId, id));
-    await db.delete(locations).where(eq(locations.organizationId, id));
-    await db.delete(businessHours).where(eq(businessHours.organizationId, id));
-    await db.delete(closureDates).where(eq(closureDates.organizationId, id));
-    await db.delete(reports).where(eq(reports.organizationId, id));
-    await db.delete(periodicReports).where(eq(periodicReports.organizationId, id));
-    await db.delete(tickets).where(eq(tickets.organizationId, id));
-    await db.delete(notifications).where(eq(notifications.organizationId, id));
-    await db.delete(helpdeskTickets).where(eq(helpdeskTickets.organizationId, id));
-    await db.delete(organizations).where(eq(organizations.id, id));
-  }
+
 
   async getOrganizationStats(): Promise<any> {
     const [totalOrgs] = await db
@@ -2682,48 +2666,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  // Helper methods for appending notes to client and pet special notes
-  async appendClientSpecialNotes(clientId: number, newNote: string, organizationId: number): Promise<void> {
-    try {
-      const client = await this.getClient(clientId, organizationId);
-      if (!client) return;
-      
-      const existingNotes = client.specialNotes || '';
-      const updatedNotes = existingNotes 
-        ? `${existingNotes}\n${newNote}`
-        : newNote;
-      
-      await db.update(clients)
-        .set({ 
-          specialNotes: updatedNotes,
-          updatedAt: new Date()
-        })
-        .where(and(eq(clients.id, clientId), eq(clients.organizationId, organizationId)));
-    } catch (error) {
-      console.error("Error appending client special notes:", error);
-    }
-  }
 
-  async appendPetSpecialNotes(petId: number, newNote: string, organizationId: number): Promise<void> {
-    try {
-      const pet = await this.getPet(petId, organizationId);
-      if (!pet) return;
-      
-      const existingNotes = pet.specialNotes || '';
-      const updatedNotes = existingNotes 
-        ? `${existingNotes}\n${newNote}`
-        : newNote;
-      
-      await db.update(pets)
-        .set({ 
-          specialNotes: updatedNotes,
-          updatedAt: new Date()
-        })
-        .where(and(eq(pets.id, petId), eq(pets.organizationId, organizationId)));
-    } catch (error) {
-      console.error("Error appending pet special notes:", error);
-    }
-  }
 }
 
 export const storage = new DatabaseStorage();
