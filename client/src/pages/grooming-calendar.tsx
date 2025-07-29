@@ -549,7 +549,7 @@ export default function GroomingCalendar() {
                             {appointment.pet?.breed && appointment.pet?.name && ` • ${appointment.pet.breed}`}
                           </div>
                           <div className="text-xs opacity-90">
-                            {appointment.time}
+                            {formatTime(appointment.time)}
                           </div>
                         </div>
                       );
@@ -770,7 +770,7 @@ export default function GroomingCalendar() {
                           </p>
                         </div>
                         <Badge variant="secondary">
-                          {appointment.time}
+                          {formatTime(appointment.time)}
                         </Badge>
                       </div>
                       

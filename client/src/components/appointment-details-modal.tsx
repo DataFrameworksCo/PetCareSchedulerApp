@@ -265,7 +265,7 @@ export default function AppointmentDetailsModal({
               <div>
                 <p className="text-sm font-medium">Time</p>
                 <p className="text-sm text-muted-foreground">
-                  {appointment.time} {appointment.endTime && `- ${appointment.endTime}`}
+                  {formatTime(appointment.time)} {appointment.endTime && `- ${formatTime(appointment.endTime)}`}
                 </p>
               </div>
             </div>
