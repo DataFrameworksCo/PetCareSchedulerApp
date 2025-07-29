@@ -16,7 +16,7 @@ import bcrypt from "bcryptjs";
 
 // Authentication middleware
 const requireAuth = (req: any, res: any, next: any) => {
-  if (!req.session?.userId) {
+  if (!(req.session as any)?.userId) {
     return res.status(401).json({ message: "Authentication required" });
   }
   next();
@@ -24,12 +24,12 @@ const requireAuth = (req: any, res: any, next: any) => {
 
 const checkPermission = (resource: string, action: string) => {
   return async (req: any, res: any, next: any) => {
-    if (!req.session?.userId) {
+    if (!(req.session as any)?.userId) {
       return res.status(401).json({ message: "Authentication required" });
     }
     
     try {
-      const permissions = await storage.getUserPermissions(req.session.userId);
+      const permissions = await storage.getUserPermissions((req.session as any).userId);
       if (!(permissions as any)[resource]?.[action]) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
@@ -361,7 +361,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Check if user is the organization owner
-      const user = await storage.getUser(userId);
+      const user = await storage.getUserById(userId);
       if (!user || user.role !== "owner") {
         return res.status(403).json({ message: "Only organization owners can delete accounts" });
       }
@@ -1728,24 +1728,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Appointment routes
+  // Appointment routes - Simplified for debugging
   app.get("/api/appointments", requireAuth, async (req, res) => {
     try {
       const { date, clientId } = req.query;
       const organizationId = (req.session as any).organizationId;
-      let appointments;
+      console.log("DEBUG: Session data:", { userId: (req.session as any).userId, organizationId });
+      console.log("Fetching appointments for organization:", organizationId);
       
-      if (date) {
-        appointments = await storage.getAppointmentsByDate(date as string, organizationId);
-      } else if (clientId) {
-        appointments = await storage.getAppointmentsByClientId(parseInt(clientId as string), organizationId);
-      } else {
-        appointments = await storage.getAppointments(organizationId);
+      if (!organizationId) {
+        console.error("No organizationId in session");
+        return res.status(401).json({ message: "Organization ID not found in session" });
       }
       
-      res.json(appointments);
+      // Simple direct query to appointments table only
+      const result = await db
+        .select()
+        .from(appointments)
+        .where(eq(appointments.organizationId, organizationId));
+      
+      console.log("Successfully fetched appointments:", result?.length || 0);
+      res.json(result || []);
     } catch (error) {
-      res.status(500).json({ message: "Failed to fetch appointments" });
+      console.error("Error fetching appointments:", error);
+      res.status(500).json({ message: `Failed to fetch appointments: ${error}` });
     }
   });
 
