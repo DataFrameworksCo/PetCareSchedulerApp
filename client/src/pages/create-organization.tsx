@@ -511,14 +511,7 @@ export default function CreateOrganization() {
         </div>
       </div>
 
-      {/* Footer */}
-      <div className="bg-white dark:bg-gray-900 border-t mt-16">
-        <div className="container mx-auto px-4 py-6">
-          <div className="text-center text-sm text-gray-600 dark:text-gray-400">
-            <p>Powered by: The Good Computer Co.</p>
-          </div>
-        </div>
-      </div>
+
     </div>
   );
 }
