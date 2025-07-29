@@ -158,12 +158,15 @@ export default function CheckInModal({ appointment, open, onOpenChange }: CheckI
       notes?: string; 
       healthNotes?: string; 
       emergencyContact?: string;
-    }) => 
-      apiRequest("POST", `/api/appointments/${id}/check-in`, { 
+    }) => {
+      console.log('Making check-in API request to:', `/api/appointments/${id}/check-in`);
+      console.log('Request body:', { notes, healthNotes, emergencyContact });
+      return apiRequest("POST", `/api/appointments/${id}/check-in`, { 
         notes, 
         healthNotes, 
         emergencyContact 
-      }),
+      });
+    },
     onSuccess: async (response) => {
       // Get the updated appointment data from the response
       const updatedAppointment = await response.json();
@@ -235,13 +238,22 @@ export default function CheckInModal({ appointment, open, onOpenChange }: CheckI
         }
       }, 1000);
     },
-    onError: () => {
+    onError: (error) => {
+      console.error('Check-in error:', error);
       toast({ title: "Error", description: "Failed to check in", variant: "destructive" });
     },
   });
 
   const handleSubmit = () => {
     if (!appointment) return;
+    
+    console.log('Check-in button clicked. Appointment ID:', appointment.id);
+    console.log('Check-in data:', {
+      id: appointment.id,
+      notes: checkInNotes,
+      healthNotes: healthNotes,
+      emergencyContact: emergencyContact
+    });
     
     checkInMutation.mutate({
       id: appointment.id,
