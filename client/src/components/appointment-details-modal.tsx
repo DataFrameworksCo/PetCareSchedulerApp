@@ -54,7 +54,7 @@ export default function AppointmentDetailsModal({
   };
 
   const canCheckIn = appointment.status === 'scheduled' || appointment.status === 'late';
-  const canCheckOut = ['checked_in', 'in_progress', 'completed'].includes(appointment.status);
+  const canCheckOut = ['checked_in', 'in_progress', 'completed', 'checked-in'].includes(appointment.status);
   const canPrintCheckIn = ['checked_in', 'in_progress', 'completed', 'checked-in'].includes(appointment.status);
 
   const generatePrintContent = (appointment: any) => {

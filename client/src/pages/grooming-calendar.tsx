@@ -165,6 +165,8 @@ export default function GroomingCalendar() {
     }
   };
 
+
+
   const generatePrintContent = (appointment: AppointmentWithDetails) => {
     return `
       <div class="header">
@@ -336,30 +338,7 @@ export default function GroomingCalendar() {
     }
   };
 
-  const handleEditAppointment = (appointment: AppointmentWithDetails) => {
-    setSelectedAppointment(appointment);
-    setSelectedDate(new Date(appointment.date)); // Set selected date for consistency
-    setCreateModalOpen(true);
-  };
 
-  // Batch processing helper functions
-  const getAppointmentsByClient = (appointments: AppointmentWithDetails[]) => {
-    const grouped: Record<string, AppointmentWithDetails[]> = {};
-    appointments.forEach(apt => {
-      const clientKey = apt.isWalkIn ? 'walkin' : apt.clientId?.toString() || 'unknown';
-      if (!grouped[clientKey]) {
-        grouped[clientKey] = [];
-      }
-      grouped[clientKey].push(apt);
-    });
-    return grouped;
-  };
-
-  const handleBatchCheckIn = (appointments: AppointmentWithDetails[], mode: 'checkin' | 'checkout') => {
-    setBatchAppointments(appointments);
-    setBatchMode(mode);
-    setBatchCheckInModalOpen(true);
-  };
 
   // Get appointment color based on stored color or fallback to type
   const getAppointmentColor = (appointment: AppointmentWithDetails) => {
@@ -805,7 +784,7 @@ export default function GroomingCalendar() {
                               Check In
                             </Button>
                           )}
-                          {(appointment.status === 'in_progress' || appointment.status === 'checked_in') && (
+                          {(['checked_in', 'in_progress', 'completed', 'checked-in'].includes(appointment.status)) && (
                             <Button 
                               size="sm" 
                               variant="default"
