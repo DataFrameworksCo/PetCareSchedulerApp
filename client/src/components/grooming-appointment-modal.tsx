@@ -18,6 +18,7 @@ import { formatLocalDate } from "@/lib/date-utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Client, Pet } from "@shared/schema";
+import ScheduleMoreModal from "@/components/schedule-more-modal";
 
 const DOG_BREEDS = [
   "Labrador Retriever",
@@ -158,6 +159,8 @@ export default function GroomingAppointmentModal({
   const [clientOpen, setClientOpen] = useState(false);
   const [petOpen, setPetOpen] = useState(false);
   const [breedOpen, setBreedOpen] = useState(false);
+  const [scheduleMoreModalOpen, setScheduleMoreModalOpen] = useState(false);
+  const [lastCreatedClient, setLastCreatedClient] = useState<string>("");
 
   const { data: clients = [] } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
@@ -197,14 +200,41 @@ export default function GroomingAppointmentModal({
   // Filter pets by selected client
   const clientPets = pets.filter(pet => pet.clientId === watchedClient);
 
-  // Reset pet selection when client changes
+  // Reset form when appointment changes
   useEffect(() => {
-    if (watchedClient) {
+    if (appointment) {
+      form.reset({
+        clientId: appointment.clientId || undefined,
+        petId: appointment.petId || undefined,
+        date: appointment ? formatLocalDate(appointment.date) : (selectedDate ? formatLocalDate(selectedDate) : ""),
+        time: appointment.time || "",
+        groomingServices: appointment.groomingServices || [],
+        notes: appointment.notes || "",
+        price: appointment.price || "",
+        color: appointment.color || "#3b82f6",
+        isWalkIn: appointment.isWalkIn || false,
+        walkInClientName: appointment.walkInClientName || "",
+        walkInPetName: appointment.walkInPetName || "",
+        walkInPetBreed: appointment.walkInPetBreed || "",
+        walkInPetGender: appointment.walkInPetGender || "",
+        walkInContactNumber: appointment.walkInContactNumber || "",
+      });
+      
+      if (appointment.clientId) {
+        const client = clients.find(c => c.id === appointment.clientId);
+        setSelectedClient(client || null);
+      }
+    }
+  }, [appointment, clients, selectedDate, form]);
+
+  // Reset pet selection when client changes (but not during initial load)
+  useEffect(() => {
+    if (watchedClient && !appointment) {
       const client = clients.find(c => c.id === watchedClient);
       setSelectedClient(client || null);
-      form.setValue("petId", 0);
+      form.setValue("petId", undefined);
     }
-  }, [watchedClient, clients, form]);
+  }, [watchedClient, clients, form, appointment]);
 
   const createMutation = useMutation({
     mutationFn: async (data: GroomingFormData) => {
@@ -240,14 +270,26 @@ export default function GroomingAppointmentModal({
         return response.json();
       }
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
       toast({ 
         title: "Success", 
         description: appointment ? "Appointment updated successfully" : "Grooming appointment created successfully" 
       });
+      
+      // Set client name for schedule more modal
+      const clientName = form.getValues("isWalkIn") 
+        ? form.getValues("walkInClientName") || "Walk-in Client"
+        : clients.find(c => c.id === form.getValues("clientId"))?.name || "Client";
+      
+      setLastCreatedClient(clientName);
       onOpenChange(false);
       form.reset();
+      
+      // Show schedule more modal after successful creation (not for edits)
+      if (!appointment) {
+        setScheduleMoreModalOpen(true);
+      }
     },
     onError: (error: any) => {
       console.error("Appointment operation error:", error);
@@ -265,6 +307,7 @@ export default function GroomingAppointmentModal({
   };
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
@@ -695,5 +738,18 @@ export default function GroomingAppointmentModal({
         </Form>
       </DialogContent>
     </Dialog>
+    
+    {/* Schedule More Modal */}
+    <ScheduleMoreModal
+      open={scheduleMoreModalOpen}
+      onOpenChange={setScheduleMoreModalOpen}
+      clientName={lastCreatedClient}
+      onScheduleMore={() => {
+        // Re-open the appointment modal for the same client
+        // The parent component should handle this
+        onOpenChange(true);
+      }}
+    />
+    </>
   );
 }

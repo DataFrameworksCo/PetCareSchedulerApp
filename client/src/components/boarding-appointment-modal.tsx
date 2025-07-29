@@ -21,6 +21,7 @@ import { parseLocalDate, formatLocalDate, getLocalDateDifference, addLocalDays }
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Client, Pet, Kennel } from "@shared/schema";
+import ScheduleMoreModal from "@/components/schedule-more-modal";
 
 const boardingSchema = z.object({
   clientId: z.number().min(1, "Please select a client"),
@@ -73,6 +74,8 @@ export default function BoardingAppointmentModal({
   const { toast } = useToast();
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [clientOpen, setClientOpen] = useState(false);
+  const [scheduleMoreModalOpen, setScheduleMoreModalOpen] = useState(false);
+  const [lastCreatedClient, setLastCreatedClient] = useState<string>("");
 
   const { data: clients = [] } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
@@ -181,14 +184,24 @@ export default function BoardingAppointmentModal({
         return response.json();
       }
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
       toast({ 
         title: "Success", 
         description: appointment ? "Appointment updated successfully" : "Boarding appointment created successfully" 
       });
+      
+      // Set client name for schedule more modal
+      const clientName = clients.find(c => c.id === form.getValues("clientId"))?.name || "Client";
+      setLastCreatedClient(clientName);
+      
       onOpenChange(false);
       form.reset();
+      
+      // Show schedule more modal after successful creation (not for edits)
+      if (!appointment) {
+        setScheduleMoreModalOpen(true);
+      }
     },
     onError: (error: any) => {
       toast({ 
@@ -204,6 +217,7 @@ export default function BoardingAppointmentModal({
   };
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
@@ -615,5 +629,13 @@ export default function BoardingAppointmentModal({
         </Form>
       </DialogContent>
     </Dialog>
+    
+    {/* Schedule More Modal */}
+    <ScheduleMoreModal
+      open={scheduleMoreModalOpen}
+      onOpenChange={setScheduleMoreModalOpen}
+      clientName={lastCreatedClient}
+    />
+    </>
   );
 }

@@ -131,7 +131,7 @@ function Router() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
+    <div className="flex flex-col min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
       {/* Top Navigation Bar */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/50 shadow-sm">
         <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4">
@@ -282,7 +282,7 @@ function Router() {
       </nav>
 
       {/* Main Content */}
-      <main className="pt-16 sm:pt-20 pb-20 lg:pb-8 min-h-screen">
+      <main className="pt-16 sm:pt-20 pb-20 lg:pb-8 flex-1">
         <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-8">
           <Switch>
             <Route path="/" component={Dashboard} />
@@ -309,8 +309,8 @@ function Router() {
         </div>
       </main>
       
-      {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white/50 backdrop-blur-sm">
+      {/* Footer - Always at bottom */}
+      <footer className="border-t border-slate-200 bg-white/50 backdrop-blur-sm mt-auto">
         <div className="container mx-auto px-4 sm:px-6 py-4">
           <div className="text-center text-sm text-slate-600">
             Powered by: The Good Computer Co.
