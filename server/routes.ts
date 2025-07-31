@@ -1728,10 +1728,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Appointment routes - Simplified for debugging
+  // Appointment routes
   app.get("/api/appointments", requireAuth, async (req, res) => {
     try {
-      const { date, clientId } = req.query;
       const organizationId = (req.session as any).organizationId;
       console.log("DEBUG: Session data:", { userId: (req.session as any).userId, organizationId });
       console.log("Fetching appointments for organization:", organizationId);
@@ -1741,48 +1740,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Organization ID not found in session" });
       }
       
-      // Full JOIN query to get appointments with client and pet details
-      const result = await pool.query(`
-        SELECT 
-          a.*,
-          c.name as client_name,
-          c.phone as client_phone,
-          c.email as client_email,
-          p.name as pet_name,
-          p.breed as pet_breed,
-          p.weight as pet_weight,
-          p.special_notes as pet_special_notes,
-          l.name as location_name
-        FROM appointments a
-        LEFT JOIN clients c ON a.client_id = c.id
-        LEFT JOIN pets p ON a.pet_id = p.id
-        LEFT JOIN locations l ON a.location_id = l.id
-        WHERE a.organization_id = $1 
-        ORDER BY a.date, a.time
-      `, [organizationId]);
-      
-      const appointments = result.rows.map(row => ({
-        ...row,
-        client: row.client_name ? {
-          id: row.client_id,
-          name: row.client_name,
-          phone: row.client_phone,
-          email: row.client_email
-        } : null,
-        pet: row.pet_name ? {
-          id: row.pet_id,
-          name: row.pet_name,
-          breed: row.pet_breed,
-          weight: row.pet_weight,
-          specialNotes: row.pet_special_notes
-        } : null,
-        location: row.location_name ? {
-          id: row.location_id,
-          name: row.location_name
-        } : null
-      }));
-      
+      const appointments = await storage.getAppointments(organizationId);
       console.log("Successfully fetched appointments:", appointments?.length || 0);
+      
+      // Debug: Log first few appointments to check data structure
+      if (appointments && appointments.length > 0) {
+        console.log("Sample appointment data:", JSON.stringify(appointments[0], null, 2));
+      }
+      
       res.json(appointments || []);
     } catch (error) {
       console.error("Error fetching appointments:", error);
