@@ -1556,14 +1556,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const id = parseInt(req.params.id);
       const organizationId = (req.session as any).organizationId;
+      
+      console.log("UPDATE PET - Raw body:", JSON.stringify(req.body, null, 2));
+      console.log("UPDATE PET - Pet ID:", id, "Organization ID:", organizationId);
+      
       const petData = insertPetSchema.partial().parse(req.body);
+      console.log("UPDATE PET - Parsed data:", JSON.stringify(petData, null, 2));
+      
       const pet = await storage.updatePet(id, petData, organizationId);
       if (!pet) {
         return res.status(404).json({ message: "Pet not found" });
       }
+      
+      console.log("UPDATE PET - Success:", pet.name);
       res.json(pet);
     } catch (error) {
-      res.status(400).json({ message: "Invalid pet data" });
+      console.error("UPDATE PET - Error:", error);
+      if (error instanceof z.ZodError) {
+        console.error("UPDATE PET - Validation errors:", error.errors);
+        return res.status(400).json({ 
+          message: "Invalid pet data", 
+          errors: error.errors,
+          receivedData: req.body 
+        });
+      }
+      res.status(400).json({ message: "Invalid pet data", error: error.message });
     }
   });
 
