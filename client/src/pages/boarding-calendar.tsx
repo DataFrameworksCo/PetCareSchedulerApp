@@ -46,9 +46,16 @@ export default function BoardingCalendar() {
   const [multiPetCheckoutModalOpen, setMultiPetCheckoutModalOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<any>(null);
 
-  const { data: appointments = [] } = useQuery<AppointmentWithDetails[]>({
+  const { data: appointments = [], refetch } = useQuery<AppointmentWithDetails[]>({
     queryKey: ["/api/appointments"],
+    staleTime: 0, // Always fetch fresh data
+    cacheTime: 0, // Don't cache
   });
+
+  // Force refresh on mount to get latest data
+  useEffect(() => {
+    refetch();
+  }, [refetch]);
 
   const { data: kennels = [] } = useQuery<Kennel[]>({
     queryKey: ["/api/kennels"],

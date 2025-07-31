@@ -36,9 +36,16 @@ export default function GroomingCalendar() {
   const [multiPetCheckoutModalOpen, setMultiPetCheckoutModalOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<any>(null);
 
-  const { data: appointments = [] } = useQuery<AppointmentWithDetails[]>({
+  const { data: appointments = [], refetch } = useQuery<AppointmentWithDetails[]>({
     queryKey: ["/api/appointments"],
+    staleTime: 0, // Always fetch fresh data
+    cacheTime: 0, // Don't cache
   });
+
+  // Force refresh on mount to get latest data
+  useEffect(() => {
+    refetch();
+  }, [refetch]);
 
   // Listen for schedule appointment events from check-in/checkout modals
   useEffect(() => {
@@ -530,7 +537,20 @@ export default function GroomingCalendar() {
                     </div>
                     
                     <div className="space-y-1">
-                      {dayAppointments.slice(0, 3).map((appointment) => {                        
+                      {dayAppointments.slice(0, 3).map((appointment) => {
+                        // Debug: Log what we're actually rendering
+                        const clientName = appointment.client?.name || appointment.walkInClientName;
+                        const petName = appointment.pet?.name || appointment.walkInPetName;
+                        const petBreed = appointment.pet?.breed || appointment.walkInPetBreed;
+                        
+                        console.log(`Rendering appointment ${appointment.id}:`, {
+                          clientName,
+                          petName,
+                          petBreed,
+                          hasClient: !!appointment.client,
+                          hasPet: !!appointment.pet
+                        });
+                        
                         return (
                         <div
                           key={appointment.id}
@@ -542,12 +562,11 @@ export default function GroomingCalendar() {
                           }}
                         >
                           <div className="font-medium truncate">
-                            {appointment.client?.name || appointment.walkInClientName || 'Unknown Client'}
+                            {clientName || 'Unknown Client'}
                           </div>
                           <div className="truncate">
-                            {appointment.pet?.name || appointment.walkInPetName || 'Unknown Pet'}
-                            {appointment.walkInPetBreed && appointment.walkInPetName && ` • ${appointment.walkInPetBreed}`}
-                            {appointment.pet?.breed && appointment.pet?.name && ` • ${appointment.pet.breed}`}
+                            {petName || 'Unknown Pet'}
+                            {petBreed && petName && ` • ${petBreed}`}
                           </div>
                           <div className="text-xs opacity-90">
                             {formatTime(appointment.time)}
