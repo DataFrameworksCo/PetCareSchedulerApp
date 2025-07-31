@@ -274,55 +274,69 @@ export default function AppointmentDetailsModal({
           <Separator />
 
           {/* Client Information */}
-          {appointment.client && (
-            <div className="space-y-3">
-              <h3 className="font-semibold flex items-center gap-2">
-                <User2 className="h-4 w-4" />
-                Client Information
-              </h3>
-              <div className="pl-6 space-y-2">
-                <p><strong>Name:</strong> {appointment.client.name}</p>
-                {appointment.client.phone && (
-                  <p className="flex items-center gap-2">
-                    <Phone className="h-3 w-3" />
-                    {appointment.client.phone}
-                  </p>
-                )}
-                {appointment.client.email && (
-                  <p className="flex items-center gap-2">
-                    <Mail className="h-3 w-3" />
-                    {appointment.client.email}
-                  </p>
-                )}
-              </div>
+          <div className="space-y-3">
+            <h3 className="font-semibold flex items-center gap-2">
+              <User2 className="h-4 w-4" />
+              Client Information
+            </h3>
+            <div className="pl-6 space-y-2">
+              <p><strong>Name:</strong> {
+                appointment.isWalkIn || appointment.walkInClientName 
+                  ? (appointment.walkInClientName || 'Walk-in Customer')
+                  : (appointment.client?.name || 'Unknown Client')
+              }</p>
+              {(appointment.client?.phone || appointment.walkInContactNumber) && (
+                <p className="flex items-center gap-2">
+                  <Phone className="h-3 w-3" />
+                  {appointment.client?.phone || appointment.walkInContactNumber}
+                </p>
+              )}
+              {appointment.client?.email && (
+                <p className="flex items-center gap-2">
+                  <Mail className="h-3 w-3" />
+                  {appointment.client.email}
+                </p>
+              )}
             </div>
-          )}
+          </div>
 
           {/* Pet Information */}
-          {appointment.pet && (
-            <div className="space-y-3">
-              <h3 className="font-semibold flex items-center gap-2">
-                <PawPrint className="h-4 w-4" />
-                Pet Information
-              </h3>
-              <div className="pl-6 space-y-2">
-                <p><strong>Name:</strong> {appointment.pet.name}</p>
-                <p><strong>Breed:</strong> {appointment.pet.breed}</p>
-                {appointment.pet.weight && <p><strong>Weight:</strong> {appointment.pet.weight}</p>}
-                {appointment.pet.age && (
-                  <p><strong>Age:</strong> {appointment.pet.age} {appointment.pet.ageUnit || 'years'}</p>
-                )}
-                {appointment.pet.specialNotes && (
-                  <div>
-                    <p><strong>Special Notes:</strong></p>
-                    <p className="text-sm text-muted-foreground bg-gray-50 p-2 rounded">
-                      {appointment.pet.specialNotes}
-                    </p>
-                  </div>
-                )}
-              </div>
+          <div className="space-y-3">
+            <h3 className="font-semibold flex items-center gap-2">
+              <PawPrint className="h-4 w-4" />
+              Pet Information
+            </h3>
+            <div className="pl-6 space-y-2">
+              <p><strong>Name:</strong> {
+                appointment.isWalkIn || appointment.walkInPetName
+                  ? (appointment.walkInPetName || 'Walk-in Pet')
+                  : (appointment.pet?.name || 'Unknown Pet')
+              }</p>
+              <p><strong>Breed:</strong> {
+                appointment.isWalkIn || appointment.walkInPetBreed
+                  ? (appointment.walkInPetBreed || 'Unknown')
+                  : (appointment.pet?.breed || 'Unknown')
+              }</p>
+              {appointment.walkInPetGender && (
+                <p><strong>Gender:</strong> {appointment.walkInPetGender.replace('_', ' ')}</p>
+              )}
+              {appointment.pet?.gender && !appointment.isWalkIn && (
+                <p><strong>Gender:</strong> {appointment.pet.gender.replace('_', ' ')}</p>
+              )}
+              {appointment.pet?.weight && <p><strong>Weight:</strong> {appointment.pet.weight} lbs</p>}
+              {appointment.pet?.age && (
+                <p><strong>Age:</strong> {appointment.pet.age} {appointment.pet.ageUnit || 'years'}</p>
+              )}
+              {appointment.pet?.specialNotes && (
+                <div>
+                  <p><strong>Special Notes:</strong></p>
+                  <p className="text-sm text-muted-foreground bg-gray-50 p-2 rounded">
+                    {appointment.pet.specialNotes}
+                  </p>
+                </div>
+              )}
             </div>
-          )}
+          </div>
 
           {/* Location */}
           {appointment.location && (
