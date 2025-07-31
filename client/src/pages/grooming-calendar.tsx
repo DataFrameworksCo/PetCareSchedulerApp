@@ -530,7 +530,7 @@ export default function GroomingCalendar() {
                     </div>
                     
                     <div className="space-y-1">
-                      {dayAppointments.slice(0, 3).map((appointment) => {
+                      {dayAppointments.slice(0, 3).map((appointment) => {                        
                         return (
                         <div
                           key={appointment.id}
@@ -542,10 +542,10 @@ export default function GroomingCalendar() {
                           }}
                         >
                           <div className="font-medium truncate">
-                            {appointment.client?.name || appointment.walkInClientName}
+                            {appointment.client?.name || appointment.walkInClientName || 'Unknown Client'}
                           </div>
                           <div className="truncate">
-                            {appointment.pet?.name || appointment.walkInPetName}
+                            {appointment.pet?.name || appointment.walkInPetName || 'Unknown Pet'}
                             {appointment.walkInPetBreed && appointment.walkInPetName && ` • ${appointment.walkInPetBreed}`}
                             {appointment.pet?.breed && appointment.pet?.name && ` • ${appointment.pet.breed}`}
                           </div>

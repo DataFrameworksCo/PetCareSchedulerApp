@@ -587,10 +587,10 @@ export default function BoardingCalendar() {
                             }}
                           >
                             <div className="font-medium truncate">
-                              {appointment.client?.name || appointment.walkInClientName}
+                              {appointment.client?.name || appointment.walkInClientName || 'Unknown Client'}
                             </div>
                             <div className="truncate">
-                              {appointment.pet?.name || appointment.walkInPetName}
+                              {appointment.pet?.name || appointment.walkInPetName || 'Unknown Pet'}
                               {appointment.walkInPetBreed && appointment.walkInPetName && ` • ${appointment.walkInPetBreed}`}
                               {appointment.pet?.breed && appointment.pet?.name && ` • ${appointment.pet.breed}`}
                             </div>

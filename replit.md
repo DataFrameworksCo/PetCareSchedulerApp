@@ -174,6 +174,8 @@ The system uses a relational database with the following main entities:
 - **Superadmin ticket management** - Enhanced superadmin portal with ticket viewing, reply system, status updates, and organization stats dashboard
 - **API endpoints completed** - Added full REST API support for tickets, ticket responses, notifications, and superadmin ticket management
 - **Multi-tenant support isolation** - All ticket and notification data properly isolated by organizationId for complete tenant separation
+- **Fixed appointment details modal display** - Enhanced AppointmentDetailsModal to properly display client and pet information for both regular client appointments and walk-in appointments, ensuring customer details are always visible
+- **Enhanced calendar appointment cards** - Added fallback display text and debug logging to troubleshoot missing customer information display on calendar date appointments
 - **Fixed boarding appointment creation JSON parsing error** - Corrected boarding modal API endpoint from non-existent /api/appointments/boarding to proper /api/appointments endpoint and aligned data structure with appointment schema requirements
 - **Replaced calendar and appointments views with grooming section** - Created comprehensive grooming calendar with station-based layout, grooming appointment modal, and updated navigation to focus on service-specific workflows while maintaining all check-in/check-out functionality
 - **Fixed calendar User icon errors** - Resolved "User is not defined" errors by updating all components to use User2 icon import from lucide-react
