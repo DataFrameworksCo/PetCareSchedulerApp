@@ -847,29 +847,21 @@ export default function BoardingCalendar() {
             <div className="space-y-2">
               <Button
                 onClick={() => {
-                  // Open client selector or use first available client
-                  const firstClient = selectedDateAppointments[0]?.client;
-                  if (firstClient) {
-                    handleMultiPetCheckIn(firstClient);
-                  }
+                  // Open without pre-selecting client
+                  handleMultiPetCheckIn(null);
                 }}
                 variant="outline"
                 className="w-full text-sm"
-                disabled={selectedDateAppointments.length === 0}
               >
                 Multi-Pet Check In
               </Button>
               <Button
                 onClick={() => {
-                  // Open client selector or use first available client
-                  const firstClient = selectedDateAppointments[0]?.client;
-                  if (firstClient) {
-                    handleMultiPetCheckOut(firstClient);
-                  }
+                  // Open without pre-selecting client
+                  handleMultiPetCheckOut(null);
                 }}
                 variant="outline" 
                 className="w-full text-sm"
-                disabled={selectedDateAppointments.length === 0}
               >
                 Multi-Pet Check Out
               </Button>

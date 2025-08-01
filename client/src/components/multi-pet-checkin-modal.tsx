@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { User2, PawPrint, Phone, Mail, LogIn, Printer } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -51,15 +52,29 @@ export default function MultiPetCheckinModal({
 }: MultiPetCheckinModalProps) {
   const { toast } = useToast();
   const [selectedPets, setSelectedPets] = useState<Set<number>>(new Set());
+  const [selectedClient, setSelectedClient] = useState<Client | null>(client);
+
+  // Fetch all clients for selection when no client is pre-selected
+  const { data: clients = [] } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
+    enabled: !client,
+  });
 
   // Fetch client's pets
   const { data: pets = [] } = useQuery<Pet[]>({
-    queryKey: ["/api/pets", client?.id],
-    enabled: !!client?.id,
+    queryKey: ["/api/pets", selectedClient?.id],
+    enabled: !!selectedClient?.id,
   });
 
   // Filter out deceased pets
   const activePets = pets.filter(pet => !pet.deceased);
+
+  // Update selected client when modal opens with a pre-selected client
+  useEffect(() => {
+    if (open) {
+      setSelectedClient(client);
+    }
+  }, [open, client]);
 
   const form = useForm<CheckInFormData>({
     resolver: zodResolver(checkInSchema),
@@ -67,23 +82,24 @@ export default function MultiPetCheckinModal({
       pets: [],
       globalNotes: "",
       globalHealthNotes: "",
-      globalEmergencyContact: client?.phone || "",
+      globalEmergencyContact: "",
     },
   });
 
   // Initialize form when pets data loads
   useEffect(() => {
-    if (activePets.length > 0) {
+    if (activePets.length > 0 && selectedClient) {
       const petFormData = activePets.map(pet => ({
         petId: pet.id,
         notes: "",
         healthNotes: "",
-        emergencyContact: client?.phone || "",
+        emergencyContact: selectedClient.phone || "",
         selected: false,
       }));
       form.setValue("pets", petFormData);
+      form.setValue("globalEmergencyContact", selectedClient.phone || "");
     }
-  }, [activePets, client, form]);
+  }, [activePets, selectedClient, form]);
 
   const checkInMutation = useMutation({
     mutationFn: async (data: CheckInFormData) => {
@@ -97,7 +113,7 @@ export default function MultiPetCheckinModal({
 
           // Create appointment
           const appointmentResponse = await apiRequest("POST", "/api/appointments", {
-            clientId: client?.id,
+            clientId: selectedClient?.id,
             petId: pet.id,
             locationId: 1, // Default location
             type: appointmentType,
@@ -116,7 +132,7 @@ export default function MultiPetCheckinModal({
           const checkInResponse = await apiRequest("POST", `/api/appointments/${appointment.id}/check-in`, {
             notes: petData.notes || data.globalNotes || "",
             healthNotes: petData.healthNotes || data.globalHealthNotes || "",
-            emergencyContact: petData.emergencyContact || data.globalEmergencyContact || client?.phone || "",
+            emergencyContact: petData.emergencyContact || data.globalEmergencyContact || selectedClient?.phone || "",
           });
 
           return checkInResponse.json();
@@ -180,47 +196,80 @@ export default function MultiPetCheckinModal({
     });
   };
 
-  if (!client) return null;
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <LogIn className="h-5 w-5" />
-            Multi-Pet Check In - {client.name}
+            Multi-Pet Check In{selectedClient ? ` - ${selectedClient.name}` : ''}
           </DialogTitle>
         </DialogHeader>
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+            {/* Client Selection (when no client is pre-selected) */}
+            {!client && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <User2 className="h-4 w-4" />
+                    Select Client
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Select
+                    value={selectedClient?.id.toString() || ""}
+                    onValueChange={(value) => {
+                      const clientId = parseInt(value);
+                      const client = clients.find(c => c.id === clientId);
+                      setSelectedClient(client || null);
+                    }}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Choose a client..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {clients.map((client) => (
+                        <SelectItem key={client.id} value={client.id.toString()}>
+                          {client.name} - {client.phone}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </CardContent>
+              </Card>
+            )}
+
             {/* Client Information */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base flex items-center gap-2">
-                  <User2 className="h-4 w-4" />
-                  Client Information
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <span className="text-sm font-medium">Name:</span>
-                    <p className="text-sm text-muted-foreground">{client.name}</p>
-                  </div>
-                  <div>
-                    <span className="text-sm font-medium">Phone:</span>
-                    <p className="text-sm text-muted-foreground">{client.phone}</p>
-                  </div>
-                  {client.email && (
+            {selectedClient && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <User2 className="h-4 w-4" />
+                    Client Information
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <span className="text-sm font-medium">Email:</span>
-                      <p className="text-sm text-muted-foreground">{client.email}</p>
+                      <span className="text-sm font-medium">Name:</span>
+                      <p className="text-sm text-muted-foreground">{selectedClient.name}</p>
                     </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+                    <div>
+                      <span className="text-sm font-medium">Phone:</span>
+                      <p className="text-sm text-muted-foreground">{selectedClient.phone}</p>
+                    </div>
+                    {selectedClient.email && (
+                      <div>
+                        <span className="text-sm font-medium">Email:</span>
+                        <p className="text-sm text-muted-foreground">{selectedClient.email}</p>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
             {/* Global Settings */}
             <Card>
@@ -315,18 +364,19 @@ export default function MultiPetCheckinModal({
               </CardContent>
             </Card>
 
-            {/* Pet Selection */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base flex items-center gap-2">
-                  <PawPrint className="h-4 w-4" />
-                  Select Pets to Check In ({selectedPets.size} selected)
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {activePets.length === 0 ? (
-                  <p className="text-muted-foreground">No active pets found for this client.</p>
-                ) : (
+            {/* Pet Selection - only show when client is selected */}
+            {selectedClient && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <PawPrint className="h-4 w-4" />
+                    Select Pets to Check In ({selectedPets.size} selected)
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {activePets.length === 0 ? (
+                    <p className="text-muted-foreground">No active pets found for this client.</p>
+                  ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {activePets.map((pet, index) => (
                       <Card key={pet.id} className={`border-2 ${selectedPets.has(pet.id) ? 'border-primary bg-primary/5' : 'border-border'}`}>
@@ -402,9 +452,10 @@ export default function MultiPetCheckinModal({
                       </Card>
                     ))}
                   </div>
-                )}
-              </CardContent>
-            </Card>
+                  )}
+                </CardContent>
+              </Card>
+            )}
 
             <Separator />
 
@@ -415,7 +466,7 @@ export default function MultiPetCheckinModal({
               </Button>
               <Button 
                 type="submit" 
-                disabled={checkInMutation.isPending || selectedPets.size === 0}
+                disabled={checkInMutation.isPending || selectedPets.size === 0 || !selectedClient}
                 className="flex items-center gap-2"
               >
                 <LogIn className="h-4 w-4" />
