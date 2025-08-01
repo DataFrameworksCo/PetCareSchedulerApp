@@ -843,29 +843,38 @@ export default function BoardingCalendar() {
               </Button>
             </div>
 
-            {/* Multi-Pet Quick Actions */}
-            <div className="space-y-2">
-              <Button
-                onClick={() => {
-                  // Open without pre-selecting client
-                  handleMultiPetCheckIn(null);
-                }}
-                variant="outline"
-                className="w-full text-sm"
-              >
-                Multi-Pet Check In
-              </Button>
-              <Button
-                onClick={() => {
-                  // Open without pre-selecting client
-                  handleMultiPetCheckOut(null);
-                }}
-                variant="outline" 
-                className="w-full text-sm"
-              >
-                Multi-Pet Check Out
-              </Button>
-            </div>
+            {/* Multi-Pet Quick Actions - only show when there are appointments */}
+            {selectedDateAppointments.length > 0 && (
+              <div className="space-y-2">
+                {/* Check-in button - only show if there are scheduled appointments */}
+                {selectedDateAppointments.some(apt => apt.status === 'scheduled' || apt.status === 'late') && (
+                  <Button
+                    onClick={() => {
+                      // Open without pre-selecting client
+                      handleMultiPetCheckIn(null);
+                    }}
+                    variant="outline"
+                    className="w-full text-sm"
+                  >
+                    Multi-Pet Check In
+                  </Button>
+                )}
+                
+                {/* Check-out button - only show if there are checked-in appointments */}
+                {selectedDateAppointments.some(apt => ['checked_in', 'in_progress', 'completed'].includes(apt.status)) && (
+                  <Button
+                    onClick={() => {
+                      // Open without pre-selecting client
+                      handleMultiPetCheckOut(null);
+                    }}
+                    variant="outline" 
+                    className="w-full text-sm"
+                  >
+                    Multi-Pet Check Out
+                  </Button>
+                )}
+              </div>
+            )}
 
             <div className="space-y-3">
               <div className="flex items-center justify-between">
