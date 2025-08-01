@@ -39,13 +39,15 @@ interface MultiPetCheckinModalProps {
   onOpenChange: (open: boolean) => void;
   client: Client | null;
   onSuccess?: () => void;
+  appointmentType?: 'grooming' | 'boarding';
 }
 
 export default function MultiPetCheckinModal({
   open,
   onOpenChange,
   client,
-  onSuccess
+  onSuccess,
+  appointmentType = 'grooming'
 }: MultiPetCheckinModalProps) {
   const { toast } = useToast();
   const [selectedPets, setSelectedPets] = useState<Set<number>>(new Set());
@@ -57,7 +59,7 @@ export default function MultiPetCheckinModal({
   });
 
   // Filter out deceased pets
-  const activePets = pets.filter(pet => !pet.isDeceased);
+  const activePets = pets.filter(pet => !pet.deceased);
 
   const form = useForm<CheckInFormData>({
     resolver: zodResolver(checkInSchema),
@@ -98,10 +100,10 @@ export default function MultiPetCheckinModal({
             clientId: client?.id,
             petId: pet.id,
             locationId: 1, // Default location
-            type: "grooming",
+            type: appointmentType,
             date: new Date().toISOString().split('T')[0],
             time: new Date().toTimeString().slice(0, 5),
-            duration: "60 minutes",
+            duration: appointmentType === 'boarding' ? "24 hours" : "60 minutes",
             status: "scheduled",
             notes: petData.notes || data.globalNotes || "",
             price: "0.00",

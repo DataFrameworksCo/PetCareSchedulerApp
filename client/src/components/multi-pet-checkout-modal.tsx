@@ -54,17 +54,18 @@ export default function MultiPetCheckoutModal({
   const { toast } = useToast();
   const [selectedAppointments, setSelectedAppointments] = useState<Set<number>>(new Set());
 
-  // Fetch client's active appointments (checked in)
-  const { data: appointments = [] } = useQuery<AppointmentWithDetails[]>({
-    queryKey: ["/api/appointments", { clientId: client?.id, status: "checked_in" }],
-    enabled: !!client?.id,
+  // Fetch all appointments and filter client's active appointments
+  const { data: allAppointments = [] } = useQuery<AppointmentWithDetails[]>({
+    queryKey: ["/api/appointments"],
   });
 
-  // Filter appointments that can be checked out
-  const checkOutableAppointments = appointments.filter(appointment => 
+  // Filter client's appointments that can be checked out
+  const appointments = allAppointments.filter(appointment => 
     appointment.clientId === client?.id && 
     ['checked_in', 'in_progress', 'completed'].includes(appointment.status)
   );
+
+  const checkOutableAppointments = appointments;
 
   const form = useForm<CheckOutFormData>({
     resolver: zodResolver(checkOutSchema),

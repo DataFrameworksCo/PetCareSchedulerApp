@@ -796,6 +796,7 @@ export default function BoardingCalendar() {
         open={multiPetCheckinModalOpen}
         onOpenChange={setMultiPetCheckinModalOpen}
         client={selectedClient}
+        appointmentType="boarding"
         onSuccess={() => queryClient.invalidateQueries({ queryKey: ["/api/appointments"] })}
       />
 
