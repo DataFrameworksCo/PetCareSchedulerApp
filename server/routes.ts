@@ -6,6 +6,7 @@ import path from "path";
 import fs from "fs";
 import { storage } from "./storage";
 import { insertClientSchema, insertPetSchema, insertAppointmentSchema, insertUserSchema, insertRoleSchema, insertReportSchema, insertBusinessHoursSchema, insertClosureDateSchema, insertLocationSchema, insertPeriodicReportSchema, strongPasswordSchema, insertTicketSchema, insertTicketResponseSchema, insertHelpdeskTicketSchema, insertHelpdeskMessageSchema, insertNotificationSchema, insertCustomBreedSchema, insertKennelSchema } from "@shared/schema";
+import { z } from "zod";
 import { emailService } from "./email-service";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
@@ -1560,7 +1561,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("UPDATE PET - Raw body:", JSON.stringify(req.body, null, 2));
       console.log("UPDATE PET - Pet ID:", id, "Organization ID:", organizationId);
       
-      const petData = insertPetSchema.partial().parse(req.body);
+      // Create a partial version by manually parsing and transforming the data
+      // Handle birthDate transformation if present
+      let petData = { ...req.body };
+      if (petData.birthDate) {
+        petData.birthDate = typeof petData.birthDate === 'string' ? new Date(petData.birthDate) : petData.birthDate;
+      }
       console.log("UPDATE PET - Parsed data:", JSON.stringify(petData, null, 2));
       
       const pet = await storage.updatePet(id, petData, organizationId);
