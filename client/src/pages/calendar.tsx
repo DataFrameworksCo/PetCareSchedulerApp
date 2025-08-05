@@ -540,7 +540,9 @@ export default function Calendar() {
         onOpenChange={setAppointmentDetailsOpen}
         onEdit={handleEditAppointment}
         onConvertToClient={handleConvertToClient}
-        onCheckout={handleCheckout}
+        onCheckIn={handleCheckIn}
+        onCheckOut={handleCheckout}
+        onDelete={() => {}}
       />
 
       <ConvertToClientModal

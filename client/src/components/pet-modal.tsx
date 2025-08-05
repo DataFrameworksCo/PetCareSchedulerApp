@@ -11,7 +11,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
-import { Check, ChevronsUpDown, Tag, X, Plus, Upload, Camera } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Check, ChevronsUpDown, Tag, X, Plus, Upload, Camera, MoreVertical, UserMinus, Skull } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -423,9 +424,48 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-md sm:max-w-lg md:max-w-xl lg:max-w-2xl max-h-[90vh] overflow-y-auto" onPointerDownOutside={(e) => e.preventDefault()}>
         <DialogHeader>
-          <DialogTitle>
-            {pet ? "Edit Pet" : "Add New Pet"}
-          </DialogTitle>
+          <div className="flex items-center justify-between">
+            <DialogTitle>
+              {pet ? "Edit Pet" : "Add New Pet"}
+            </DialogTitle>
+            {pet && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                    <MoreVertical className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    onClick={() => {
+                      // TODO: Implement transfer pet functionality
+                      toast({
+                        title: "Coming Soon",
+                        description: "Transfer pet functionality will be implemented soon.",
+                      });
+                    }}
+                    className="cursor-pointer"
+                  >
+                    <UserMinus className="mr-2 h-4 w-4" />
+                    Transfer Pet
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      // TODO: Implement mark as deceased functionality
+                      toast({
+                        title: "Coming Soon", 
+                        description: "Mark as deceased functionality will be implemented soon.",
+                      });
+                    }}
+                    className="cursor-pointer text-red-600 focus:text-red-600"
+                  >
+                    <Skull className="mr-2 h-4 w-4" />
+                    Mark as Deceased
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
         </DialogHeader>
         
         <Form {...form}>

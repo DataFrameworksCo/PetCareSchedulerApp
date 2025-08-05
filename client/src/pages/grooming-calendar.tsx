@@ -605,6 +605,7 @@ export default function GroomingCalendar() {
         onCheckOut={handleCheckOut}
         onEdit={handleEditAppointment}
         onDelete={handleDeleteAppointment}
+        onConvertToClient={() => {}}
       />
 
       <CheckInModal
@@ -885,6 +886,7 @@ export default function GroomingCalendar() {
           setCreateModalOpen(true);
         }}
         onDelete={handleDeleteAppointment}
+        onConvertToClient={() => {}}
       />
 
       <CheckInModal

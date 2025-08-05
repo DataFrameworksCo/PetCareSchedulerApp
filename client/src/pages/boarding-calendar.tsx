@@ -783,6 +783,7 @@ export default function BoardingCalendar() {
         onCheckOut={handleCheckOut}
         onEdit={handleEditAppointment}
         onDelete={handleDeleteAppointment}
+        onConvertToClient={() => {}}
       />
 
       <BatchCheckInModal

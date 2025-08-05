@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { formatTime, formatDate } from "@/lib/utils";
-import { CalendarDays, Clock, MapPin, User2, PawPrint, Phone, Mail, Trash2, Edit, LogIn, LogOut, Printer } from "lucide-react";
+import { CalendarDays, Clock, MapPin, User2, PawPrint, Phone, Mail, Trash2, Edit, LogIn, LogOut, Printer, UserPlus } from "lucide-react";
 import { formatLocalDate } from "@/lib/date-utils";
 
 interface AppointmentDetailsModalProps {
@@ -15,6 +15,7 @@ interface AppointmentDetailsModalProps {
   onCheckOut: (appointment: any) => void;
   onEdit: (appointment: any) => void;
   onDelete: (appointment: any) => void;
+  onConvertToClient?: (appointment: any) => void;
 }
 
 export default function AppointmentDetailsModal({
@@ -24,7 +25,8 @@ export default function AppointmentDetailsModal({
   onCheckIn,
   onCheckOut,
   onEdit,
-  onDelete
+  onDelete,
+  onConvertToClient
 }: AppointmentDetailsModalProps) {
   if (!appointment) return null;
 
@@ -408,6 +410,21 @@ export default function AppointmentDetailsModal({
               >
                 <Printer className="h-4 w-4" />
                 Print Check-in Sheet  
+              </Button>
+            )}
+
+            {/* Convert to Client button - only show for walk-in appointments */}
+            {(appointment.isWalkIn || appointment.walkInClientName) && onConvertToClient && (
+              <Button 
+                onClick={() => {
+                  onConvertToClient(appointment);
+                  onOpenChange(false);
+                }}
+                variant="outline"
+                className="flex items-center gap-2"
+              >
+                <UserPlus className="h-4 w-4" />
+                Convert to Client
               </Button>
             )}
 
