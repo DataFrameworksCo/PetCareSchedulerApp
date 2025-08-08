@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { formatTime } from "@/lib/utils";
+import { formatTime, formatDate } from "@/lib/utils";
 import { AppointmentWithDetails } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -90,7 +90,7 @@ export default function BatchCheckInModal({ appointments, open, onOpenChange, mo
         }))
       });
     },
-    onSuccess: () => {
+    onSuccess: (response, selectedAppointments) => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
       const action = mode === 'checkin' ? 'checked in' : 'checked out';
       const selectedCount = Object.values(appointmentData).filter(apt => apt.selected).length;
@@ -98,6 +98,15 @@ export default function BatchCheckInModal({ appointments, open, onOpenChange, mo
         title: "Success", 
         description: `${selectedCount} appointment${selectedCount > 1 ? 's' : ''} ${action} successfully` 
       });
+      
+      // Print check-in sheets for check-in mode
+      if (mode === 'checkin') {
+        const checkedInAppointments = appointments.filter(apt => 
+          selectedAppointments.some(selectedApt => selectedApt.id === apt.id)
+        );
+        setTimeout(() => handlePrintBatchCheckIn(checkedInAppointments), 500);
+      }
+      
       onOpenChange(false);
       resetForm();
       
@@ -162,6 +171,171 @@ export default function BatchCheckInModal({ appointments, open, onOpenChange, mo
     }
     
     batchMutation.mutate(selectedAppointments);
+  };
+
+  const generatePrintContent = (appointment: AppointmentWithDetails, appointmentNotes?: string, healthNotes?: string, emergencyContact?: string) => {
+    return `
+      <div class="header">
+        <h1>Purrfectlea Pampered Pets</h1>
+        <h2>Pet Check-In Sheet</h2>
+        <div style="font-size: 10px; margin-top: 5px;">
+          Check-in Date: ${new Date().toLocaleDateString()} | Time: ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Appointment Information</div>
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="label">Date:</span> ${formatDate(appointment.date)}
+          </div>
+          <div class="info-item">
+            <span class="label">Time:</span> ${formatTime(appointment.time)}
+          </div>
+          <div class="info-item">
+            <span class="label">Service:</span> ${appointment.type}
+          </div>
+          <div class="info-item">
+            <span class="label">Duration:</span> ${appointment.duration || 'Not specified'}
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Pet Information</div>
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="label">Pet Name:</span> ${appointment.isWalkIn ? appointment.walkInPetName || 'Walk-in Pet' : appointment.pet?.name || 'Unknown Pet'}
+          </div>
+          <div class="info-item">
+            <span class="label">Breed:</span> ${appointment.isWalkIn ? appointment.walkInPetBreed || 'Unknown' : appointment.pet?.breed || 'Unknown'}
+          </div>
+          <div class="info-item">
+            <span class="label">Weight:</span> ${appointment.pet?.weight || 'Not specified'}
+          </div>
+          <div class="info-item">
+            <span class="label">Age:</span> ${appointment.pet?.age || 'Unknown'}
+          </div>
+        </div>
+        ${appointment.pet?.specialNotes ? `
+          <div class="info-item" style="margin-top: 8px;">
+            <span class="label">Pet Special Notes:</span>
+            <div class="notes-section">${appointment.pet.specialNotes}</div>
+          </div>
+        ` : ''}
+      </div>
+
+      <div class="section">
+        <div class="section-title">Client Information</div>
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="label">Owner:</span> ${appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown Client'}
+          </div>
+          <div class="info-item">
+            <span class="label">Phone:</span> ${appointment.client?.phone || 'Not provided'}
+          </div>
+          <div class="info-item">
+            <span class="label">Email:</span> ${appointment.client?.email || 'Not provided'}
+          </div>
+          <div class="info-item">
+            <span class="label">Emergency Contact:</span> ${emergencyContact || appointment.emergencyContact || 'Not provided'}
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Previous Service Notes</div>
+        <div class="notes-section">
+          ${appointmentNotes || appointment.notes || 'No previous service notes provided'}
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Current Service Requirements</div>
+        <div class="notes-section">
+          ${healthNotes || appointment.healthNotes || 'No current service requirements noted'}
+        </div>
+      </div>
+
+      <div class="signature-section">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+          <div>
+            <div class="label">Staff Signature:</div>
+            <div class="signature-line"></div>
+            <div style="font-size: 10px;">Print Name: _________________</div>
+          </div>
+          <div>
+            <div class="label">Check-out Time:</div>
+            <div class="signature-line"></div>
+            <div style="font-size: 10px;">Time: ____:____ AM/PM</div>
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
+  const handlePrintBatchCheckIn = (appointmentsToPrint: AppointmentWithDetails[]) => {
+    try {
+      appointmentsToPrint.forEach((appointment, index) => {
+        const aptData = appointmentData[appointment.id];
+        const printContent = generatePrintContent(
+          appointment,
+          aptData?.notes || globalNotes,
+          aptData?.healthNotes || globalHealthNotes,
+          aptData?.emergencyContact || globalEmergencyContact
+        );
+        
+        setTimeout(() => {
+          const newWindow = window.open('', '_blank', 'width=800,height=600');
+          if (newWindow) {
+            newWindow.document.write(`
+              <html>
+                <head>
+                  <title>Check-In Sheet - ${appointment?.isWalkIn ? appointment.walkInPetName : appointment?.pet?.name}</title>
+                  <style>
+                    @media print {
+                      @page { margin: 0.5in; }
+                      body { font-family: Arial, sans-serif; font-size: 11px; line-height: 1.3; margin: 0; }
+                      .no-print { display: none; }
+                    }
+                    body { font-family: Arial, sans-serif; font-size: 11px; line-height: 1.3; margin: 15px; }
+                    .header { text-align: center; border-bottom: 3px solid #000; padding-bottom: 15px; margin-bottom: 20px; }
+                    .section { margin-bottom: 12px; border: 2px solid #333; padding: 12px; background: #fafafa; }
+                    .section-title { font-weight: bold; font-size: 13px; margin-bottom: 10px; color: #000; background: #e0e0e0; padding: 5px; margin: -12px -12px 10px -12px; }
+                    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+                    .info-item { margin-bottom: 6px; }
+                    .label { font-weight: bold; color: #333; }
+                    .notes-section { min-height: 50px; border: 2px solid #333; padding: 10px; margin-top: 8px; background: white; }
+                    .signature-section { margin-top: 25px; border-top: 3px solid #000; padding-top: 15px; background: #f9f9f9; padding: 15px; margin-left: -15px; margin-right: -15px; }
+                    .signature-line { border-bottom: 2px solid #000; margin: 15px 0; height: 40px; }
+                  </style>
+                </head>
+                <body>
+                  ${printContent}
+                  <div class="no-print" style="margin-top: 20px; text-align: center;">
+                    <button onclick="window.print()" style="padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;">Print</button>
+                    <button onclick="window.close()" style="padding: 10px 20px; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer; margin-left: 10px;">Close</button>
+                  </div>
+                </body>
+              </html>
+            `);
+            newWindow.document.close();
+            
+            // Auto-print after a short delay to ensure content is loaded
+            setTimeout(() => {
+              newWindow.print();
+            }, 500);
+          }
+        }, index * 500); // Stagger window openings
+      });
+    } catch (error) {
+      console.error('Error opening print windows:', error);
+      toast({
+        title: "Print Error",
+        description: "Error opening print windows. Please try again.",
+        variant: "destructive"
+      });
+    }
   };
 
   const clientName = appointments[0]?.isWalkIn ? 'Walk-in Customer' : appointments[0]?.client?.name || 'Unknown Client';
