@@ -244,6 +244,24 @@ export default function BatchCheckInModal({ appointments, open, onOpenChange, mo
       </div>
 
       <div class="section">
+        <div class="section-title">Service Details</div>
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="label">Service Fee:</span> $${appointment.serviceFee || appointment.price || '0.00'}
+          </div>
+          <div class="info-item">
+            <span class="label">Tax Amount:</span> $${appointment.taxAmount || '0.00'}
+          </div>
+          <div class="info-item">
+            <span class="label">Total Amount:</span> $${appointment.totalAmount || appointment.price || '0.00'}
+          </div>
+          <div class="info-item">
+            <span class="label">Payment Method:</span> ${appointment.paymentMethod || 'Not specified'}
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
         <div class="section-title">Previous Service Notes</div>
         <div class="notes-section">
           ${appointmentNotes || appointment.notes || 'No previous service notes provided'}
@@ -254,21 +272,6 @@ export default function BatchCheckInModal({ appointments, open, onOpenChange, mo
         <div class="section-title">Current Service Requirements</div>
         <div class="notes-section">
           ${healthNotes || appointment.healthNotes || 'No current service requirements noted'}
-        </div>
-      </div>
-
-      <div class="signature-section">
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-          <div>
-            <div class="label">Staff Signature:</div>
-            <div class="signature-line"></div>
-            <div style="font-size: 10px;">Print Name: _________________</div>
-          </div>
-          <div>
-            <div class="label">Check-out Time:</div>
-            <div class="signature-line"></div>
-            <div style="font-size: 10px;">Time: ____:____ AM/PM</div>
-          </div>
         </div>
       </div>
     `;

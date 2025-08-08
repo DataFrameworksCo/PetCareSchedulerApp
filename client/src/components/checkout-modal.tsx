@@ -22,8 +22,12 @@ const checkoutSchema = z.object({
   tipAmount: z.string().default("0.00"),
   otherFees: z.string().default("0.00"),
   totalAmount: z.string().min(1, "Total amount is required"),
-  paymentMethod: z.enum(["cash", "card", "check", "other"]),
+  paymentMethod: z.enum(["cash", "card", "check", "other", "split"]),
   paymentStatus: z.enum(["paid", "pending", "refunded"]),
+  splitPayments: z.array(z.object({
+    method: z.enum(["cash", "card", "check", "other"]),
+    amount: z.string()
+  })).optional(),
 });
 
 type CheckoutFormData = z.infer<typeof checkoutSchema>;
@@ -33,12 +37,18 @@ interface CheckoutModalProps {
   onOpenChange: (open: boolean) => void;
   appointment: AppointmentWithDetails | null;
   onScheduleNext?: () => void;
+  allowPaymentEdit?: boolean;
 }
 
-export default function CheckoutModal({ open, onOpenChange, appointment, onScheduleNext }: CheckoutModalProps) {
+export default function CheckoutModal({ open, onOpenChange, appointment, onScheduleNext, allowPaymentEdit = false }: CheckoutModalProps) {
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState(false);
   const [showReschedulePrompt, setShowReschedulePrompt] = useState(false);
+  const [showSplitPayment, setShowSplitPayment] = useState(false);
+  const [splitPayments, setSplitPayments] = useState<Array<{method: string, amount: string}>>([
+    { method: "cash", amount: "" },
+    { method: "card", amount: "" }
+  ]);
 
   const form = useForm<CheckoutFormData>({
     resolver: zodResolver(checkoutSchema),

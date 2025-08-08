@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ChevronLeft, ChevronRight, Plus, User2, FileText, ChevronDown, ChevronUp, ArrowUpDown } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { ChevronLeft, ChevronRight, Plus, User2, FileText, ChevronDown, ChevronUp, ArrowUpDown, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import AppointmentModal from "@/components/appointment-modal";
 import AppointmentDetailsModal from "@/components/appointment-details-modal";
@@ -11,11 +12,13 @@ import ConvertToClientModal from "@/components/convert-to-client-modal";
 import CheckoutModal from "@/components/checkout-modal";
 import CheckInModal from "@/components/check-in-modal";
 import BatchCheckInModal from "@/components/batch-checkin-modal";
+// import BatchCheckoutModal from "@/components/batch-checkout-modal";
 import MultiServiceAppointmentModal from "@/components/multi-service-appointment-modal-simple";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, isSameMonth, addMonths, subMonths } from "date-fns";
 import { formatTime } from "@/lib/utils";
 import { formatLocalDate } from "@/lib/date-utils";
 import { AppointmentWithDetails } from "@shared/schema";
+import SearchResults from "@/components/search-results";
 
 export default function Calendar() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -32,10 +35,12 @@ export default function Calendar() {
   const [checkInModalOpen, setCheckInModalOpen] = useState(false);
   const [checkInAppointment, setCheckInAppointment] = useState<AppointmentWithDetails | null>(null);
   const [batchCheckInModalOpen, setBatchCheckInModalOpen] = useState(false);
+  const [batchCheckoutModalOpen, setBatchCheckoutModalOpen] = useState(false);
   const [batchAppointments, setBatchAppointments] = useState<AppointmentWithDetails[]>([]);
   const [batchMode, setBatchMode] = useState<'checkin' | 'checkout'>('checkin');
   const [expandedAppointments, setExpandedAppointments] = useState<Set<number>>(new Set());
   const [sortBy, setSortBy] = useState<'time' | 'entry' | 'alphabetical'>('time');
+  const [searchTerm, setSearchTerm] = useState("");
 
   const { data: appointments = [] } = useQuery<AppointmentWithDetails[]>({
     queryKey: ["/api/appointments"],
@@ -112,7 +117,11 @@ export default function Calendar() {
   const handleBatchCheckIn = (appointments: AppointmentWithDetails[], mode: 'checkin' | 'checkout') => {
     setBatchAppointments(appointments);
     setBatchMode(mode);
-    setBatchCheckInModalOpen(true);
+    if (mode === 'checkin') {
+      setBatchCheckInModalOpen(true);
+    } else {
+      setBatchCheckoutModalOpen(true);
+    }
   };
 
   // Group appointments by client for batch operations
@@ -187,6 +196,37 @@ export default function Calendar() {
           </Button>
         </div>
       </header>
+
+      {/* Search Bar */}
+      <div className="mb-6">
+        <Card className="border-slate-200">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2">
+              <Search className="h-4 w-4 text-slate-500" />
+              <Input
+                placeholder="Search appointments by client name, pet name, phone, or appointment notes..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="flex-1"
+              />
+              {searchTerm && (
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => setSearchTerm("")}
+                >
+                  Clear
+                </Button>
+              )}
+            </div>
+            {searchTerm && (
+              <div className="mt-4">
+                <SearchResults searchTerm={searchTerm} appointments={appointments} onAppointmentSelect={handleViewAppointmentDetails} />
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
         {/* Calendar */}
@@ -557,8 +597,17 @@ export default function Calendar() {
         onOpenChange={setCheckoutModalOpen}
         onScheduleNext={() => {
           if (checkoutAppointment) {
-            // Pre-fill the appointment modal with the same client and pet
-            setSelectedAppointment(undefined);
+            // Create a pre-filled appointment with client and pet data
+            const prefilledAppointment = {
+              ...checkoutAppointment,
+              id: 0, // Temporary ID for new appointment
+              date: formatLocalDate(new Date()),
+              time: "09:00",
+              status: "scheduled" as const,
+              notes: "",
+              price: "0.00"
+            };
+            setSelectedAppointment(prefilledAppointment);
             setSelectedDate(new Date());
             setAppointmentModalOpen(true);
           }
@@ -577,6 +626,15 @@ export default function Calendar() {
         onOpenChange={setBatchCheckInModalOpen}
         mode={batchMode}
       />
+
+      {/* TODO: Add BatchCheckoutModal when import is fixed */}
+      {/*
+      <BatchCheckoutModal
+        appointments={batchAppointments}
+        open={batchCheckoutModalOpen}
+        onOpenChange={setBatchCheckoutModalOpen}
+      />
+      */}
     </div>
   );
 }

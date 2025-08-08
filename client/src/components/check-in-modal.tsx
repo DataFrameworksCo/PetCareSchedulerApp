@@ -202,6 +202,7 @@ export default function CheckInModal({ appointment, open, onOpenChange }: CheckI
                   .notes-section { min-height: 50px; border: 2px solid #333; padding: 10px; margin-top: 8px; background: white; }
                   .signature-section { margin-top: 25px; border-top: 3px solid #000; padding-top: 15px; background: #f9f9f9; padding: 15px; margin-left: -15px; margin-right: -15px; }
                   .signature-line { border-bottom: 2px solid #000; margin: 15px 0; height: 40px; }
+                  .service-details { margin-bottom: 15px; border: 2px solid #333; padding: 12px; background: #fafafa; }
                 </style>
               </head>
               <body>
