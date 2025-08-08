@@ -290,11 +290,11 @@ export default function MultiPetCheckinModal({
                       name="globalNotes"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Previous Service Notes</FormLabel>
+                          <FormLabel>Previous Service Notes (Optional)</FormLabel>
                           <FormControl>
                             <Textarea 
                               {...field} 
-                              placeholder="Notes about previous services..."
+                              placeholder="Any observations from previous visits or general notes..."
                               rows={3}
                             />
                           </FormControl>
@@ -322,7 +322,7 @@ export default function MultiPetCheckinModal({
                           <FormControl>
                             <Textarea 
                               {...field} 
-                              placeholder="Health notes, special requirements..."
+                              placeholder="Health conditions, medications, behavioral notes, special requirements..."
                               rows={3}
                             />
                           </FormControl>
@@ -346,11 +346,11 @@ export default function MultiPetCheckinModal({
                       name="globalEmergencyContact"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Emergency Contact</FormLabel>
+                          <FormLabel>Emergency Contact (Optional)</FormLabel>
                           <FormControl>
                             <Input 
                               {...field} 
-                              placeholder="Emergency contact number..."
+                              placeholder="Emergency contact name and phone number"
                             />
                           </FormControl>
                           <FormMessage />
@@ -408,11 +408,11 @@ export default function MultiPetCheckinModal({
                               name={`pets.${index}.notes`}
                               render={({ field }) => (
                                 <FormItem>
-                                  <FormLabel className="text-xs">Previous Service Notes</FormLabel>
+                                  <FormLabel className="text-xs">Previous Service Notes (Optional)</FormLabel>
                                   <FormControl>
                                     <Textarea 
                                       {...field} 
-                                      placeholder="Pet-specific notes..."
+                                      placeholder="Any observations from previous visits or general notes..."
                                       rows={2}
                                       className="text-xs"
                                     />
@@ -429,7 +429,7 @@ export default function MultiPetCheckinModal({
                                   <FormControl>
                                     <Textarea 
                                       {...field} 
-                                      placeholder="Health notes, requirements..."
+                                      placeholder="Health conditions, medications, behavioral notes, special requirements..."
                                       rows={2}
                                       className="text-xs"
                                     />
@@ -442,11 +442,11 @@ export default function MultiPetCheckinModal({
                               name={`pets.${index}.emergencyContact`}
                               render={({ field }) => (
                                 <FormItem>
-                                  <FormLabel className="text-xs">Emergency Contact</FormLabel>
+                                  <FormLabel className="text-xs">Emergency Contact (Optional)</FormLabel>
                                   <FormControl>
                                     <Input 
                                       {...field} 
-                                      placeholder="Emergency contact..."
+                                      placeholder="Emergency contact name and phone number"
                                       className="text-xs"
                                     />
                                   </FormControl>
