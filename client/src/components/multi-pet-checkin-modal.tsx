@@ -62,7 +62,13 @@ export default function MultiPetCheckinModal({
 
   // Fetch client's pets
   const { data: pets = [] } = useQuery<Pet[]>({
-    queryKey: ["/api/pets", selectedClient?.id],
+    queryKey: ["/api/clients", selectedClient?.id, "pets"],
+    queryFn: async () => {
+      if (!selectedClient?.id) return [];
+      const response = await fetch(`/api/clients/${selectedClient.id}/pets`);
+      if (!response.ok) throw new Error('Failed to fetch pets');
+      return response.json();
+    },
     enabled: !!selectedClient?.id,
   });
 
