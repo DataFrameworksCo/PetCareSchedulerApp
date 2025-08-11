@@ -115,16 +115,7 @@ const generateComprehensivePrintContent = (appointment: AppointmentWithDetails, 
         </div>
       </div>
 
-      <div class="section compact">
-        <div class="section-title">Payment & Service</div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 2fr; gap: 8px; align-items: center;">
-          <div><span class="label">Fee:</span> $____</div>
-          <div><span class="label">Tax:</span> $____</div>
-          <div><span class="label">Tip:</span> $____</div>
-          <div><span class="label">Total:</span> $____</div>
-          <div><span class="label">Payment Method:</span> _____________</div>
-        </div>
-      </div>
+
 
       <div class="signature-section">
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
