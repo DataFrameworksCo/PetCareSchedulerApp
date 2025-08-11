@@ -150,7 +150,7 @@ const generatePrintContent = (appointment: AppointmentWithDetails, notes?: strin
   `;
 };
 
-const generateComprehensivePrintContent = (appointment: AppointmentWithDetails, notes?: string, healthNotes?: string, emergencyContact?: string, petHistory: any[] = []) => {
+const generateComprehensivePrintContent = (appointment: AppointmentWithDetails, notes?: string, healthNotes?: string, emergencyContact?: string, petHistory: AppointmentWithDetails[] = []) => {
   const formatDate = (date: string) => {
     try {
       return new Date(date).toLocaleDateString();
@@ -172,125 +172,125 @@ const generateComprehensivePrintContent = (appointment: AppointmentWithDetails, 
   };
 
   return `
-    <div class="header">
-      <h1>Purrfectlea Pampered Pets</h1>
-      <h2>Comprehensive Check-In Sheet</h2>
-      <div style="font-size: 10px; margin-top: 5px;">
-        Check-in Date: ${new Date().toLocaleDateString()} | Time: ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}
+    <div class="single-page">
+      <div class="header">
+        <h1>Purrfectlea Pampered Pets</h1>
+        <h2>Check-In Sheet</h2>
+        <div style="font-size: 7px; margin-top: 2px;">
+          ${new Date().toLocaleDateString()} | ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}
+        </div>
       </div>
-    </div>
 
-    <div class="section">
-      <div class="section-title">Appointment Information</div>
-      <div class="info-grid">
-        <div class="info-item">
-          <span class="label">Date:</span> ${formatDate(appointment.date)}
+      <div class="section compact">
+        <div class="section-title">Appointment & Pet Information</div>
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="label">Pet:</span> ${appointment.isWalkIn ? appointment.walkInPetName || 'Walk-in Pet' : appointment.pet?.name || 'Unknown Pet'}
+          </div>
+          <div class="info-item">
+            <span class="label">Owner:</span> ${appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown Client'}
+          </div>
+          <div class="info-item">
+            <span class="label">Phone:</span> ${appointment.client?.phone || 'Not provided'}
+          </div>
+          <div class="info-item">
+            <span class="label">Service:</span> ${appointment.type}
+          </div>
+          <div class="info-item">
+            <span class="label">Date:</span> ${formatDate(appointment.date)}
+          </div>
+          <div class="info-item">
+            <span class="label">Time:</span> ${formatTime(appointment.time)} (${appointment.duration || '60min'})
+          </div>
+          <div class="info-item">
+            <span class="label">Breed:</span> ${appointment.isWalkIn ? appointment.walkInPetBreed || 'Unknown' : appointment.pet?.breed || 'Unknown'}
+          </div>
+          <div class="info-item">
+            <span class="label">Weight:</span> ${appointment.pet?.weight || 'Not specified'}
+          </div>
+          <div class="info-item">
+            <span class="label">Age:</span> ${appointment.pet?.age ? `${appointment.pet.age} ${appointment.pet.ageUnit || 'years'}` : 'Unknown'}
+          </div>
         </div>
-        <div class="info-item">
-          <span class="label">Time:</span> ${formatTime(appointment.time)}
-        </div>
-        <div class="info-item">
-          <span class="label">Service:</span> ${appointment.type}
-        </div>
-        <div class="info-item">
-          <span class="label">Duration:</span> ${appointment.duration || 'Not specified'}
-        </div>
+        ${appointment.pet?.specialNotes ? `
+          <div class="info-item" style="margin-top: 4px;">
+            <span class="label">⚠️ ALERTS:</span>
+            <div class="notes-section" style="background: #fff3cd; border-color: #ffeaa7; font-weight: bold;">${appointment.pet.specialNotes}</div>
+          </div>
+        ` : ''}
       </div>
-    </div>
 
-    <div class="section">
-      <div class="section-title">Pet & Owner Information</div>
-      <div class="info-grid">
-        <div class="info-item">
-          <span class="label">Pet Name:</span> ${appointment.isWalkIn ? appointment.walkInPetName || 'Walk-in Pet' : appointment.pet?.name || 'Unknown Pet'}
-        </div>
-        <div class="info-item">
-          <span class="label">Owner:</span> ${appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown Client'}
-        </div>
-        <div class="info-item">
-          <span class="label">Breed:</span> ${appointment.isWalkIn ? appointment.walkInPetBreed || 'Unknown' : appointment.pet?.breed || 'Unknown'}
-        </div>
-        <div class="info-item">
-          <span class="label">Phone:</span> ${appointment.client?.phone || 'Not provided'}
-        </div>
-        <div class="info-item">
-          <span class="label">Weight:</span> ${appointment.pet?.weight || 'Not specified'}
-        </div>
-        <div class="info-item">
-          <span class="label">Age:</span> ${appointment.pet?.age ? `${appointment.pet.age} ${appointment.pet.ageUnit || 'years'}` : 'Unknown'}
-        </div>
-      </div>
-      <div class="info-item" style="margin-top: 8px;">
-        <span class="label">Emergency Contact:</span> ${emergencyContact || appointment.emergencyContact || 'Not provided'}
-      </div>
-      ${appointment.pet?.specialNotes ? `
-        <div class="info-item" style="margin-top: 8px;">
-          <span class="label">Pet Special Alerts:</span>
-          <div class="notes-section" style="background: #fff3cd; border-color: #ffeaa7;">${appointment.pet.specialNotes}</div>
+      ${petHistory.length > 0 ? `
+        <div class="section compact history-section">
+          <div class="section-title">Recent Service History</div>
+          ${petHistory.slice(0, 2).map((historyItem: AppointmentWithDetails) => `
+            <div class="history-item">
+              <strong>${formatDate(historyItem.date)} - ${historyItem.type}:</strong>
+              ${historyItem.notes ? ` ${historyItem.notes.substring(0, 80)}${historyItem.notes.length > 80 ? '...' : ''}` : ''}
+              ${historyItem.healthNotes ? ` | Health: ${historyItem.healthNotes.substring(0, 60)}${historyItem.healthNotes.length > 60 ? '...' : ''}` : ''}
+            </div>
+          `).join('')}
         </div>
       ` : ''}
-    </div>
 
-    ${petHistory.length > 0 ? `
-      <div class="section">
-        <div class="section-title">Service History (Recent)</div>
-        ${petHistory.slice(0, 3).map((historyItem: any) => `
-          <div class="history-item">
-            <div style="font-weight: bold; font-size: 10px; margin-bottom: 3px;">
-              ${formatDate(historyItem.date)} - ${historyItem.type}
-            </div>
-            ${historyItem.notes ? `<div style="margin-bottom: 2px;"><strong>Notes:</strong> ${historyItem.notes}</div>` : ''}
-            ${historyItem.serviceNotes ? `<div style="margin-bottom: 2px;"><strong>Service:</strong> ${historyItem.serviceNotes}</div>` : ''}
-            ${historyItem.healthNotes ? `<div><strong>Health:</strong> ${historyItem.healthNotes}</div>` : ''}
+      <div class="section compact">
+        <div class="section-title">Current Visit Notes</div>
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="label">General Notes:</span>
+            <div class="notes-section">${notes || 'None'}</div>
           </div>
-        `).join('')}
-      </div>
-    ` : ''}
-
-    <div class="section">
-      <div class="section-title">Current Visit Notes</div>
-      <div class="info-item">
-        <span class="label">General Notes:</span>
-        <div class="notes-section">${notes || 'No additional notes provided'}</div>
-      </div>
-      <div class="info-item" style="margin-top: 8px;">
-        <span class="label">Service Requirements & Health Notes:</span>
-        <div class="notes-section">${healthNotes || 'No specific requirements noted'}</div>
-      </div>
-    </div>
-
-    <div class="section">
-      <div class="section-title">Service Details & Payment</div>
-      <div class="info-grid">
-        <div class="info-item">
-          <span class="label">Service Fee:</span> $____.__</div>
-        <div class="info-item">
-          <span class="label">Tax:</span> $____.__</div>
-        <div class="info-item">
-          <span class="label">Tip:</span> $____.__</div>
-        <div class="info-item">
-          <span class="label">Total:</span> $____.__</div>
-      </div>
-      <div class="info-item" style="margin-top: 10px;">
-        <span class="label">Payment Method:</span> ________________
-      </div>
-    </div>
-
-    <div class="signature-section">
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-        <div>
-          <div class="label">Groomer/Staff Signature:</div>
-          <div class="signature-line"></div>
-          <div style="font-size: 9px;">Print Name: _________________</div>
-        </div>
-        <div>
-          <div class="label">Service Complete Time:</div>
-          <div class="signature-line"></div>
-          <div style="font-size: 9px;">Time: ____:____ AM/PM</div>
+          <div class="info-item">
+            <span class="label">Service Requirements:</span>
+            <div class="notes-section">${healthNotes || 'Standard service'}</div>
+          </div>
+          <div class="info-item">
+            <span class="label">Emergency Contact:</span>
+            <div class="notes-section">${emergencyContact || appointment.emergencyContact || 'Same as owner'}</div>
+          </div>
         </div>
       </div>
-      <div style="margin-top: 15px; font-size: 9px; text-align: center; color: #666;">
-        Thank you for choosing Purrfectlea Pampered Pets!
+
+      <div class="section compact">
+        <div class="section-title">Service & Payment</div>
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="label">Service Fee:</span> $_____
+          </div>
+          <div class="info-item">
+            <span class="label">Tax:</span> $_____
+          </div>
+          <div class="info-item">
+            <span class="label">Tip:</span> $_____
+          </div>
+          <div class="info-item">
+            <span class="label">Total:</span> $_____
+          </div>
+          <div class="info-item">
+            <span class="label">Payment:</span> ___________
+          </div>
+          <div class="info-item">
+            <span class="label">Start Time:</span> ______
+          </div>
+        </div>
+      </div>
+
+      <div class="signature-section">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div>
+            <div class="label">Staff Signature:</div>
+            <div class="signature-line"></div>
+            <div style="font-size: 6px;">Print Name: _________________</div>
+          </div>
+          <div>
+            <div class="label">Complete Time:</div>
+            <div class="signature-line"></div>
+            <div style="font-size: 6px;">Time: ____:____ AM/PM</div>
+          </div>
+        </div>
+        <div style="margin-top: 6px; font-size: 6px; text-align: center; color: #666;">
+          Thank you for choosing Purrfectlea Pampered Pets!
+        </div>
       </div>
     </div>
   `;
@@ -305,7 +305,7 @@ export default function CheckInModal({ appointment, open, onOpenChange }: CheckI
   const queryClient = useQueryClient();
 
   // Fetch pet appointment history
-  const { data: petHistory = [], isLoading: historyLoading } = useQuery({
+  const { data: petHistory = [], isLoading: historyLoading } = useQuery<AppointmentWithDetails[]>({
     queryKey: [`/api/pets/${appointment?.petId}/history`],
     enabled: !!appointment?.petId && !appointment?.isWalkIn && open
   });
@@ -344,24 +344,27 @@ export default function CheckInModal({ appointment, open, onOpenChange }: CheckI
                 <title>Check-In Sheet - ${appointment?.isWalkIn ? appointment.walkInPetName : appointment?.pet?.name}</title>
                 <style>
                   @media print {
-                    @page { margin: 0.4in; size: letter; }
-                    body { font-family: Arial, sans-serif; font-size: 10px; line-height: 1.2; margin: 0; }
+                    @page { margin: 0.3in; size: letter; }
+                    body { font-family: Arial, sans-serif; font-size: 8px; line-height: 1.1; margin: 0; }
                     .no-print { display: none; }
                     .page-break { page-break-before: always; }
+                    .single-page { max-height: 100vh; overflow: hidden; }
                   }
-                  body { font-family: Arial, sans-serif; font-size: 10px; line-height: 1.2; margin: 10px; }
-                  .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 15px; }
-                  .header h1 { margin: 0; font-size: 18px; font-weight: bold; }
-                  .header h2 { margin: 5px 0 0 0; font-size: 14px; }
-                  .section { margin-bottom: 10px; border: 1px solid #333; padding: 8px; background: #fafafa; }
-                  .section-title { font-weight: bold; font-size: 11px; margin-bottom: 8px; color: #000; background: #e0e0e0; padding: 4px; margin: -8px -8px 8px -8px; }
-                  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-                  .info-item { margin-bottom: 4px; }
+                  body { font-family: Arial, sans-serif; font-size: 8px; line-height: 1.1; margin: 8px; }
+                  .header { text-align: center; border-bottom: 1px solid #000; padding-bottom: 6px; margin-bottom: 8px; }
+                  .header h1 { margin: 0; font-size: 14px; font-weight: bold; }
+                  .header h2 { margin: 2px 0 0 0; font-size: 10px; }
+                  .section { margin-bottom: 6px; border: 1px solid #333; padding: 4px; background: #fafafa; }
+                  .section-title { font-weight: bold; font-size: 9px; margin-bottom: 4px; color: #000; background: #e0e0e0; padding: 2px; margin: -4px -4px 4px -4px; }
+                  .info-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+                  .info-item { margin-bottom: 2px; }
                   .label { font-weight: bold; color: #333; }
-                  .notes-section { min-height: 40px; border: 1px solid #333; padding: 8px; margin-top: 6px; background: white; }
-                  .history-item { border-left: 3px solid #007acc; padding-left: 8px; margin-bottom: 8px; }
-                  .signature-section { margin-top: 20px; border-top: 2px solid #000; padding-top: 12px; background: #f9f9f9; padding: 12px; margin-left: -10px; margin-right: -10px; }
-                  .signature-line { border-bottom: 1px solid #000; margin: 10px 0; height: 30px; }
+                  .notes-section { min-height: 20px; border: 1px solid #333; padding: 4px; margin-top: 3px; background: white; }
+                  .history-item { border-left: 2px solid #007acc; padding-left: 4px; margin-bottom: 4px; font-size: 7px; }
+                  .signature-section { margin-top: 8px; border-top: 1px solid #000; padding-top: 6px; background: #f9f9f9; padding: 6px; margin-left: -8px; margin-right: -8px; }
+                  .signature-line { border-bottom: 1px solid #000; margin: 6px 0; height: 20px; }
+                  .compact { margin-bottom: 3px; }
+                  .history-section { max-height: 60px; overflow: hidden; }
                 </style>
               </head>
               <body>
@@ -455,7 +458,7 @@ export default function CheckInModal({ appointment, open, onOpenChange }: CheckI
                       <div className="text-center text-muted-foreground py-4">Loading history...</div>
                     ) : petHistory.length > 0 ? (
                       <div className="space-y-3">
-                        {petHistory.map((historyAppointment: any) => (
+                        {petHistory.map((historyAppointment: AppointmentWithDetails) => (
                           <div key={historyAppointment.id} className="border-l-2 border-blue-200 pl-3 py-2">
                             <div className="flex items-center gap-2 mb-1">
                               <Calendar className="h-3 w-3 text-muted-foreground" />
