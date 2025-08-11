@@ -1846,6 +1846,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get historical notes for a pet
+  app.get("/api/pets/:petId/history", requireAuth, async (req, res) => {
+    try {
+      const petId = parseInt(req.params.petId);
+      const user = req.user as any;
+      
+      if (!petId) {
+        return res.status(400).json({ message: "Pet ID is required" });
+      }
+
+      const history = await storage.getPetAppointmentHistory(petId, user.organizationId);
+      res.json(history);
+    } catch (error) {
+      console.error("Error fetching pet history:", error);
+      res.status(500).json({ message: "Failed to fetch pet history" });
+    }
+  });
+
   // Check-in/Check-out routes
   app.post("/api/appointments/:id/check-in", requireAuth, async (req, res) => {
     try {

@@ -81,6 +81,7 @@ export interface IStorage {
   getAppointment(id: number, organizationId: number): Promise<AppointmentWithDetails | undefined>;
   getAppointmentsByDate(date: string, organizationId: number): Promise<AppointmentWithDetails[]>;
   getAppointmentsByClientId(clientId: number, organizationId: number): Promise<AppointmentWithDetails[]>;
+  getPetAppointmentHistory(petId: number, organizationId: number): Promise<AppointmentWithDetails[]>;
   createAppointment(appointment: InsertAppointment): Promise<AppointmentWithDetails>;
   updateAppointment(id: number, appointment: Partial<InsertAppointment>, organizationId: number): Promise<AppointmentWithDetails | undefined>;
   deleteAppointment(id: number, organizationId: number): Promise<boolean>;
@@ -804,6 +805,36 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(locations, eq(appointments.locationId, locations.id))
       .where(and(eq(appointments.clientId, clientId), eq(appointments.organizationId, organizationId)));
     
+    return result.map(row => ({
+      ...row.appointment,
+      client: row.client,
+      pet: row.pet,
+      location: row.location,
+    }));
+  }
+
+  async getPetAppointmentHistory(petId: number, organizationId: number): Promise<AppointmentWithDetails[]> {
+    const result = await db
+      .select({
+        appointment: appointments,
+        client: clients,
+        pet: pets,
+        location: locations,
+      })
+      .from(appointments)
+      .leftJoin(clients, eq(appointments.clientId, clients.id))
+      .leftJoin(pets, eq(appointments.petId, pets.id))
+      .innerJoin(locations, eq(appointments.locationId, locations.id))
+      .where(
+        and(
+          eq(appointments.petId, petId),
+          eq(appointments.organizationId, organizationId),
+          // Get completed appointments with notes or service notes for history
+          eq(appointments.status, "completed")
+        )
+      )
+      .orderBy(desc(appointments.date), desc(appointments.time));
+
     return result.map(row => ({
       ...row.appointment,
       client: row.client,
