@@ -23,132 +23,7 @@ interface CheckInModalProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const generatePrintContent = (appointment: AppointmentWithDetails, notes?: string, healthNotes?: string, emergencyContact?: string) => {
-  const formatDateTime = (date: string, time: string) => {
-    try {
-      const dateObj = new Date(date + 'T' + time);
-      return dateObj.toLocaleString();
-    } catch {
-      return `${date} ${time}`;
-    }
-  };
-
-  return `
-    <div class="header">
-      <h1>Purrfectlea Pampered Pets</h1>
-      <h2>Pet Check-In Sheet</h2>
-      <div style="font-size: 10px; margin-top: 5px;">
-        Check-in Date: ${new Date().toLocaleDateString()} | Time: ${new Date().toLocaleTimeString()}
-      </div>
-    </div>
-
-    <div class="section">
-      <div class="section-title">Appointment Information</div>
-      <div class="info-grid">
-        <div class="info-item">
-          <span class="label">Date:</span> ${formatLocalDate(appointment.date)}
-        </div>
-        <div class="info-item">
-          <span class="label">Time:</span> ${formatTime(appointment.time)}
-        </div>
-        <div class="info-item">
-          <span class="label">Service:</span> ${appointment.type}
-        </div>
-        <div class="info-item">
-          <span class="label">Duration:</span> ${appointment.duration}
-        </div>
-      </div>
-    </div>
-
-    <div class="section">
-      <div class="section-title">Pet Information</div>
-      <div class="info-grid">
-        <div class="info-item">
-          <span class="label">Pet Name:</span> ${appointment.isWalkIn ? appointment.walkInPetName || 'Walk-in Pet' : appointment.pet?.name || 'Unknown Pet'}
-        </div>
-        <div class="info-item">
-          <span class="label">Breed:</span> ${appointment.isWalkIn ? appointment.walkInPetBreed || 'Unknown' : appointment.pet?.breed || 'Unknown'}
-        </div>
-        <div class="info-item">
-          <span class="label">Weight:</span> ${appointment.pet?.weight || 'Not specified'}
-        </div>
-        <div class="info-item">
-          <span class="label">Age:</span> ${appointment.pet?.age || 'Unknown'}
-        </div>
-      </div>
-      ${appointment.pet?.specialNotes ? `
-        <div class="info-item" style="margin-top: 8px;">
-          <span class="label">Pet Special Notes:</span>
-          <div class="notes-section">${appointment.pet.specialNotes}</div>
-        </div>
-      ` : ''}
-    </div>
-
-    <div class="section">
-      <div class="section-title">Client Information</div>
-      <div class="info-grid">
-        <div class="info-item">
-          <span class="label">Owner:</span> ${appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown Client'}
-        </div>
-        <div class="info-item">
-          <span class="label">Phone:</span> ${appointment.client?.phone || 'Not provided'}
-        </div>
-        <div class="info-item">
-          <span class="label">Email:</span> ${appointment.client?.email || 'Not provided'}
-        </div>
-        <div class="info-item">
-          <span class="label">Emergency Contact:</span> ${emergencyContact || 'Not provided'}
-        </div>
-      </div>
-    </div>
-
-    <div class="section">
-      <div class="section-title">Previous Service Notes</div>
-      <div class="notes-section">
-        ${notes || 'No previous service notes provided'}
-      </div>
-    </div>
-
-    <div class="section">
-      <div class="section-title">Current Service Requirements</div>
-      <div class="notes-section">
-        ${healthNotes || 'No current service requirements noted'}
-      </div>
-    </div>
-
-    <div class="section">
-      <div class="section-title">Service Details</div>
-      <div class="info-grid">
-        <div class="info-item">
-          <span class="label">Service Fee:</span> $____.__</div>
-        <div class="info-item">
-          <span class="label">Tax:</span> $____.__</div>
-        <div class="info-item">
-          <span class="label">Tip:</span> $____.__</div>
-        <div class="info-item">
-          <span class="label">Total:</span> $____.__</div>
-      </div>
-      <div class="info-item" style="margin-top: 10px;">
-        <span class="label">Payment Method:</span> ________________
-      </div>
-    </div>
-
-    <div class="signature-section">
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-        <div>
-          <div class="label">Staff Signature:</div>
-          <div class="signature-line"></div>
-          <div style="font-size: 10px;">Print Name: _________________</div>
-        </div>
-        <div>
-          <div class="label">Check-out Time:</div>
-          <div class="signature-line"></div>
-          <div style="font-size: 10px;">Time: ____:____ AM/PM</div>
-        </div>
-      </div>
-    </div>
-  `;
-};
+// REMOVED OLD VERBOSE PRINT FUNCTION - Using only generateComprehensivePrintContent for single-page layout
 
 const generateComprehensivePrintContent = (appointment: AppointmentWithDetails, notes?: string, healthNotes?: string, emergencyContact?: string, petHistory: AppointmentWithDetails[] = []) => {
   const formatDate = (date: string) => {
@@ -307,7 +182,7 @@ export default function CheckInModal({ appointment, open, onOpenChange }: CheckI
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
       toast({ title: "Success", description: "Pet checked in successfully" });
       
-      // Automatically print check-in sheet with historical notes
+      // Automatically print ultra-compact check-in sheet  
       setTimeout(() => {
         const printContent = generateComprehensivePrintContent(updatedAppointment, checkInNotes, healthNotes, emergencyContact, petHistory);
         
