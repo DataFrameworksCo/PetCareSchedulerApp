@@ -182,7 +182,7 @@ export default function CheckInModal({ appointment, open, onOpenChange }: CheckI
           newWindow.document.write(`
             <html>
               <head>
-                <title>Check-In Sheet - ${appointment?.isWalkIn ? appointment.walkInPetName : appointment?.pet?.name}</title>
+                <title>Check-In Sheet - ${appointment?.isWalkIn ? appointment.walkInPetName : appointment?.pet?.name} - ${Date.now()}</title>
                 <style>
                   @media print {
                     @page { margin: 0.25in; size: letter; }
