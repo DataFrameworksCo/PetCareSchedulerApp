@@ -114,25 +114,6 @@ const generateComprehensivePrintContent = (appointment: AppointmentWithDetails, 
           </div>
         </div>
       </div>
-
-
-
-      <div class="signature-section">
-        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
-          <div>
-            <div class="label" style="font-size: 6px;">Staff Signature:</div>
-            <div class="signature-line"></div>
-          </div>
-          <div>
-            <div class="label" style="font-size: 6px;">Start Time:</div>
-            <div class="signature-line"></div>
-          </div>
-          <div>
-            <div class="label" style="font-size: 6px;">Complete Time:</div>
-            <div class="signature-line"></div>
-          </div>
-        </div>
-      </div>
     </div>
   `;
 };

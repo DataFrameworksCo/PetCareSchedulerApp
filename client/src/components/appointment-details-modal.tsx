@@ -142,38 +142,6 @@ export default function AppointmentDetailsModal({
           ${appointment.healthNotes || 'No current service requirements noted'}
         </div>
       </div>
-
-      <div class="section">
-        <div class="section-title">Service Details</div>
-        <div class="info-grid">
-          <div class="info-item">
-            <span class="label">Service Fee:</span> ${appointment.serviceFee ? '$' + appointment.serviceFee : '$____.__'}</div>
-          <div class="info-item">
-            <span class="label">Tax:</span> ${appointment.taxAmount ? '$' + appointment.taxAmount : '$____.__'}</div>
-          <div class="info-item">
-            <span class="label">Tip:</span> ${appointment.tipAmount ? '$' + appointment.tipAmount : '$____.__'}</div>
-          <div class="info-item">
-            <span class="label">Total:</span> ${appointment.totalAmount ? '$' + appointment.totalAmount : '$____.__'}</div>
-        </div>
-        <div class="info-item" style="margin-top: 10px;">
-          <span class="label">Payment Method:</span> ${appointment.paymentMethod || '________________'}
-        </div>
-      </div>
-
-      <div class="signature-section">
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-          <div>
-            <div class="label">Staff Signature:</div>
-            <div class="signature-line"></div>
-            <div style="font-size: 10px;">Print Name: _________________</div>
-          </div>
-          <div>
-            <div class="label">Check-out Time:</div>
-            <div class="signature-line"></div>
-            <div style="font-size: 10px;">Time: ${appointment.checkedOutAt ? new Date(appointment.checkedOutAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : '____:____ AM/PM'}</div>
-          </div>
-        </div>
-      </div>
     `;
   };
 
