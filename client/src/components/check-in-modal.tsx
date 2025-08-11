@@ -174,122 +174,97 @@ const generateComprehensivePrintContent = (appointment: AppointmentWithDetails, 
   return `
     <div class="single-page">
       <div class="header">
-        <h1>Purrfectlea Pampered Pets</h1>
-        <h2>Check-In Sheet</h2>
-        <div style="font-size: 7px; margin-top: 2px;">
+        <h1>Purrfectlea Pampered Pets - Check-In Sheet</h1>
+        <div style="font-size: 6px; margin-top: 1px;">
           ${new Date().toLocaleDateString()} | ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}
         </div>
       </div>
 
       <div class="section compact">
-        <div class="section-title">Appointment & Pet Information</div>
+        <div class="section-title">Pet & Appointment Info</div>
         <div class="info-grid">
           <div class="info-item">
-            <span class="label">Pet:</span> ${appointment.isWalkIn ? appointment.walkInPetName || 'Walk-in Pet' : appointment.pet?.name || 'Unknown Pet'}
+            <span class="label">Pet:</span> ${appointment.isWalkIn ? appointment.walkInPetName || 'Walk-in' : appointment.pet?.name || 'Unknown'}
           </div>
           <div class="info-item">
-            <span class="label">Owner:</span> ${appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown Client'}
+            <span class="label">Owner:</span> ${appointment.isWalkIn ? 'Walk-in' : appointment.client?.name || 'Unknown'}
           </div>
           <div class="info-item">
-            <span class="label">Phone:</span> ${appointment.client?.phone || 'Not provided'}
+            <span class="label">Phone:</span> ${appointment.client?.phone || 'N/A'}
           </div>
           <div class="info-item">
-            <span class="label">Service:</span> ${appointment.type}
+            <span class="label">Service:</span> ${appointment.type} (${appointment.duration || '60'}min)
           </div>
           <div class="info-item">
             <span class="label">Date:</span> ${formatDate(appointment.date)}
           </div>
           <div class="info-item">
-            <span class="label">Time:</span> ${formatTime(appointment.time)} (${appointment.duration || '60min'})
+            <span class="label">Time:</span> ${formatTime(appointment.time)}
           </div>
           <div class="info-item">
             <span class="label">Breed:</span> ${appointment.isWalkIn ? appointment.walkInPetBreed || 'Unknown' : appointment.pet?.breed || 'Unknown'}
           </div>
           <div class="info-item">
-            <span class="label">Weight:</span> ${appointment.pet?.weight || 'Not specified'}
-          </div>
-          <div class="info-item">
-            <span class="label">Age:</span> ${appointment.pet?.age ? `${appointment.pet.age} ${appointment.pet.ageUnit || 'years'}` : 'Unknown'}
+            <span class="label">Weight:</span> ${appointment.pet?.weight || 'N/A'}
           </div>
         </div>
         ${appointment.pet?.specialNotes ? `
-          <div class="info-item" style="margin-top: 4px;">
-            <span class="label">⚠️ ALERTS:</span>
-            <div class="notes-section" style="background: #fff3cd; border-color: #ffeaa7; font-weight: bold;">${appointment.pet.specialNotes}</div>
+          <div style="margin-top: 2px; background: #fff3cd; border: 1px solid #ffeaa7; padding: 2px; font-size: 6px; font-weight: bold;">
+            ⚠️ ALERTS: ${appointment.pet.specialNotes}
           </div>
         ` : ''}
       </div>
 
       ${petHistory.length > 0 ? `
-        <div class="section compact history-section">
-          <div class="section-title">Recent Service History</div>
-          ${petHistory.slice(0, 2).map((historyItem: AppointmentWithDetails) => `
-            <div class="history-item">
-              <strong>${formatDate(historyItem.date)} - ${historyItem.type}:</strong>
-              ${historyItem.notes ? ` ${historyItem.notes.substring(0, 80)}${historyItem.notes.length > 80 ? '...' : ''}` : ''}
-              ${historyItem.healthNotes ? ` | Health: ${historyItem.healthNotes.substring(0, 60)}${historyItem.healthNotes.length > 60 ? '...' : ''}` : ''}
+        <div class="section compact">
+          <div class="section-title">Recent History</div>
+          ${petHistory.slice(0, 1).map((historyItem: AppointmentWithDetails) => `
+            <div style="font-size: 6px; border-left: 2px solid #007acc; padding-left: 3px;">
+              <strong>${formatDate(historyItem.date)}:</strong> ${historyItem.notes ? historyItem.notes.substring(0, 60) + (historyItem.notes.length > 60 ? '...' : '') : 'No notes'}
             </div>
           `).join('')}
         </div>
       ` : ''}
 
       <div class="section compact">
-        <div class="section-title">Current Visit Notes</div>
+        <div class="section-title">Visit Notes & Requirements</div>
         <div class="info-grid">
-          <div class="info-item">
+          <div class="info-item" style="grid-column: span 2;">
             <span class="label">General Notes:</span>
-            <div class="notes-section">${notes || 'None'}</div>
+            <div class="notes-section">${notes || 'Standard service'}</div>
           </div>
-          <div class="info-item">
+          <div class="info-item" style="grid-column: span 2;">
             <span class="label">Service Requirements:</span>
-            <div class="notes-section">${healthNotes || 'Standard service'}</div>
-          </div>
-          <div class="info-item">
-            <span class="label">Emergency Contact:</span>
-            <div class="notes-section">${emergencyContact || appointment.emergencyContact || 'Same as owner'}</div>
+            <div class="notes-section">${healthNotes || 'None specified'}</div>
           </div>
         </div>
       </div>
 
       <div class="section compact">
-        <div class="section-title">Service & Payment</div>
-        <div class="info-grid">
-          <div class="info-item">
-            <span class="label">Service Fee:</span> $_____
-          </div>
-          <div class="info-item">
-            <span class="label">Tax:</span> $_____
-          </div>
-          <div class="info-item">
-            <span class="label">Tip:</span> $_____
-          </div>
-          <div class="info-item">
-            <span class="label">Total:</span> $_____
-          </div>
-          <div class="info-item">
-            <span class="label">Payment:</span> ___________
-          </div>
-          <div class="info-item">
-            <span class="label">Start Time:</span> ______
-          </div>
+        <div class="section-title">Payment & Service</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 2fr; gap: 8px; align-items: center;">
+          <div><span class="label">Fee:</span> $____</div>
+          <div><span class="label">Tax:</span> $____</div>
+          <div><span class="label">Tip:</span> $____</div>
+          <div><span class="label">Total:</span> $____</div>
+          <div><span class="label">Payment Method:</span> _____________</div>
         </div>
       </div>
 
       <div class="signature-section">
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
           <div>
-            <div class="label">Staff Signature:</div>
+            <div class="label" style="font-size: 6px;">Staff Signature:</div>
             <div class="signature-line"></div>
-            <div style="font-size: 6px;">Print Name: _________________</div>
           </div>
           <div>
-            <div class="label">Complete Time:</div>
+            <div class="label" style="font-size: 6px;">Start Time:</div>
             <div class="signature-line"></div>
-            <div style="font-size: 6px;">Time: ____:____ AM/PM</div>
           </div>
-        </div>
-        <div style="margin-top: 6px; font-size: 6px; text-align: center; color: #666;">
-          Thank you for choosing Purrfectlea Pampered Pets!
+          <div>
+            <div class="label" style="font-size: 6px;">Complete Time:</div>
+            <div class="signature-line"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -344,27 +319,27 @@ export default function CheckInModal({ appointment, open, onOpenChange }: CheckI
                 <title>Check-In Sheet - ${appointment?.isWalkIn ? appointment.walkInPetName : appointment?.pet?.name}</title>
                 <style>
                   @media print {
-                    @page { margin: 0.3in; size: letter; }
-                    body { font-family: Arial, sans-serif; font-size: 8px; line-height: 1.1; margin: 0; }
+                    @page { margin: 0.25in; size: letter; }
+                    body { font-family: Arial, sans-serif; font-size: 7px; line-height: 1.0; margin: 0; }
                     .no-print { display: none; }
                     .page-break { page-break-before: always; }
-                    .single-page { max-height: 100vh; overflow: hidden; }
+                    .single-page { max-height: 10in; overflow: hidden; }
                   }
-                  body { font-family: Arial, sans-serif; font-size: 8px; line-height: 1.1; margin: 8px; }
-                  .header { text-align: center; border-bottom: 1px solid #000; padding-bottom: 6px; margin-bottom: 8px; }
-                  .header h1 { margin: 0; font-size: 14px; font-weight: bold; }
-                  .header h2 { margin: 2px 0 0 0; font-size: 10px; }
-                  .section { margin-bottom: 6px; border: 1px solid #333; padding: 4px; background: #fafafa; }
-                  .section-title { font-weight: bold; font-size: 9px; margin-bottom: 4px; color: #000; background: #e0e0e0; padding: 2px; margin: -4px -4px 4px -4px; }
-                  .info-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
-                  .info-item { margin-bottom: 2px; }
-                  .label { font-weight: bold; color: #333; }
-                  .notes-section { min-height: 20px; border: 1px solid #333; padding: 4px; margin-top: 3px; background: white; }
-                  .history-item { border-left: 2px solid #007acc; padding-left: 4px; margin-bottom: 4px; font-size: 7px; }
-                  .signature-section { margin-top: 8px; border-top: 1px solid #000; padding-top: 6px; background: #f9f9f9; padding: 6px; margin-left: -8px; margin-right: -8px; }
-                  .signature-line { border-bottom: 1px solid #000; margin: 6px 0; height: 20px; }
-                  .compact { margin-bottom: 3px; }
-                  .history-section { max-height: 60px; overflow: hidden; }
+                  body { font-family: Arial, sans-serif; font-size: 7px; line-height: 1.0; margin: 6px; }
+                  .header { text-align: center; border-bottom: 1px solid #000; padding-bottom: 3px; margin-bottom: 5px; }
+                  .header h1 { margin: 0; font-size: 12px; font-weight: bold; }
+                  .header h2 { margin: 1px 0 0 0; font-size: 8px; }
+                  .section { margin-bottom: 3px; border: 1px solid #333; padding: 3px; }
+                  .section-title { font-weight: bold; font-size: 8px; margin-bottom: 2px; color: #000; background: #e0e0e0; padding: 1px 3px; margin: -3px -3px 2px -3px; }
+                  .info-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 4px; }
+                  .info-item { margin-bottom: 1px; }
+                  .label { font-weight: bold; color: #333; font-size: 7px; }
+                  .notes-section { min-height: 12px; border: 1px solid #333; padding: 2px; margin-top: 1px; background: white; font-size: 6px; }
+                  .history-item { border-left: 2px solid #007acc; padding-left: 3px; margin-bottom: 2px; font-size: 6px; }
+                  .signature-section { margin-top: 4px; border-top: 1px solid #000; padding-top: 3px; background: #f9f9f9; padding: 3px; margin-left: -6px; margin-right: -6px; }
+                  .signature-line { border-bottom: 1px solid #000; margin: 3px 0; height: 15px; }
+                  .compact { margin-bottom: 2px; }
+                  .history-section { max-height: 40px; overflow: hidden; }
                 </style>
               </head>
               <body>
