@@ -427,8 +427,8 @@ export default function CheckInModal({ appointment, open, onOpenChange }: CheckI
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-5xl max-h-[90vh] overflow-hidden">
-        <DialogHeader>
+      <DialogContent className="sm:max-w-5xl max-h-[90vh] overflow-hidden flex flex-col">
+        <DialogHeader className="flex-shrink-0">
           <DialogTitle className="flex items-center gap-2">
             <FileText className="h-5 w-5" />
             Check In: {appointment.isWalkIn ? 
@@ -438,19 +438,19 @@ export default function CheckInModal({ appointment, open, onOpenChange }: CheckI
           </DialogTitle>
         </DialogHeader>
         
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[calc(90vh-120px)]">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1 min-h-0 overflow-hidden">
           {/* Left Column - Historical Notes */}
           {!appointment.isWalkIn && (
-            <div className="lg:col-span-1 space-y-4">
-              <Card>
-                <CardHeader className="pb-3">
+            <div className="lg:col-span-1 space-y-4 overflow-hidden flex flex-col">
+              <Card className="flex-1 overflow-hidden flex flex-col">
+                <CardHeader className="pb-3 flex-shrink-0">
                   <CardTitle className="text-lg flex items-center gap-2">
                     <History className="h-5 w-5" />
                     Service History
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <ScrollArea className="h-64">
+                <CardContent className="flex-1 overflow-hidden">
+                  <ScrollArea className="h-full">
                     {historyLoading ? (
                       <div className="text-center text-muted-foreground py-4">Loading history...</div>
                     ) : petHistory.length > 0 ? (
@@ -514,7 +514,7 @@ export default function CheckInModal({ appointment, open, onOpenChange }: CheckI
           )}
 
           {/* Right Column - Check-in Form */}
-          <div className={`space-y-4 overflow-y-auto pr-2 ${appointment.isWalkIn ? 'lg:col-span-3' : 'lg:col-span-2'}`}>
+          <div className={`space-y-4 overflow-y-auto pr-2 ${appointment.isWalkIn ? 'lg:col-span-3' : 'lg:col-span-2'} min-h-0`}>
             {/* Appointment Summary */}
             <Card>
               <CardHeader className="pb-3">
@@ -616,7 +616,7 @@ export default function CheckInModal({ appointment, open, onOpenChange }: CheckI
           </div>
         </div>
         
-        <DialogFooter className="flex justify-between pt-6 border-t">
+        <DialogFooter className="flex-shrink-0 flex justify-between pt-6 border-t mt-4">
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
