@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, Plus, Scissors, Calendar as CalendarIcon, Clock, Printer, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Scissors, Calendar as CalendarIcon, Clock, Printer, Trash2, Search, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { formatDate, formatTime } from "@/lib/utils";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, isSameMonth, addMonths, subMonths } from "date-fns";
 import { formatLocalDate } from "@/lib/date-utils";
@@ -18,6 +19,7 @@ import CheckoutModal from "@/components/checkout-modal";
 import BatchCheckInModal from "@/components/batch-checkin-modal";
 import MultiPetCheckinModal from "@/components/multi-pet-checkin-modal";
 import MultiPetCheckoutModal from "@/components/multi-pet-checkout-modal";
+import SearchResults from "@/components/search-results";
 
 export default function GroomingCalendar() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -35,6 +37,7 @@ export default function GroomingCalendar() {
   const [multiPetCheckinModalOpen, setMultiPetCheckinModalOpen] = useState(false);
   const [multiPetCheckoutModalOpen, setMultiPetCheckoutModalOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<any>(null);
+  const [searchTerm, setSearchTerm] = useState("");
 
   const { data: appointments = [], refetch } = useQuery<AppointmentWithDetails[]>({
     queryKey: ["/api/appointments"],
@@ -465,6 +468,42 @@ export default function GroomingCalendar() {
           </Button>
         </div>
       </div>
+
+      {/* Search Bar */}
+      <Card>
+        <CardContent className="p-4">
+          <div className="flex items-center gap-2">
+            <Search className="h-4 w-4 text-slate-500" />
+            <Input
+              placeholder="Search grooming appointments by client name, pet name, phone, or notes..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="flex-1"
+            />
+            {searchTerm && (
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={() => setSearchTerm("")}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
+          {searchTerm && (
+            <div className="mt-4">
+              <SearchResults 
+                searchTerm={searchTerm} 
+                appointments={groomingAppointments} 
+                onAppointmentSelect={(appointment) => {
+                  setSelectedAppointment(appointment);
+                  setAppointmentDetailsModalOpen(true);
+                }} 
+              />
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {viewMode === 'calendar' && (
         <Card>
