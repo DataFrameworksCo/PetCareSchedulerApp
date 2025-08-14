@@ -66,13 +66,17 @@ export default function SearchResults({ searchTerm, appointments, onAppointmentS
     pastAppointments: AppointmentWithDetails[];
   }>();
 
+  // Categorize appointments into Today, Upcoming, and Past
+  const todayDateStr = today.toISOString().split('T')[0]; // Format: YYYY-MM-DD
+  
   filteredAppointments.forEach(appointment => {
     const clientName = appointment.isWalkIn ? 
       (appointment.walkInClientName || 'Walk-in Customer') : 
       (appointment.client?.name || 'Unknown Client');
     const clientId = appointment.clientId;
-    const appointmentDate = new Date(appointment.date);
-    appointmentDate.setHours(0, 0, 0, 0);
+    
+    // Use string comparison for more reliable date matching
+    const appointmentDateStr = appointment.date; // Already in YYYY-MM-DD format
 
     const key = `${clientId || 'walkin'}_${clientName}`;
     
@@ -88,14 +92,14 @@ export default function SearchResults({ searchTerm, appointments, onAppointmentS
 
     const group = clientGroups.get(key)!;
     
-    if (appointmentDate.getTime() === today.getTime()) {
+    if (appointmentDateStr === todayDateStr) {
       // Today's appointments
       group.currentAppointments.push(appointment);
-    } else if (appointmentDate > today) {
-      // Future appointments
+    } else if (appointmentDateStr > todayDateStr) {
+      // Future appointments (after today)
       group.upcomingAppointments.push(appointment);
     } else {
-      // Past appointments
+      // Past appointments (before today)
       group.pastAppointments.push(appointment);
     }
   });
@@ -182,9 +186,12 @@ export default function SearchResults({ searchTerm, appointments, onAppointmentS
               <div className="space-y-1">
                 <div className="text-xs font-medium text-blue-600 flex items-center gap-1">
                   <CalendarDays className="h-3 w-3" />
-                  Past ({group.pastAppointments.slice(0, 3).length})
+                  Past ({Math.min(group.pastAppointments.length, 5)})
+                  {group.pastAppointments.length > 5 && (
+                    <span className="text-slate-500">of {group.pastAppointments.length}</span>
+                  )}
                 </div>
-                {group.pastAppointments.slice(0, 3).map(appointment => (
+                {group.pastAppointments.slice(0, 5).map(appointment => (
                   <AppointmentCard 
                     key={appointment.id} 
                     appointment={appointment} 
