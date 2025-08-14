@@ -92,44 +92,97 @@ export function PrintAppointmentInfo({ appointment, onClose, onPrintComplete }: 
           max-width: 600px;
           margin: 0 auto;
           padding: 20px;
-          line-height: 1.6;
+          line-height: 1.4;
           color: #333;
+          font-size: 14px;
         }
         .header {
           text-align: center;
-          margin-bottom: 30px;
+          margin-bottom: 20px;
           border-bottom: 2px solid #333;
-          padding-bottom: 15px;
+          padding-bottom: 10px;
         }
         .header h1 {
-          margin: 0 0 10px 0;
-          font-size: 24px;
+          margin: 0 0 5px 0;
+          font-size: 20px;
+        }
+        .header h2 {
+          margin: 0 0 5px 0;
+          font-size: 16px;
+        }
+        .header p {
+          margin: 0;
+          font-size: 12px;
         }
         .info-section {
-          margin-bottom: 20px;
+          margin-bottom: 15px;
+        }
+        .info-section h3 {
+          margin: 0 0 8px 0;
+          font-size: 14px;
+          font-weight: bold;
         }
         .info-row {
           display: flex;
           justify-content: space-between;
-          margin-bottom: 8px;
+          margin-bottom: 4px;
+          font-size: 13px;
         }
         .label {
           font-weight: bold;
         }
         .notes {
           border: 1px solid #ddd;
-          padding: 10px;
-          margin-top: 10px;
-          min-height: 40px;
+          padding: 8px;
+          margin-top: 5px;
+          min-height: 30px;
           background-color: #f9f9f9;
+          font-size: 12px;
+          line-height: 1.3;
         }
         @media print {
           body {
             margin: 0;
-            padding: 15px;
+            padding: 10px;
+            font-size: 12px;
+            line-height: 1.3;
+          }
+          .header {
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+          }
+          .header h1 {
+            font-size: 18px;
+            margin-bottom: 3px;
+          }
+          .header h2 {
+            font-size: 14px;
+            margin-bottom: 3px;
+          }
+          .header p {
+            font-size: 11px;
+          }
+          .info-section {
+            margin-bottom: 12px;
+          }
+          .info-section h3 {
+            font-size: 13px;
+            margin-bottom: 6px;
+          }
+          .info-row {
+            margin-bottom: 3px;
+            font-size: 11px;
+          }
+          .notes {
+            padding: 6px;
+            min-height: 25px;
+            font-size: 11px;
+            line-height: 1.2;
+            margin-top: 3px;
           }
           @page {
-            margin: 0.5in;
+            margin: 0.4in;
+            size: letter;
           }
         }
       </style>
