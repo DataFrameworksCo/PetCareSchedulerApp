@@ -85,128 +85,156 @@ export function PrintAppointmentInfo({ appointment, onClose, onPrintComplete }: 
     <!DOCTYPE html>
     <html>
     <head>
-      <title>Check-In Receipt</title>
+      <title>Pet Check-In Sheet</title>
       <style>
         body {
           font-family: Arial, sans-serif;
-          max-width: 600px;
-          margin: 0 auto;
-          padding: 20px;
-          line-height: 1.4;
+          max-width: 100%;
+          margin: 0;
+          padding: 15px;
+          line-height: 1.2;
           color: #333;
-          font-size: 14px;
+          font-size: 11px;
         }
         .header {
           text-align: center;
-          margin-bottom: 20px;
-          border-bottom: 2px solid #333;
-          padding-bottom: 10px;
+          margin-bottom: 12px;
+          border-bottom: 1px solid #333;
+          padding-bottom: 6px;
         }
         .header h1 {
-          margin: 0 0 5px 0;
-          font-size: 20px;
+          margin: 0 0 2px 0;
+          font-size: 16px;
+          font-weight: bold;
         }
         .header h2 {
-          margin: 0 0 5px 0;
-          font-size: 16px;
+          margin: 0 0 2px 0;
+          font-size: 12px;
+          font-weight: normal;
         }
         .header p {
           margin: 0;
-          font-size: 12px;
+          font-size: 9px;
+          color: #666;
         }
-        .info-section {
-          margin-bottom: 15px;
+        .content {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 15px;
+          margin-bottom: 10px;
         }
-        .info-section h3 {
-          margin: 0 0 8px 0;
-          font-size: 14px;
+        .section {
+          margin-bottom: 8px;
+        }
+        .section h3 {
+          margin: 0 0 4px 0;
+          font-size: 11px;
           font-weight: bold;
+          text-decoration: underline;
         }
         .info-row {
           display: flex;
           justify-content: space-between;
-          margin-bottom: 4px;
-          font-size: 13px;
+          margin-bottom: 2px;
+          font-size: 10px;
         }
         .label {
           font-weight: bold;
+          min-width: 60px;
         }
-        .notes {
-          border: 1px solid #ddd;
-          padding: 8px;
-          margin-top: 5px;
-          min-height: 30px;
-          background-color: #f9f9f9;
-          font-size: 12px;
-          line-height: 1.3;
+        .value {
+          flex: 1;
+          text-align: right;
         }
         .tags {
           display: flex;
           flex-wrap: wrap;
-          gap: 4px;
-          margin-top: 2px;
+          gap: 2px;
+          margin-top: 1px;
         }
         .tag {
-          background-color: #e2e8f0;
-          color: #475569;
-          padding: 2px 6px;
-          border-radius: 4px;
-          font-size: 11px;
-          font-weight: 500;
+          background-color: #e5e5e5;
+          color: #333;
+          padding: 1px 3px;
+          border-radius: 2px;
+          font-size: 8px;
+          font-weight: normal;
+        }
+        .notes-section {
+          grid-column: 1 / -1;
+          margin-top: 8px;
+        }
+        .notes {
+          border: 1px solid #ccc;
+          padding: 4px;
+          min-height: 20px;
+          background-color: #f8f8f8;
+          font-size: 9px;
+          line-height: 1.1;
+        }
+        .service-details {
+          grid-column: 1 / -1;
+          display: grid;
+          grid-template-columns: 1fr 1fr 1fr;
+          gap: 10px;
+          margin-top: 6px;
+          padding: 4px;
+          background-color: #f5f5f5;
+          border: 1px solid #ddd;
         }
         @media print {
+          @page {
+            margin: 0.3in;
+            size: letter;
+          }
           body {
             margin: 0;
-            padding: 10px;
-            font-size: 12px;
-            line-height: 1.3;
+            padding: 8px;
+            font-size: 10px;
+            line-height: 1.1;
           }
           .header {
-            margin-bottom: 15px;
-            padding-bottom: 8px;
+            margin-bottom: 8px;
+            padding-bottom: 4px;
           }
           .header h1 {
-            font-size: 18px;
-            margin-bottom: 3px;
+            font-size: 14px;
+            margin-bottom: 1px;
           }
           .header h2 {
-            font-size: 14px;
-            margin-bottom: 3px;
+            font-size: 11px;
+            margin-bottom: 1px;
           }
           .header p {
-            font-size: 11px;
+            font-size: 8px;
           }
-          .info-section {
-            margin-bottom: 12px;
-          }
-          .info-section h3 {
-            font-size: 13px;
+          .content {
+            gap: 10px;
             margin-bottom: 6px;
           }
-          .info-row {
+          .section {
+            margin-bottom: 6px;
+          }
+          .section h3 {
+            font-size: 10px;
             margin-bottom: 3px;
-            font-size: 11px;
           }
-          .notes {
-            padding: 6px;
-            min-height: 25px;
-            font-size: 11px;
-            line-height: 1.2;
-            margin-top: 3px;
-          }
-          .tags {
-            gap: 3px;
-            margin-top: 2px;
+          .info-row {
+            margin-bottom: 1px;
+            font-size: 9px;
           }
           .tag {
-            padding: 1px 4px;
-            font-size: 10px;
-            background-color: #e2e8f0;
-            color: #475569;
+            font-size: 7px;
+            padding: 0px 2px;
           }
-          @page {
-            margin: 0.4in;
-            size: letter;
+          .notes {
+            padding: 3px;
+            font-size: 8px;
+            min-height: 15px;
+          }
+          .service-details {
+            margin-top: 4px;
+            padding: 3px;
           }
         }
       </style>
@@ -214,85 +242,100 @@ export function PrintAppointmentInfo({ appointment, onClose, onPrintComplete }: 
     <body>
       <div class="header">
         <h1>${organizationName}</h1>
-        <h2>Check-In Receipt</h2>
+        <h2>Pet Check-In Sheet</h2>
         <p>Generated: ${currentTime}</p>
       </div>
 
-      <div class="info-section">
-        <h3>Client Information</h3>
-        <div class="info-row">
-          <span class="label">Name:</span>
-          <span>${clientName}</span>
-        </div>
-        <div class="info-row">
-          <span class="label">Phone:</span>
-          <span>${phoneNumber}</span>
-        </div>
-      </div>
-
-      <div class="info-section">
-        <h3>Pet Information</h3>
-        <div class="info-row">
-          <span class="label">Name:</span>
-          <span>${petName}</span>
-        </div>
-        ${appointment.pet?.breed ? `
-        <div class="info-row">
-          <span class="label">Breed:</span>
-          <span>${appointment.pet.breed}</span>
-        </div>
-        ` : ''}
-        ${appointment.pet?.weight ? `
-        <div class="info-row">
-          <span class="label">Weight:</span>
-          <span>${appointment.pet.weight}</span>
-        </div>
-        ` : ''}
-        ${appointment.pet?.tags && Array.isArray(appointment.pet.tags) && appointment.pet.tags.length > 0 ? `
-        <div class="info-row">
-          <span class="label">Tags:</span>
-          <div class="tags">
-            ${appointment.pet.tags.map((tag: string) => `<span class="tag">${tag}</span>`).join('')}
+      <div class="content">
+        <div class="section">
+          <h3>Client Information</h3>
+          <div class="info-row">
+            <span class="label">Name:</span>
+            <span class="value">${clientName}</span>
+          </div>
+          <div class="info-row">
+            <span class="label">Phone:</span>
+            <span class="value">${phoneNumber}</span>
           </div>
         </div>
+
+        <div class="section">
+          <h3>Pet Information</h3>
+          <div class="info-row">
+            <span class="label">Name:</span>
+            <span class="value">${petName}</span>
+          </div>
+          ${appointment.pet?.breed ? `
+          <div class="info-row">
+            <span class="label">Breed:</span>
+            <span class="value">${appointment.pet.breed}</span>
+          </div>
+          ` : ''}
+          ${appointment.pet?.weight ? `
+          <div class="info-row">
+            <span class="label">Weight:</span>
+            <span class="value">${appointment.pet.weight}</span>
+          </div>
+          ` : ''}
+          ${appointment.pet?.age ? `
+          <div class="info-row">
+            <span class="label">Age:</span>
+            <span class="value">${appointment.pet.age} ${appointment.pet.ageUnit || 'years'}</span>
+          </div>
+          ` : ''}
+          ${appointment.pet?.color ? `
+          <div class="info-row">
+            <span class="label">Color:</span>
+            <span class="value">${appointment.pet.color}</span>
+          </div>
+          ` : ''}
+          ${appointment.pet?.tags && Array.isArray(appointment.pet.tags) && appointment.pet.tags.length > 0 ? `
+          <div class="info-row">
+            <span class="label">Tags:</span>
+            <div class="tags">
+              ${appointment.pet.tags.map((tag: string) => `<span class="tag">${tag}</span>`).join('')}
+            </div>
+          </div>
+          ` : ''}
+        </div>
+
+        <div class="service-details">
+          <div>
+            <strong>Service:</strong><br>
+            ${serviceType.charAt(0).toUpperCase() + serviceType.slice(1)}
+          </div>
+          <div>
+            <strong>Date:</strong><br>
+            ${appointmentDate}
+          </div>
+          <div>
+            <strong>Time:</strong><br>
+            ${appointmentTime}
+            ${checkInTime ? `<br><small>Checked In: ${checkInTime}</small>` : ''}
+          </div>
+        </div>
+
+        ${appointment.notes ? `
+        <div class="notes-section">
+          <h3>Previous Service Notes</h3>
+          <div class="notes">${appointment.notes}</div>
+        </div>
+        ` : ''}
+
+        ${appointment.healthNotes ? `
+        <div class="notes-section">
+          <h3>Current Service Requirements</h3>
+          <div class="notes">${appointment.healthNotes}</div>
+        </div>
+        ` : ''}
+
+        ${appointment.pet?.specialNotes ? `
+        <div class="notes-section">
+          <h3>Pet Special Notes</h3>
+          <div class="notes">${appointment.pet.specialNotes}</div>
+        </div>
         ` : ''}
       </div>
-
-      <div class="info-section">
-        <h3>Appointment Details</h3>
-        <div class="info-row">
-          <span class="label">Service:</span>
-          <span>${serviceType}</span>
-        </div>
-        <div class="info-row">
-          <span class="label">Date:</span>
-          <span>${appointmentDate}</span>
-        </div>
-        <div class="info-row">
-          <span class="label">Time:</span>
-          <span>${appointmentTime}</span>
-        </div>
-        ${checkInTime ? `
-        <div class="info-row">
-          <span class="label">Checked In:</span>
-          <span>${checkInTime}</span>
-        </div>
-        ` : ''}
-      </div>
-
-      ${appointment.notes ? `
-      <div class="info-section">
-        <h3>Previous Service Notes</h3>
-        <div class="notes">${appointment.notes}</div>
-      </div>
-      ` : ''}
-
-      ${appointment.healthNotes ? `
-      <div class="info-section">
-        <h3>Current Service Requirements</h3>
-        <div class="notes">${appointment.healthNotes}</div>
-      </div>
-      ` : ''}
       
     </body>
     </html>
