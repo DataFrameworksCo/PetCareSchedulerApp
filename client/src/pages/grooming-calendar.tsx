@@ -179,119 +179,123 @@ export default function GroomingCalendar() {
 
 
   const generatePrintContent = (appointment: AppointmentWithDetails) => {
+    const organizationName = 'Purrfectlea Pampered Pets';
+    const currentTime = new Date().toLocaleDateString() + ' at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+    
+    const clientName = appointment.isWalkIn 
+      ? appointment.walkInClientName || 'Walk-in Customer'
+      : appointment.client?.name || 'Unknown Client';
+    
+    const phoneNumber = appointment.isWalkIn 
+      ? appointment.walkInContactNumber || 'Not provided'
+      : appointment.client?.phone || 'Not provided';
+      
+    const petName = appointment.isWalkIn 
+      ? appointment.walkInPetName || 'Walk-in Pet'
+      : appointment.pet?.name || 'Unknown Pet';
+    
+    const serviceType = appointment.type || 'grooming';
+    const appointmentDate = formatLocalDate(appointment.date);
+    const appointmentTime = formatTime(appointment.time);
+    
+    const checkInTime = appointment.checkedInAt ? new Date(appointment.checkedInAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : '';
+    
     return `
       <div class="header">
-        <h1>Purrfectlea Pampered Pets</h1>
+        <h1>${organizationName}</h1>
         <h2>Pet Check-In Sheet</h2>
-        <div style="font-size: 10px; margin-top: 5px;">
-          Check-in Date: ${new Date().toLocaleDateString()} | Time: ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}
-        </div>
+        <p>Generated: ${currentTime}</p>
       </div>
 
-      <div class="section">
-        <div class="section-title">Appointment Information</div>
-        <div class="info-grid">
-          <div class="info-item">
-            <span class="label">Date:</span> ${formatLocalDate(appointment.date)}
+      <div class="content">
+        <div class="section">
+          <h3>Client Information</h3>
+          <div class="info-row">
+            <span class="label">Name:</span>
+            <span class="value">${clientName}</span>
           </div>
-          <div class="info-item">
-            <span class="label">Time:</span> ${formatTime(appointment.time)}
-          </div>
-          <div class="info-item">
-            <span class="label">Service:</span> ${appointment.type}
-          </div>
-          <div class="info-item">
-            <span class="label">Duration:</span> ${appointment.duration || 'Not specified'}
+          <div class="info-row">
+            <span class="label">Phone:</span>
+            <span class="value">${phoneNumber}</span>
           </div>
         </div>
-      </div>
 
-      <div class="section">
-        <div class="section-title">Pet Information</div>
-        <div class="info-grid">
-          <div class="info-item">
-            <span class="label">Pet Name:</span> ${appointment.isWalkIn ? appointment.walkInPetName || 'Walk-in Pet' : appointment.pet?.name || 'Unknown Pet'}
+        <div class="section">
+          <h3>Pet Information</h3>
+          <div class="info-row">
+            <span class="label">Name:</span>
+            <span class="value">${petName}</span>
           </div>
-          <div class="info-item">
-            <span class="label">Breed:</span> ${appointment.isWalkIn ? appointment.walkInPetBreed || 'Unknown' : appointment.pet?.breed || 'Unknown'}
+          ${appointment.pet?.breed ? `
+          <div class="info-row">
+            <span class="label">Breed:</span>
+            <span class="value">${appointment.pet.breed}</span>
           </div>
-          <div class="info-item">
-            <span class="label">Weight:</span> ${appointment.pet?.weight || 'Not specified'}
+          ` : ''}
+          ${appointment.pet?.weight ? `
+          <div class="info-row">
+            <span class="label">Weight:</span>
+            <span class="value">${appointment.pet.weight}</span>
           </div>
-          <div class="info-item">
-            <span class="label">Age:</span> ${appointment.pet?.age || 'Unknown'}
+          ` : ''}
+          ${appointment.pet?.age ? `
+          <div class="info-row">
+            <span class="label">Age:</span>
+            <span class="value">${appointment.pet.age} ${appointment.pet.ageUnit || 'years'}</span>
+          </div>
+          ` : ''}
+          ${appointment.pet?.color ? `
+          <div class="info-row">
+            <span class="label">Color:</span>
+            <span class="value">${appointment.pet.color}</span>
+          </div>
+          ` : ''}
+          ${appointment.pet?.tags && Array.isArray(appointment.pet.tags) && appointment.pet.tags.length > 0 ? `
+          <div class="info-row">
+            <span class="label">Tags:</span>
+            <div class="tags">
+              ${appointment.pet.tags.map((tag: string) => `<span class="tag">${tag}</span>`).join('')}
+            </div>
+          </div>
+          ` : ''}
+        </div>
+
+        <div class="service-details">
+          <div>
+            <strong>Service:</strong><br>
+            ${serviceType.charAt(0).toUpperCase() + serviceType.slice(1)}
+          </div>
+          <div>
+            <strong>Date:</strong><br>
+            ${appointmentDate}
+          </div>
+          <div>
+            <strong>Time:</strong><br>
+            ${appointmentTime}
+            ${checkInTime ? `<br><small>Checked In: ${checkInTime}</small>` : ''}
           </div>
         </div>
-        ${appointment.pet?.specialNotes ? `
-          <div class="info-item" style="margin-top: 8px;">
-            <span class="label">Pet Special Notes:</span>
-            <div class="notes-section">${appointment.pet.specialNotes}</div>
-          </div>
+
+        ${appointment.notes ? `
+        <div class="notes-section">
+          <h3>Previous Service Notes</h3>
+          <div class="notes">${appointment.notes}</div>
+        </div>
         ` : ''}
-      </div>
 
-      <div class="section">
-        <div class="section-title">Client Information</div>
-        <div class="info-grid">
-          <div class="info-item">
-            <span class="label">Owner:</span> ${appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown Client'}
-          </div>
-          <div class="info-item">
-            <span class="label">Phone:</span> ${appointment.client?.phone || 'Not provided'}
-          </div>
-          <div class="info-item">
-            <span class="label">Email:</span> ${appointment.client?.email || 'Not provided'}
-          </div>
-          <div class="info-item">
-            <span class="label">Emergency Contact:</span> ${appointment.emergencyContact || 'Not provided'}
-          </div>
-        </div>
-      </div>
-
-      <div class="section">
-        <div class="section-title">Previous Service Notes</div>
+        ${appointment.healthNotes ? `
         <div class="notes-section">
-          ${appointment.notes || 'No previous service notes provided'}
+          <h3>Current Service Requirements</h3>
+          <div class="notes">${appointment.healthNotes}</div>
         </div>
-      </div>
+        ` : ''}
 
-      <div class="section">
-        <div class="section-title">Current Service Requirements</div>
+        ${appointment.pet?.specialNotes ? `
         <div class="notes-section">
-          ${appointment.healthNotes || 'No current service requirements noted'}
+          <h3>Pet Special Notes</h3>
+          <div class="notes">${appointment.pet.specialNotes}</div>
         </div>
-      </div>
-
-      <div class="section">
-        <div class="section-title">Service Details</div>
-        <div class="info-grid">
-          <div class="info-item">
-            <span class="label">Service Fee:</span> ${appointment.serviceFee ? '$' + appointment.serviceFee : '$____.__'}</div>
-          <div class="info-item">
-            <span class="label">Tax:</span> ${appointment.taxAmount ? '$' + appointment.taxAmount : '$____.__'}</div>
-          <div class="info-item">
-            <span class="label">Tip:</span> ${appointment.tipAmount ? '$' + appointment.tipAmount : '$____.__'}</div>
-          <div class="info-item">
-            <span class="label">Total:</span> ${appointment.totalAmount ? '$' + appointment.totalAmount : '$____.__'}</div>
-        </div>
-        <div class="info-item" style="margin-top: 10px;">
-          <span class="label">Payment Method:</span> ${appointment.paymentMethod || '________________'}
-        </div>
-      </div>
-
-      <div class="signature-section">
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-          <div>
-            <div class="label">Staff Signature:</div>
-            <div class="signature-line"></div>
-            <div style="font-size: 10px;">Print Name: _________________</div>
-          </div>
-          <div>
-            <div class="label">Check-out Time:</div>
-            <div class="signature-line"></div>
-            <div style="font-size: 10px;">Time: ${appointment.checkedOutAt ? new Date(appointment.checkedOutAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : '____:____ AM/PM'}</div>
-          </div>
-        </div>
+        ` : ''}
       </div>
     `;
   };
@@ -308,21 +312,157 @@ export default function GroomingCalendar() {
             <head>
               <title>Check-In Sheet - ${appointment?.isWalkIn ? appointment.walkInPetName : appointment?.pet?.name}</title>
               <style>
+                body {
+                  font-family: Arial, sans-serif;
+                  max-width: 100%;
+                  margin: 0;
+                  padding: 15px;
+                  line-height: 1.2;
+                  color: #333;
+                  font-size: 11px;
+                }
+                .header {
+                  text-align: center;
+                  margin-bottom: 12px;
+                  border-bottom: 1px solid #333;
+                  padding-bottom: 6px;
+                }
+                .header h1 {
+                  margin: 0 0 2px 0;
+                  font-size: 16px;
+                  font-weight: bold;
+                }
+                .header h2 {
+                  margin: 0 0 2px 0;
+                  font-size: 12px;
+                  font-weight: normal;
+                }
+                .header p {
+                  margin: 0;
+                  font-size: 9px;
+                  color: #666;
+                }
+                .content {
+                  display: grid;
+                  grid-template-columns: 1fr 1fr;
+                  gap: 15px;
+                  margin-bottom: 10px;
+                }
+                .section {
+                  margin-bottom: 8px;
+                }
+                .section h3 {
+                  margin: 0 0 4px 0;
+                  font-size: 11px;
+                  font-weight: bold;
+                  text-decoration: underline;
+                }
+                .info-row {
+                  display: flex;
+                  justify-content: space-between;
+                  margin-bottom: 2px;
+                  font-size: 10px;
+                }
+                .label {
+                  font-weight: bold;
+                  min-width: 60px;
+                }
+                .value {
+                  flex: 1;
+                  text-align: right;
+                }
+                .tags {
+                  display: flex;
+                  flex-wrap: wrap;
+                  gap: 2px;
+                  margin-top: 1px;
+                }
+                .tag {
+                  background-color: #e5e5e5;
+                  color: #333;
+                  padding: 1px 3px;
+                  border-radius: 2px;
+                  font-size: 8px;
+                  font-weight: normal;
+                }
+                .notes-section {
+                  grid-column: 1 / -1;
+                  margin-top: 8px;
+                }
+                .notes {
+                  border: 1px solid #ccc;
+                  padding: 4px;
+                  min-height: 20px;
+                  background-color: #f8f8f8;
+                  font-size: 9px;
+                  line-height: 1.1;
+                }
+                .service-details {
+                  grid-column: 1 / -1;
+                  display: grid;
+                  grid-template-columns: 1fr 1fr 1fr;
+                  gap: 10px;
+                  margin-top: 6px;
+                  padding: 4px;
+                  background-color: #f5f5f5;
+                  border: 1px solid #ddd;
+                }
                 @media print {
-                  @page { margin: 0.5in; }
-                  body { font-family: Arial, sans-serif; font-size: 11px; line-height: 1.3; margin: 0; }
+                  @page {
+                    margin: 0.3in;
+                    size: letter;
+                  }
+                  body {
+                    margin: 0;
+                    padding: 8px;
+                    font-size: 10px;
+                    line-height: 1.1;
+                  }
+                  .header {
+                    margin-bottom: 8px;
+                    padding-bottom: 4px;
+                  }
+                  .header h1 {
+                    font-size: 14px;
+                    margin-bottom: 1px;
+                  }
+                  .header h2 {
+                    font-size: 11px;
+                    margin-bottom: 1px;
+                  }
+                  .header p {
+                    font-size: 8px;
+                  }
+                  .content {
+                    gap: 10px;
+                    margin-bottom: 6px;
+                  }
+                  .section {
+                    margin-bottom: 6px;
+                  }
+                  .section h3 {
+                    font-size: 10px;
+                    margin-bottom: 3px;
+                  }
+                  .info-row {
+                    margin-bottom: 1px;
+                    font-size: 9px;
+                  }
+                  .tag {
+                    font-size: 7px;
+                    padding: 0px 2px;
+                  }
+                  .notes {
+                    padding: 3px;
+                    font-size: 8px;
+                    min-height: 15px;
+                  }
+                  .service-details {
+                    margin-top: 4px;
+                    padding: 3px;
+                  }
                   .no-print { display: none; }
                 }
-                body { font-family: Arial, sans-serif; font-size: 11px; line-height: 1.3; margin: 15px; }
-                .header { text-align: center; border-bottom: 3px solid #000; padding-bottom: 15px; margin-bottom: 20px; }
-                .section { margin-bottom: 12px; border: 2px solid #333; padding: 12px; background: #fafafa; }
-                .section-title { font-weight: bold; font-size: 13px; margin-bottom: 10px; color: #000; background: #e0e0e0; padding: 5px; margin: -12px -12px 10px -12px; }
-                .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-                .info-item { margin-bottom: 6px; }
-                .label { font-weight: bold; color: #333; }
-                .notes-section { min-height: 50px; border: 2px solid #333; padding: 10px; margin-top: 8px; background: white; }
-                .signature-section { margin-top: 25px; border-top: 3px solid #000; padding-top: 15px; background: #f9f9f9; padding: 15px; margin-left: -15px; margin-right: -15px; }
-                .signature-line { border-bottom: 2px solid #000; margin: 15px 0; height: 40px; }
               </style>
             </head>
             <body>
