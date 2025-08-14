@@ -140,6 +140,20 @@ export function PrintAppointmentInfo({ appointment, onClose, onPrintComplete }: 
           font-size: 12px;
           line-height: 1.3;
         }
+        .tags {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px;
+          margin-top: 2px;
+        }
+        .tag {
+          background-color: #e2e8f0;
+          color: #475569;
+          padding: 2px 6px;
+          border-radius: 4px;
+          font-size: 11px;
+          font-weight: 500;
+        }
         @media print {
           body {
             margin: 0;
@@ -179,6 +193,16 @@ export function PrintAppointmentInfo({ appointment, onClose, onPrintComplete }: 
             font-size: 11px;
             line-height: 1.2;
             margin-top: 3px;
+          }
+          .tags {
+            gap: 3px;
+            margin-top: 2px;
+          }
+          .tag {
+            padding: 1px 4px;
+            font-size: 10px;
+            background-color: #e2e8f0;
+            color: #475569;
           }
           @page {
             margin: 0.4in;
@@ -222,6 +246,14 @@ export function PrintAppointmentInfo({ appointment, onClose, onPrintComplete }: 
         <div class="info-row">
           <span class="label">Weight:</span>
           <span>${appointment.pet.weight}</span>
+        </div>
+        ` : ''}
+        ${appointment.pet?.tags && Array.isArray(appointment.pet.tags) && appointment.pet.tags.length > 0 ? `
+        <div class="info-row">
+          <span class="label">Tags:</span>
+          <div class="tags">
+            ${appointment.pet.tags.map((tag: string) => `<span class="tag">${tag}</span>`).join('')}
+          </div>
         </div>
         ` : ''}
       </div>
