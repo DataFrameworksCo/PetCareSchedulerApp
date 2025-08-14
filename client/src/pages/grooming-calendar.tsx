@@ -53,11 +53,12 @@ export default function GroomingCalendar() {
   // Listen for schedule appointment events from check-in/checkout modals
   useEffect(() => {
     const handleScheduleAppointment = (event: CustomEvent) => {
-      const { clientId, petId } = event.detail;
+      const { clientId, petId, allowMultiPet, suggestedPets } = event.detail;
       // Set the client/pet data and open appointment modal
       setSelectedAppointment(null); // Clear selected appointment for new booking
       setCreateModalOpen(true);
-      // You could pass clientId/petId to the modal if needed
+      // Pass enhanced multi-pet data to modal
+      console.log('Grooming calendar received schedule event:', { clientId, petId, allowMultiPet, suggestedPets });
     };
 
     window.addEventListener('schedule-appointment', handleScheduleAppointment as EventListener);

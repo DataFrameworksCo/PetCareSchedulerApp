@@ -50,7 +50,7 @@ const generateComprehensivePrintContent = (appointment: AppointmentWithDetails, 
     <div class="single-page">
       <div class="header">
         <h1>Purrfectlea Pampered Pets - Check-In Sheet</h1>
-        <div style="font-size: 6px; margin-top: 1px;">
+        <div style="font-size: 12px; margin-top: 8px;">
           ${new Date().toLocaleDateString()} | ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}
         </div>
       </div>
@@ -94,8 +94,8 @@ const generateComprehensivePrintContent = (appointment: AppointmentWithDetails, 
         <div class="section compact">
           <div class="section-title">Recent History</div>
           ${petHistory.slice(0, 1).map((historyItem: AppointmentWithDetails) => `
-            <div style="font-size: 6px; border-left: 2px solid #007acc; padding-left: 3px;">
-              <strong>${formatDate(historyItem.date)}:</strong> ${historyItem.notes ? historyItem.notes.substring(0, 60) + (historyItem.notes.length > 60 ? '...' : '') : 'No notes'}
+            <div style="font-size: 11px; border-left: 2px solid #007acc; padding-left: 8px;">
+              <strong>${formatDate(historyItem.date)}:</strong> ${historyItem.notes ? historyItem.notes.substring(0, 80) + (historyItem.notes.length > 80 ? '...' : '') : 'No notes'}
             </div>
           `).join('')}
         </div>
@@ -172,16 +172,16 @@ export default function CheckInModal({ appointment, open, onOpenChange }: CheckI
                     .page-break { page-break-before: always; }
                     .single-page { max-height: 10in; overflow: hidden; }
                   }
-                  body { font-family: Arial, sans-serif; font-size: 7px; line-height: 1.0; margin: 6px; }
+                  body { font-family: Arial, sans-serif; font-size: 12px; line-height: 1.3; margin: 15px; }
                   .header { text-align: center; border-bottom: 1px solid #000; padding-bottom: 3px; margin-bottom: 5px; }
-                  .header h1 { margin: 0; font-size: 12px; font-weight: bold; }
-                  .header h2 { margin: 1px 0 0 0; font-size: 8px; }
-                  .section { margin-bottom: 3px; border: 1px solid #333; padding: 3px; }
-                  .section-title { font-weight: bold; font-size: 8px; margin-bottom: 2px; color: #000; background: #e0e0e0; padding: 1px 3px; margin: -3px -3px 2px -3px; }
-                  .info-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 4px; }
-                  .info-item { margin-bottom: 1px; }
-                  .label { font-weight: bold; color: #333; font-size: 7px; }
-                  .notes-section { min-height: 12px; border: 1px solid #333; padding: 2px; margin-top: 1px; background: white; font-size: 6px; }
+                  .header h1 { margin: 0; font-size: 18px; font-weight: bold; }
+                  .header h2 { margin: 8px 0 0 0; font-size: 14px; }
+                  .section { margin-bottom: 12px; border: 1px solid #333; padding: 10px; }
+                  .section-title { font-weight: bold; font-size: 14px; margin-bottom: 8px; color: #000; background: #e0e0e0; padding: 4px 8px; margin: -10px -10px 8px -10px; }
+                  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+                  .info-item { margin-bottom: 6px; }
+                  .label { font-weight: bold; color: #333; font-size: 12px; }
+                  .notes-section { min-height: 30px; border: 1px solid #333; padding: 8px; margin-top: 6px; background: white; font-size: 11px; }
                   .history-item { border-left: 2px solid #007acc; padding-left: 3px; margin-bottom: 2px; font-size: 6px; }
                   .signature-section { margin-top: 4px; border-top: 1px solid #000; padding-top: 3px; background: #f9f9f9; padding: 3px; margin-left: -6px; margin-right: -6px; }
                   .signature-line { border-bottom: 1px solid #000; margin: 3px 0; height: 15px; }
@@ -212,11 +212,12 @@ export default function CheckInModal({ appointment, open, onOpenChange }: CheckI
         );
         
         if (shouldSchedule && appointment) {
-          // Open appointment modal with pre-filled client data
+          // Open appointment modal with pre-filled client data - allows multi-pet selection
           const event = new CustomEvent('schedule-appointment', {
             detail: {
               clientId: appointment.clientId,
-              petId: appointment.petId
+              allowMultiPet: true,
+              suggestedPets: appointment.petId ? [appointment.petId] : []
             }
           });
           window.dispatchEvent(event);

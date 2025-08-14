@@ -120,11 +120,12 @@ export default function BatchCheckInModal({ appointments, open, onOpenChange, mo
           );
           
           if (shouldSchedule) {
-            // Open appointment modal with pre-filled client data
+            // Open appointment modal with pre-filled client data - allows multi-pet selection
             const event = new CustomEvent('schedule-appointment', {
               detail: {
                 clientId: appointments[0].clientId,
-                petId: appointments[0].petId
+                allowMultiPet: true,
+                suggestedPets: Array.from(new Set(appointments.map(apt => apt.petId).filter(Boolean)))
               }
             });
             window.dispatchEvent(event);
