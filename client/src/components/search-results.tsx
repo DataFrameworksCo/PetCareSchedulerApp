@@ -57,12 +57,13 @@ export default function SearchResults({ searchTerm, appointments, onAppointmentS
     );
   });
 
-  // Group appointments by client and organize by upcoming/recent
+  // Group appointments by client and organize by upcoming/current/past
   const clientGroups = new Map<string, {
     clientName: string;
     clientId?: number;
     upcomingAppointments: AppointmentWithDetails[];
-    recentAppointments: AppointmentWithDetails[];
+    currentAppointments: AppointmentWithDetails[];
+    pastAppointments: AppointmentWithDetails[];
   }>();
 
   filteredAppointments.forEach(appointment => {
@@ -80,16 +81,22 @@ export default function SearchResults({ searchTerm, appointments, onAppointmentS
         clientName,
         clientId: clientId || undefined,
         upcomingAppointments: [],
-        recentAppointments: []
+        currentAppointments: [],
+        pastAppointments: []
       });
     }
 
     const group = clientGroups.get(key)!;
     
-    if (appointmentDate >= today) {
+    if (appointmentDate.getTime() === today.getTime()) {
+      // Today's appointments
+      group.currentAppointments.push(appointment);
+    } else if (appointmentDate > today) {
+      // Future appointments
       group.upcomingAppointments.push(appointment);
     } else {
-      group.recentAppointments.push(appointment);
+      // Past appointments
+      group.pastAppointments.push(appointment);
     }
   });
 
@@ -101,8 +108,13 @@ export default function SearchResults({ searchTerm, appointments, onAppointmentS
       return dateCompare !== 0 ? dateCompare : a.time.localeCompare(b.time);
     });
     
-    // Sort recent appointments by date (most recent first)
-    group.recentAppointments.sort((a, b) => {
+    // Sort current appointments by time (earliest first)
+    group.currentAppointments.sort((a, b) => {
+      return a.time.localeCompare(b.time);
+    });
+    
+    // Sort past appointments by date (most recent first)
+    group.pastAppointments.sort((a, b) => {
       const dateCompare = b.date.localeCompare(a.date);
       return dateCompare !== 0 ? dateCompare : b.time.localeCompare(a.time);
     });
@@ -129,6 +141,24 @@ export default function SearchResults({ searchTerm, appointments, onAppointmentS
               {group.clientName}
             </div>
             
+            {/* Current Appointments (Today) */}
+            {group.currentAppointments.length > 0 && (
+              <div className="space-y-1">
+                <div className="text-xs font-medium text-orange-600 flex items-center gap-1">
+                  <CalendarDays className="h-3 w-3" />
+                  Today ({group.currentAppointments.length})
+                </div>
+                {group.currentAppointments.map(appointment => (
+                  <AppointmentCard 
+                    key={appointment.id} 
+                    appointment={appointment} 
+                    onSelect={onAppointmentSelect}
+                    appointmentType="current"
+                  />
+                ))}
+              </div>
+            )}
+
             {/* Upcoming Appointments */}
             {group.upcomingAppointments.length > 0 && (
               <div className="space-y-1">
@@ -141,25 +171,25 @@ export default function SearchResults({ searchTerm, appointments, onAppointmentS
                     key={appointment.id} 
                     appointment={appointment} 
                     onSelect={onAppointmentSelect}
-                    isUpcoming={true}
+                    appointmentType="upcoming"
                   />
                 ))}
               </div>
             )}
 
-            {/* Recent Appointments */}
-            {group.recentAppointments.length > 0 && (
+            {/* Past Appointments */}
+            {group.pastAppointments.length > 0 && (
               <div className="space-y-1">
                 <div className="text-xs font-medium text-blue-600 flex items-center gap-1">
                   <CalendarDays className="h-3 w-3" />
-                  Recent ({group.recentAppointments.slice(0, 3).length})
+                  Past ({group.pastAppointments.slice(0, 3).length})
                 </div>
-                {group.recentAppointments.slice(0, 3).map(appointment => (
+                {group.pastAppointments.slice(0, 3).map(appointment => (
                   <AppointmentCard 
                     key={appointment.id} 
                     appointment={appointment} 
                     onSelect={onAppointmentSelect}
-                    isUpcoming={false}
+                    appointmentType="past"
                   />
                 ))}
               </div>
@@ -174,10 +204,10 @@ export default function SearchResults({ searchTerm, appointments, onAppointmentS
 interface AppointmentCardProps {
   appointment: AppointmentWithDetails;
   onSelect: (appointment: AppointmentWithDetails) => void;
-  isUpcoming: boolean;
+  appointmentType: 'upcoming' | 'current' | 'past';
 }
 
-function AppointmentCard({ appointment, onSelect, isUpcoming }: AppointmentCardProps) {
+function AppointmentCard({ appointment, onSelect, appointmentType }: AppointmentCardProps) {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'scheduled': return 'bg-blue-100 text-blue-800';
@@ -192,8 +222,28 @@ function AppointmentCard({ appointment, onSelect, isUpcoming }: AppointmentCardP
     }
   };
 
+  const getCardBackground = () => {
+    switch (appointmentType) {
+      case 'current': return 'bg-orange-50';
+      case 'upcoming': return 'bg-green-50';
+      case 'past': return 'bg-blue-50';
+      default: return 'bg-gray-50';
+    }
+  };
+
+  const getTypeLabel = () => {
+    switch (appointmentType) {
+      case 'current': return { label: 'Today', color: 'text-orange-600' };
+      case 'upcoming': return { label: 'Upcoming', color: 'text-green-600' };
+      case 'past': return { label: 'Past', color: 'text-blue-600' };
+      default: return { label: '', color: 'text-gray-600' };
+    }
+  };
+
+  const typeInfo = getTypeLabel();
+
   return (
-    <Card className={`border-slate-200 hover:border-primary cursor-pointer transition-colors ${isUpcoming ? 'bg-green-50' : 'bg-blue-50'}`} 
+    <Card className={`border-slate-200 hover:border-primary cursor-pointer transition-colors ${getCardBackground()}`} 
           onClick={() => onSelect(appointment)}>
       <CardContent className="p-3">
         <div className="flex items-start justify-between">
@@ -234,11 +284,8 @@ function AppointmentCard({ appointment, onSelect, isUpcoming }: AppointmentCardP
             <Badge className={`text-xs ${getStatusColor(appointment.status)}`}>
               {appointment.status.replace('_', ' ')}
             </Badge>
-            {isUpcoming && (
-              <div className="text-xs text-green-600 font-medium">Upcoming</div>
-            )}
-            {!isUpcoming && (
-              <div className="text-xs text-blue-600 font-medium">Recent</div>
+            {typeInfo.label && (
+              <div className={`text-xs ${typeInfo.color} font-medium`}>{typeInfo.label}</div>
             )}
           </div>
         </div>
