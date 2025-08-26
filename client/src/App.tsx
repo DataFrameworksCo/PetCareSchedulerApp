@@ -143,27 +143,41 @@ function Router() {
         isSidebarCollapsed ? "w-16" : "w-64"
       )}>
         {/* Sidebar Header */}
-        <div className="flex items-center justify-between p-4 border-b border-slate-200">
-          {!isSidebarCollapsed && (
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
+        <div className="flex items-center gap-3 p-4 border-b border-slate-200">
+          {!isSidebarCollapsed ? (
+            <>
+              <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center shrink-0">
                 <PawPrint className="text-white" size={16} />
               </div>
-              <div>
-                <h1 className="text-lg font-bold text-slate-800 truncate">
+              <div className="flex-1 min-w-0">
+                <h1 className="text-sm font-bold text-slate-800 truncate leading-tight">
                   {organization?.name || "Pet Scheduler Pro"}
                 </h1>
               </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+                className="shrink-0 h-8 w-8"
+              >
+                <ChevronLeft size={14} />
+              </Button>
+            </>
+          ) : (
+            <div className="flex flex-col items-center w-full">
+              <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center mb-2">
+                <PawPrint className="text-white" size={16} />
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+                className="h-8 w-8"
+              >
+                <ChevronRight size={14} />
+              </Button>
             </div>
           )}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-            className="ml-auto"
-          >
-            {isSidebarCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-          </Button>
         </div>
 
         {/* Sidebar Navigation */}
