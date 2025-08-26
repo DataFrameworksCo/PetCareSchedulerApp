@@ -127,9 +127,9 @@ export function BreedSelector({ value, onChange, placeholder = "Select breed..."
 
   // Filter breeds based on search
   const [searchValue, setSearchValue] = useState("");
-  const filteredBreeds = allBreeds.filter(breed =>
-    breed.toLowerCase().includes(searchValue.toLowerCase())
-  );
+  const filteredBreeds = allBreeds
+    .filter(breed => breed.toLowerCase().includes(searchValue.toLowerCase()))
+    .sort((a, b) => a.localeCompare(b));
 
   const handleCreateCustomBreed = async () => {
     if (!customBreedInput.trim()) return;

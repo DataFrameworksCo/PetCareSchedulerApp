@@ -568,7 +568,7 @@ export default function Clients() {
                                       <div className="font-medium text-slate-900">{pet.name}</div>
                                       <div className="text-sm text-slate-600">
                                         {pet.breed} • {pet.gender}
-                                        {pet.isDeceased && (
+                                        {pet.deceased && (
                                           <Badge variant="destructive" className="ml-2 text-xs">
                                             Deceased
                                           </Badge>

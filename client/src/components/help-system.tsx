@@ -186,11 +186,14 @@ export default function HelpSystem() {
 
   const filteredSections = helpSections.map(section => ({
     ...section,
-    content: section.content.filter(item => 
-      item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.content.toLowerCase().includes(searchTerm.toLowerCase())
-    )
-  })).filter(section => section.content.length > 0);
+    content: section.content
+      .filter(item => 
+        item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.content.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+      .sort((a, b) => a.title.localeCompare(b.title))
+  })).filter(section => section.content.length > 0)
+    .sort((a, b) => a.title.localeCompare(b.title));
 
   const currentSection = filteredSections.find(s => s.id === activeSection);
   const currentContent = currentSection?.content[activePage];

@@ -42,7 +42,7 @@ export default function GroomingCalendar() {
   const { data: appointments = [], refetch } = useQuery<AppointmentWithDetails[]>({
     queryKey: ["/api/appointments"],
     staleTime: 0, // Always fetch fresh data
-    cacheTime: 0, // Don't cache
+    gcTime: 0, // Don't cache
   });
 
   // Force refresh on mount to get latest data

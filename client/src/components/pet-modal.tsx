@@ -215,11 +215,11 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
         return;
       }
 
-      // Check file size (limit to 5MB)
-      if (file.size > 5 * 1024 * 1024) {
+      // Check file size (limit to 25MB)
+      if (file.size > 25 * 1024 * 1024) {
         toast({
           title: "File Too Large",
-          description: "Please select an image under 5MB.",
+          description: "Please select an image under 25MB.",
           variant: "destructive",
         });
         return;
@@ -313,7 +313,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
       console.log("Pet ID:", pet?.id);
       
       try {
-        let response;
+        let response: any;
         
         // Handle image upload for updates
         if (selectedImage) {
@@ -321,16 +321,16 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
           formData.append('image', selectedImage);
           formData.append('petData', JSON.stringify(data));
           
-          response = await fetch(`/api/pets/${pet?.id}/with-image`, {
+          const fetchResponse = await fetch(`/api/pets/${pet?.id}/with-image`, {
             method: 'PUT',
             body: formData,
           });
           
-          if (!response.ok) {
+          if (!fetchResponse.ok) {
             throw new Error('Failed to update pet with image');
           }
           
-          response = { json: () => response.json() };
+          response = { json: () => fetchResponse.json() };
         } else {
           response = await apiRequest("PUT", `/api/pets/${pet?.id}`, data);
         }

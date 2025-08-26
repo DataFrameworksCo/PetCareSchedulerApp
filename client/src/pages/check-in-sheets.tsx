@@ -66,7 +66,7 @@ export default function CheckInSheetsPage() {
     queryKey: ["/api/appointments"]
   });
 
-  // Filter appointments based on search criteria
+  // Filter and sort appointments based on search criteria
   const filteredAppointments = appointments.filter(appointment => {
     const matchesSearch = !searchTerm || 
       appointment.client?.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -83,6 +83,18 @@ export default function CheckInSheetsPage() {
     const matchesType = filterType === "all" || appointment.type === filterType;
 
     return matchesSearch && matchesDate && matchesStatus && matchesType;
+  }).sort((a, b) => {
+    // Sort alphabetically by client name, then by pet name
+    const aClientName = a.isWalkIn ? a.walkInClientName || '' : a.client?.name || '';
+    const bClientName = b.isWalkIn ? b.walkInClientName || '' : b.client?.name || '';
+    
+    const clientComparison = aClientName.localeCompare(bClientName);
+    if (clientComparison !== 0) return clientComparison;
+    
+    const aPetName = a.isWalkIn ? a.walkInPetName || '' : a.pet?.name || '';
+    const bPetName = b.isWalkIn ? b.walkInPetName || '' : b.pet?.name || '';
+    
+    return aPetName.localeCompare(bPetName);
   });
 
   // Generate PDF content for check-in sheet
