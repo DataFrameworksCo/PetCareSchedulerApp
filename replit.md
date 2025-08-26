@@ -10,6 +10,11 @@ Preferred communication style: Simple, everyday language.
 
 **CRITICAL REQUIREMENT**: This is a live application being used by clients. No changes can be made to functionality, UI, or behavior without explicit user consent. All modifications must be approved before implementation.
 
+**Recent Changes (Aug 26, 2025)**:
+- **NAVIGATION OVERHAUL**: Replaced top navigation bar with collapsible left sidebar navigation for better desktop experience
+- **CHECK-IN SHEETS SYSTEM**: Added dedicated "Check-In Sheets" page for searching, filtering, and downloading appointment check-in sheets as PDFs
+- **PRINT SYSTEM ENHANCEMENT**: Maintained existing compact single-page print layout while adding new PDF download functionality as alternative
+
 ## System Architecture
 
 ### Frontend Architecture
@@ -20,6 +25,7 @@ Preferred communication style: Simple, everyday language.
 - **Routing**: Wouter
 - **Build Tool**: Vite
 - **Design Principles**: Responsive, mobile-first approach with touch-friendly interactions; professional interfaces for advanced features.
+- **Navigation**: Collapsible left sidebar for desktop, mobile-friendly top/bottom navigation bars
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js
@@ -42,7 +48,7 @@ Preferred communication style: Simple, everyday language.
 - **Help System**: Comprehensive, searchable in-app documentation with visual guides.
 - **Support System**: Integrated ticket system with organization-level creation, replies, and notifications.
 - **Advanced Features**: UI pages and API endpoints designed for Recurring Schedules, Inventory Management, Business Analytics, Pet Health Tracking, Marketing Tools, and Staff Management.
-- **Print Functionality**: Enhanced printing of check-in sheets/receipts with detailed information, proper time formats, and single-page optimization.
+- **Print Functionality**: Enhanced printing of check-in sheets/receipts with detailed information, proper time formats, and single-page optimization. Dedicated Check-In Sheets page for PDF generation and download.
 
 ## External Dependencies
 

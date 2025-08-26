@@ -25,6 +25,7 @@ import PetHealthTracking from "@/pages/pet-health-tracking";
 import MarketingTools from "@/pages/marketing-tools";
 import StaffManagement from "@/pages/staff-management";
 import BoardingCalendar from "@/pages/boarding-calendar";
+import CheckInSheetsPage from "@/pages/check-in-sheets";
 import NotFound from "@/pages/not-found";
 import SuperAdminLogin from "@/pages/super-admin-login";
 import SuperAdminPage from "@/pages/super-admin";
@@ -56,7 +57,9 @@ import {
   Heart,
   Mail,
   UserCheck,
-  Scissors
+  Scissors,
+  ChevronLeft,
+  ChevronRight
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { 
@@ -67,15 +70,16 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useState } from "react";
 
-// Main navigation items for mobile bottom bar and desktop top bar
+// Main navigation items for sidebar
 const mainNavigationItems = [
   { path: "/dashboard", label: "Dashboard", icon: ChartLine },
   { path: "/grooming", label: "Grooming", icon: Scissors },
   { path: "/boarding-calendar", label: "Boarding", icon: PawPrint },
   { path: "/clients", label: "Clients", icon: Users },
+  { path: "/check-in-sheets", label: "Check-In Sheets", icon: FileText },
 ];
 
-// Additional items for dropdown menu
+// Additional items for sidebar
 const otherNavigationItems = [
   { path: "/accounting", label: "Accounting", icon: DollarSign },
   { path: "/reports", label: "Reports", icon: ChartBar },
@@ -96,6 +100,7 @@ const otherNavigationItems = [
 function Router() {
   const { isAuthenticated, isLoading, organization } = useAuth();
   const [location] = useLocation();
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Helper function to check if a path is active
@@ -131,111 +136,114 @@ function Router() {
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
-      {/* Top Navigation Bar */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/50 shadow-sm">
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4">
-          {/* Logo */}
-          <div className="flex items-center space-x-2 sm:space-x-3">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
-              <PawPrint className="text-white" size={16} />
+    <div className="flex min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
+      {/* Left Sidebar - Desktop */}
+      <div className={cn(
+        "fixed left-0 top-0 z-50 h-full bg-white/95 backdrop-blur-md border-r border-slate-200/50 shadow-lg transition-all duration-300 hidden lg:flex flex-col",
+        isSidebarCollapsed ? "w-16" : "w-64"
+      )}>
+        {/* Sidebar Header */}
+        <div className="flex items-center justify-between p-4 border-b border-slate-200">
+          {!isSidebarCollapsed && (
+            <div className="flex items-center space-x-3">
+              <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
+                <PawPrint className="text-white" size={16} />
+              </div>
+              <div>
+                <h1 className="text-lg font-bold text-slate-800 truncate">
+                  {organization?.name || "Pet Scheduler Pro"}
+                </h1>
+              </div>
             </div>
-            <div>
-              <h1 className="text-lg sm:text-xl font-bold text-slate-800">
-                {organization?.name || "Pet Scheduler Pro"}
-              </h1>
-            </div>
-          </div>
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+            className="ml-auto"
+          >
+            {isSidebarCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+          </Button>
+        </div>
 
-          {/* Desktop Center Navigation */}
-          <div className="hidden lg:flex items-center space-x-1 bg-slate-100/80 rounded-full p-1">
+        {/* Sidebar Navigation */}
+        <div className="flex-1 overflow-y-auto py-4">
+          <div className="space-y-2 px-3">
+            {/* Main Navigation Items */}
             {mainNavigationItems.map((item) => {
               const Icon = item.icon;
               const isItemActive = isActive(item.path);
               return (
                 <Link key={item.path} href={item.path}>
                   <div className={cn(
-                    "flex items-center space-x-2 px-4 py-2 rounded-full transition-all duration-200 cursor-pointer",
+                    "flex items-center space-x-3 px-3 py-2 rounded-lg transition-all duration-200 cursor-pointer group",
                     isItemActive 
-                      ? "bg-white text-blue-600 shadow-sm" 
-                      : "text-slate-600 hover:text-blue-600 hover:bg-white/50"
+                      ? "bg-blue-50 text-blue-600 shadow-sm" 
+                      : "text-slate-600 hover:text-blue-600 hover:bg-slate-50"
                   )}>
-                    <Icon size={18} />
-                    <span className="font-medium">{item.label}</span>
+                    <Icon size={20} className="shrink-0" />
+                    {!isSidebarCollapsed && <span className="font-medium">{item.label}</span>}
                   </div>
                 </Link>
               );
             })}
-            {/* Other dropdown for additional items */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button 
-                  variant="ghost" 
-                  className="flex items-center space-x-2 px-4 py-2 rounded-full transition-all duration-200 text-slate-600 hover:text-blue-600 hover:bg-white/50"
-                >
-                  <MoreHorizontal size={18} />
-                  <span className="font-medium">Other</span>
-                  <ChevronDown size={14} />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                {otherNavigationItems.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <DropdownMenuItem key={item.path} asChild>
-                      <Link href={item.path}>
-                        <div className="flex items-center space-x-2 w-full">
-                          <Icon size={16} />
-                          <span>{item.label}</span>
-                        </div>
-                      </Link>
-                    </DropdownMenuItem>
-                  );
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
+
+            {/* Separator */}
+            <div className="my-4 border-t border-slate-200"></div>
+
+            {/* Other Navigation Items */}
+            {otherNavigationItems.map((item) => {
+              const Icon = item.icon;
+              const isItemActive = isActive(item.path);
+              return (
+                <Link key={item.path} href={item.path}>
+                  <div className={cn(
+                    "flex items-center space-x-3 px-3 py-2 rounded-lg transition-all duration-200 cursor-pointer group",
+                    isItemActive 
+                      ? "bg-blue-50 text-blue-600 shadow-sm" 
+                      : "text-slate-600 hover:text-blue-600 hover:bg-slate-50"
+                  )}>
+                    <Icon size={20} className="shrink-0" />
+                    {!isSidebarCollapsed && <span className="font-medium">{item.label}</span>}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Top Bar - Mobile */}
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/50 shadow-sm">
+        <div className="flex items-center justify-between px-4 py-3">
+          {/* Logo */}
+          <div className="flex items-center space-x-2">
+            <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
+              <PawPrint className="text-white" size={16} />
+            </div>
+            <h1 className="text-lg font-bold text-slate-800">
+              {organization?.name || "Pet Scheduler Pro"}
+            </h1>
           </div>
 
           {/* Right Side */}
-          <div className="flex items-center space-x-2 sm:space-x-3">
-            {/* Mobile menu button */}
+          <div className="flex items-center space-x-3">
             <Button 
               variant="ghost" 
               size="icon"
-              className="lg:hidden"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
               {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
             </Button>
-            
-            {/* Desktop search - hidden on mobile */}
-            <div className="relative hidden md:block">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={16} />
-              <input 
-                placeholder="Search..." 
-                className="pl-9 pr-4 py-2 bg-slate-100 border-0 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 w-32 lg:w-48"
-              />
-            </div>
-            
             <NotificationsDropdown />
             <UserProfileDropdown />
           </div>
         </div>
 
-        {/* Mobile slide-down menu */}
+        {/* Mobile Menu */}
         {isMobileMenuOpen && (
-          <div className="lg:hidden bg-white border-t border-slate-200 shadow-lg">
+          <div className="bg-white border-t border-slate-200 shadow-lg">
             <div className="px-4 py-2 space-y-1">
-              {/* Mobile search */}
-              <div className="relative mb-3">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={16} />
-                <input 
-                  placeholder="Search..." 
-                  className="w-full pl-9 pr-4 py-2 bg-slate-100 border-0 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                />
-              </div>
-              
-              {/* Mobile navigation items */}
               {[...mainNavigationItems, ...otherNavigationItems].map((item) => {
                 const Icon = item.icon;
                 const isItemActive = isActive(item.path);
@@ -256,12 +264,70 @@ function Router() {
             </div>
           </div>
         )}
-      </nav>
+      </div>
+
+      {/* Main Content Area */}
+      <div className={cn(
+        "flex-1 flex flex-col transition-all duration-300",
+        "lg:ml-64",
+        isSidebarCollapsed ? "lg:ml-16" : "lg:ml-64"
+      )}>
+        {/* Top Header - Desktop */}
+        <div className="hidden lg:flex items-center justify-between px-6 py-4 bg-white/50 backdrop-blur-sm border-b border-slate-200/50">
+          <div className="flex items-center space-x-4">
+            <h2 className="text-xl font-semibold text-slate-800">
+              {mainNavigationItems.find(item => isActive(item.path))?.label ||
+               otherNavigationItems.find(item => isActive(item.path))?.label ||
+               'Dashboard'}
+            </h2>
+          </div>
+          
+          <div className="flex items-center space-x-3">
+            {/* Desktop search */}
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={16} />
+              <input 
+                placeholder="Search..." 
+                className="pl-9 pr-4 py-2 bg-slate-100 border-0 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 w-64"
+              />
+            </div>
+            <NotificationsDropdown />
+            <UserProfileDropdown />
+          </div>
+        </div>
+
+        {/* Main Content */}
+        <main className="flex-1 p-6 pt-16 lg:pt-6">
+          <Switch>
+            <Route path="/" component={Dashboard} />
+            <Route path="/dashboard" component={Dashboard} />
+            <Route path="/grooming" component={GroomingCalendar} />
+            <Route path="/boarding-calendar" component={BoardingCalendar} />
+            <Route path="/clients" component={Clients} />
+            <Route path="/check-in-sheets" component={CheckInSheetsPage} />
+            <Route path="/accounting" component={Accounting} />
+            <Route path="/reports" component={Reports} />
+            <Route path="/user-management" component={UserManagement} />
+            <Route path="/settings" component={Settings} />
+            <Route path="/forms-builder" component={FormsBuilder} />
+            <Route path="/service-templates" component={ServiceTemplatesPage} />
+            <Route path="/recurring-schedules" component={RecurringSchedules} />
+            <Route path="/inventory" component={InventoryManagement} />
+            <Route path="/analytics" component={BusinessAnalytics} />
+            <Route path="/pet-health" component={PetHealthTracking} />
+            <Route path="/marketing" component={MarketingTools} />
+            <Route path="/staff" component={StaffManagement} />
+            <Route path="/support" component={SupportPage} />
+            <Route path="/help" component={HelpPage} />
+            <Route component={NotFound} />
+          </Switch>
+        </main>
+      </div>
 
       {/* Mobile Bottom Navigation */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg">
         <div className="flex items-center justify-around px-1 py-1">
-          {mainNavigationItems.map((item) => {
+          {mainNavigationItems.slice(0, 4).map((item) => {
             const Icon = item.icon;
             const isItemActive = isActive(item.path);
             return (
@@ -281,36 +347,6 @@ function Router() {
         </div>
       </nav>
 
-      {/* Main Content */}
-      <main className="pt-16 sm:pt-20 pb-20 lg:pb-8 flex-1">
-        <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-8">
-          <Switch>
-            <Route path="/" component={Dashboard} />
-            <Route path="/dashboard" component={Dashboard} />
-            <Route path="/grooming" component={GroomingCalendar} />
-            <Route path="/boarding-calendar" component={BoardingCalendar} />
-            <Route path="/clients" component={Clients} />
-            <Route path="/accounting" component={Accounting} />
-            <Route path="/reports" component={Reports} />
-            <Route path="/user-management" component={UserManagement} />
-            <Route path="/settings" component={Settings} />
-            <Route path="/forms-builder" component={FormsBuilder} />
-            <Route path="/service-templates" component={ServiceTemplatesPage} />
-            <Route path="/recurring-schedules" component={RecurringSchedules} />
-            <Route path="/inventory" component={InventoryManagement} />
-            <Route path="/analytics" component={BusinessAnalytics} />
-            <Route path="/pet-health" component={PetHealthTracking} />
-            <Route path="/marketing" component={MarketingTools} />
-            <Route path="/staff" component={StaffManagement} />
-            <Route path="/support" component={SupportPage} />
-            <Route path="/help" component={HelpPage} />
-            <Route component={NotFound} />
-          </Switch>
-        </div>
-      </main>
-      
-
-      
       {/* Help System */}
       <HelpSystem />
       <HelpdeskButton />
