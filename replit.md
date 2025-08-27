@@ -10,10 +10,12 @@ Preferred communication style: Simple, everyday language.
 
 **CRITICAL REQUIREMENT**: This is a live application being used by clients. No changes can be made to functionality, UI, or behavior without explicit user consent. All modifications must be approved before implementation.
 
-**Recent Changes (Aug 26, 2025)**:
+**Recent Changes (Aug 27, 2025)**:
 - **NAVIGATION OVERHAUL**: Replaced top navigation bar with collapsible left sidebar navigation for better desktop experience
 - **CHECK-IN SHEETS SYSTEM**: Added dedicated "Check-In Sheets" page for searching, filtering, and downloading appointment check-in sheets as PDFs
-- **PRINT SYSTEM ENHANCEMENT**: Maintained existing compact single-page print layout while adding new PDF download functionality as alternative
+- **PRINT SYSTEM CHANGE**: Print buttons now download PDF files instead of direct printing - users download the PDF and print it themselves for better control and compatibility
+- **SEARCH IMPROVEMENTS**: All search functionality throughout the application now displays results in alphabetical order for better usability
+- **FILE UPLOAD ENHANCEMENT**: Pet photo upload limit increased from 5MB to 25MB to support larger image files
 
 ## System Architecture
 
@@ -48,7 +50,7 @@ Preferred communication style: Simple, everyday language.
 - **Help System**: Comprehensive, searchable in-app documentation with visual guides.
 - **Support System**: Integrated ticket system with organization-level creation, replies, and notifications.
 - **Advanced Features**: UI pages and API endpoints designed for Recurring Schedules, Inventory Management, Business Analytics, Pet Health Tracking, Marketing Tools, and Staff Management.
-- **Print Functionality**: Enhanced printing of check-in sheets/receipts with detailed information, proper time formats, and single-page optimization. Dedicated Check-In Sheets page for PDF generation and download.
+- **Print Functionality**: PDF generation system for check-in sheets/receipts with detailed information, proper time formats, and single-page optimization. Print buttons download PDF files for user printing rather than direct browser printing. Dedicated Check-In Sheets page for searching and PDF generation. All search results display alphabetically across the application.
 
 ## External Dependencies
 
