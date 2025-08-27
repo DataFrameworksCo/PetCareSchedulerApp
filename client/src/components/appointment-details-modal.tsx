@@ -184,78 +184,44 @@ export default function AppointmentDetailsModal({
   const handlePrintCheckIn = () => {
     try {
       console.log('Print button clicked for appointment:', appointment);
-      const printContent = generatePrintContent(appointment);
       
-      const newWindow = window.open('', '_blank', 'width=800,height=600');
-      if (newWindow) {
-        newWindow.document.write(`
-          <html>
-            <head>
-              <title>Check-In Sheet - ${appointment?.isWalkIn ? appointment.walkInPetName : appointment?.pet?.name}</title>
-              <style>
-                body {
-                  font-family: Arial, sans-serif;
-                  max-width: 100%;
-                  margin: 0;
-                  padding: 15px;
-                  line-height: 1.2;
-                  color: #333;
-                  font-size: 11px;
-                }
-                .header {
-                  text-align: center;
-                  margin-bottom: 12px;
-                  border-bottom: 1px solid #333;
-                  padding-bottom: 6px;
-                }
-                .header h1 {
-                  margin: 0 0 2px 0;
-                  font-size: 16px;
-                  font-weight: bold;
-                }
-                .header h2 {
-                  margin: 0 0 2px 0;
-                  font-size: 12px;
-                  font-weight: normal;
-                }
-                .header p {
-                  margin: 0;
-                  font-size: 9px;
-                  color: #666;
-                }
-                .content {
-                  display: grid;
-                  grid-template-columns: 1fr 1fr;
-                  gap: 15px;
-                  margin-bottom: 10px;
-                }
-                .section {
-                  margin-bottom: 8px;
-                }
-                .section h3 {
-                  margin: 0 0 4px 0;
-                  font-size: 11px;
-                  font-weight: bold;
-                  text-decoration: underline;
-                }
-                .info-row {
-                  display: flex;
-                  justify-content: space-between;
-                  margin-bottom: 2px;
-                  font-size: 10px;
-                }
-                .label {
-                  font-weight: bold;
-                  min-width: 60px;
-                }
-                .value {
-                  flex: 1;
-                  text-align: right;
-                }
-                .tags {
-                  display: flex;
-                  flex-wrap: wrap;
-                  gap: 2px;
+      // Generate PDF content using the same system as check-in sheets page
+      const organizationName = 'Purrfectlea Pampered Pets';
+      const currentTime = new Date().toLocaleDateString() + ' at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+      
+      const clientName = appointment?.isWalkIn 
+        ? appointment.walkInClientName || 'Walk-in Customer'
+        : appointment?.client?.name || 'Unknown Client';
+      
+      const phoneNumber = appointment?.isWalkIn 
+        ? appointment.walkInContactNumber || 'Not provided'
+        : appointment?.client?.phone || 'Not provided';
+        
+      const petName = appointment?.isWalkIn 
+        ? appointment.walkInPetName || 'Walk-in Pet'
+        : appointment?.pet?.name || 'Unknown Pet';
+      
+      const serviceType = appointment?.type || 'service';
+      const appointmentDate = format(new Date(appointment?.date || new Date()), 'MMM dd, yyyy');
+      const appointmentTime = appointment?.time;
+      
+      const checkInTime = appointment?.checkedInAt ? new Date(appointment.checkedInAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : '';
+
+      const htmlContent = `
+        <!DOCTYPE html>
+        <html>
+          <head>
+            <title>Check-In Sheet - ${petName}</title>
+            <style>
+              @page {
+                margin: 0.5in;
+                size: letter;
+              }
+              body {
+                font-family: 'Segoe UI', Arial, sans-serif;
+                font-size: 12px;
+                line-height: 1.4;
+                color: #333;
                   margin-top: 1px;
                 }
                 .tag {
@@ -348,25 +314,25 @@ export default function AppointmentDetailsModal({
             </head>
             <body>
               ${printContent}
-              <div class="no-print" style="margin-top: 20px; text-align: center;">
-                <button onclick="window.print()" style="padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;">Print</button>
-                <button onclick="window.close()" style="padding: 10px 20px; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer; margin-left: 10px;">Close</button>
-              </div>
             </body>
           </html>
-        `);
-        newWindow.document.close();
-        
-        // Auto-print after a short delay to ensure content is loaded
-        setTimeout(() => {
-          newWindow.print();
-        }, 500);
-      } else {
-        alert('Unable to open print window. Please check your browser\'s popup blocker settings.');
-      }
+      `;
+
+      // Create a blob and download as PDF
+      const blob = new Blob([htmlContent], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `check-in-sheet-${appointment?.isWalkIn ? appointment.walkInPetName : appointment?.pet?.name}-${new Date().toISOString().split('T')[0]}.html`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      
+      console.log('Check-in sheet downloaded successfully');
     } catch (error) {
-      console.error('Error opening print window:', error);
-      alert('Error opening print window. Please try again.');
+      console.error('Error downloading check-in sheet:', error);
+      alert('Error downloading check-in sheet. Please try again.');
     }
   };
 

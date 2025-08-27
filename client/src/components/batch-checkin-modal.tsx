@@ -308,183 +308,145 @@ export default function BatchCheckInModal({ appointments, open, onOpenChange, mo
         );
         
         setTimeout(() => {
-          const newWindow = window.open('', '_blank', 'width=800,height=600');
-          if (newWindow) {
-            newWindow.document.write(`
-              <html>
-                <head>
-                  <title>Check-In Sheet - ${appointment?.isWalkIn ? appointment.walkInPetName : appointment?.pet?.name}</title>
-                  <style>
-                    body {
-                      font-family: Arial, sans-serif;
-                      max-width: 100%;
-                      margin: 0;
-                      padding: 15px;
-                      line-height: 1.2;
-                      color: #333;
-                      font-size: 11px;
-                    }
-                    .header {
-                      text-align: center;
-                      margin-bottom: 12px;
-                      border-bottom: 1px solid #333;
-                      padding-bottom: 6px;
-                    }
-                    .header h1 {
-                      margin: 0 0 2px 0;
-                      font-size: 16px;
-                      font-weight: bold;
-                    }
-                    .header h2 {
-                      margin: 0 0 2px 0;
-                      font-size: 12px;
-                      font-weight: normal;
-                    }
-                    .header p {
-                      margin: 0;
-                      font-size: 9px;
-                      color: #666;
-                    }
-                    .content {
-                      display: grid;
-                      grid-template-columns: 1fr 1fr;
-                      gap: 15px;
-                      margin-bottom: 10px;
-                    }
-                    .section {
-                      margin-bottom: 8px;
-                    }
-                    .section h3 {
-                      margin: 0 0 4px 0;
-                      font-size: 11px;
-                      font-weight: bold;
-                      text-decoration: underline;
-                    }
-                    .info-row {
-                      display: flex;
-                      justify-content: space-between;
-                      margin-bottom: 2px;
-                      font-size: 10px;
-                    }
-                    .label {
-                      font-weight: bold;
-                      min-width: 60px;
-                    }
-                    .value {
-                      flex: 1;
-                      text-align: right;
-                    }
-                    .tags {
-                      display: flex;
-                      flex-wrap: wrap;
-                      gap: 2px;
-                      margin-top: 1px;
-                    }
-                    .tag {
-                      background-color: #e5e5e5;
-                      color: #333;
-                      padding: 1px 3px;
-                      border-radius: 2px;
-                      font-size: 8px;
-                      font-weight: normal;
-                    }
-                    .notes-section {
-                      grid-column: 1 / -1;
-                      margin-top: 8px;
-                    }
-                    .notes {
-                      border: 1px solid #ccc;
-                      padding: 4px;
-                      min-height: 20px;
-                      background-color: #f8f8f8;
-                      font-size: 9px;
-                      line-height: 1.1;
-                    }
-                    .service-details {
-                      grid-column: 1 / -1;
-                      display: grid;
-                      grid-template-columns: 1fr 1fr 1fr;
-                      gap: 10px;
-                      margin-top: 6px;
-                      padding: 4px;
-                      background-color: #f5f5f5;
-                      border: 1px solid #ddd;
-                    }
-                    @media print {
-                      @page {
-                        margin: 0.3in;
-                        size: letter;
-                      }
-                      body {
-                        margin: 0;
-                        padding: 8px;
-                        font-size: 10px;
-                        line-height: 1.1;
-                      }
-                      .header {
-                        margin-bottom: 8px;
-                        padding-bottom: 4px;
-                      }
-                      .header h1 {
-                        font-size: 14px;
-                        margin-bottom: 1px;
-                      }
-                      .header h2 {
-                        font-size: 11px;
-                        margin-bottom: 1px;
-                      }
-                      .header p {
-                        font-size: 8px;
-                      }
-                      .content {
-                        gap: 10px;
-                        margin-bottom: 6px;
-                      }
-                      .section {
-                        margin-bottom: 6px;
-                      }
-                      .section h3 {
-                        font-size: 10px;
-                        margin-bottom: 3px;
-                      }
-                      .info-row {
-                        margin-bottom: 1px;
-                        font-size: 9px;
-                      }
-                      .tag {
-                        font-size: 7px;
-                        padding: 0px 2px;
-                      }
-                      .notes {
-                        padding: 3px;
-                        font-size: 8px;
-                        min-height: 15px;
-                      }
-                      .service-details {
-                        margin-top: 4px;
-                        padding: 3px;
-                      }
-                      .no-print { display: none; }
-                    }
-                  </style>
-                </head>
-                <body>
-                  ${printContent}
-                  <div class="no-print" style="margin-top: 20px; text-align: center;">
-                    <button onclick="window.print()" style="padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;">Print</button>
-                    <button onclick="window.close()" style="padding: 10px 20px; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer; margin-left: 10px;">Close</button>
-                  </div>
-                </body>
-              </html>
-            `);
-            newWindow.document.close();
-            
-            // Auto-print after a short delay to ensure content is loaded
-            setTimeout(() => {
-              newWindow.print();
-            }, 500);
-          }
-        }, index * 500); // Stagger window openings
+          // Create HTML content for download
+          const petName = appointment?.isWalkIn ? appointment.walkInPetName : appointment?.pet?.name;
+          const htmlContent = `
+            <!DOCTYPE html>
+            <html>
+              <head>
+                <title>Check-In Sheet - ${petName}</title>
+                <style>
+                  @page {
+                    margin: 0.5in;
+                    size: letter;
+                  }
+                  body {
+                    font-family: 'Segoe UI', Arial, sans-serif;
+                    font-size: 12px;
+                    line-height: 1.4;
+                    color: #333;
+                    margin: 0;
+                    padding: 20px;
+                  }
+                  .header {
+                    text-align: center;
+                    margin-bottom: 20px;
+                    border-bottom: 2px solid #2563eb;
+                    padding-bottom: 10px;
+                  }
+                  .header h1 {
+                    margin: 0 0 5px 0;
+                    font-size: 18px;
+                    font-weight: bold;
+                    color: #2563eb;
+                  }
+                  .header h2 {
+                    margin: 0 0 5px 0;
+                    font-size: 14px;
+                    font-weight: normal;
+                    color: #64748b;
+                  }
+                  .header p {
+                    margin: 0;
+                    font-size: 10px;
+                    color: #94a3b8;
+                  }
+                  .content {
+                    display: grid;
+                    grid-template-columns: 1fr 1fr;
+                    gap: 20px;
+                    margin-bottom: 15px;
+                  }
+                  .section {
+                    margin-bottom: 12px;
+                    padding: 10px;
+                    border: 1px solid #e2e8f0;
+                    border-radius: 4px;
+                    background: #fafafa;
+                  }
+                  .section h3 {
+                    margin: 0 0 8px 0;
+                    font-size: 13px;
+                    font-weight: bold;
+                    color: #1e293b;
+                    border-bottom: 1px solid #e2e8f0;
+                    padding-bottom: 3px;
+                  }
+                  .info-row {
+                    display: flex;
+                    justify-content: space-between;
+                    margin-bottom: 4px;
+                    font-size: 11px;
+                  }
+                  .label {
+                    font-weight: bold;
+                    color: #475569;
+                    min-width: 80px;
+                  }
+                  .value {
+                    flex: 1;
+                    text-align: right;
+                    color: #1e293b;
+                  }
+                  .tags {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 3px;
+                    margin-top: 4px;
+                  }
+                  .tag {
+                    background-color: #f1f5f9;
+                    color: #475569;
+                    padding: 2px 6px;
+                    border-radius: 3px;
+                    font-size: 9px;
+                    font-weight: 500;
+                    border: 1px solid #e2e8f0;
+                  }
+                  .notes-section {
+                    grid-column: 1 / -1;
+                    margin-top: 10px;
+                  }
+                  .notes {
+                    border: 1px solid #e2e8f0;
+                    padding: 8px;
+                    min-height: 30px;
+                    background-color: white;
+                    font-size: 10px;
+                    border-radius: 4px;
+                  }
+                  .signature-section {
+                    margin-top: 20px;
+                    border-top: 2px solid #2563eb;
+                    padding-top: 15px;
+                    display: grid;
+                    grid-template-columns: 1fr 1fr;
+                    gap: 30px;
+                  }
+                  .signature-line {
+                    border-bottom: 1px solid #64748b;
+                    margin: 10px 0;
+                    height: 30px;
+                  }
+                </style>
+              </head>
+              <body>
+                ${printContent}
+              </body>
+            </html>
+          `;
+          
+          // Create blob and download
+          const blob = new Blob([htmlContent], { type: 'text/html' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `check-in-sheet-${petName?.replace(/[^a-zA-Z0-9]/g, '-') || 'pet'}-${index + 1}-${new Date().toISOString().split('T')[0]}.html`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+        }, index * 200); // Stagger downloads slightly
       });
     } catch (error) {
       console.error('Error opening print windows:', error);

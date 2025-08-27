@@ -19,44 +19,126 @@ export default function PrintCheckInSheet({
   printMode = false 
 }: PrintCheckInSheetProps) {
   const printWindow = () => {
-    const printContent = document.getElementById('print-checkin-content');
-    if (printContent) {
-      const newWindow = window.open('', '_blank');
-      if (newWindow) {
-        newWindow.document.write(`
+    try {
+      const printContent = document.getElementById('print-checkin-content');
+      if (printContent) {
+        const petName = appointment.isWalkIn ? appointment.walkInPetName : appointment.pet?.name;
+        
+        const htmlContent = `
+          <!DOCTYPE html>
           <html>
             <head>
-              <title>Check-In Sheet - ${appointment.isWalkIn ? appointment.walkInPetName : appointment.pet?.name}</title>
+              <title>Check-In Sheet - ${petName}</title>
               <style>
-                @media print {
-                  @page { margin: 0.5in; }
-                  body { font-family: Arial, sans-serif; font-size: 12px; line-height: 1.4; margin: 0; }
-                  .no-print { display: none; }
-                  .print-break { page-break-before: always; }
+                @page { 
+                  margin: 0.5in; 
+                  size: letter;
                 }
-                body { font-family: Arial, sans-serif; font-size: 11px; line-height: 1.3; margin: 15px; }
-                .header { text-align: center; border-bottom: 3px solid #000; padding-bottom: 15px; margin-bottom: 20px; }
-                .section { margin-bottom: 12px; border: 2px solid #333; padding: 12px; background: #fafafa; }
-                .section-title { font-weight: bold; font-size: 13px; margin-bottom: 10px; color: #000; background: #e0e0e0; padding: 5px; margin: -12px -12px 10px -12px; }
-                .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-                .info-item { margin-bottom: 6px; }
-                .label { font-weight: bold; color: #333; }
-                .tags { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 5px; }
-                .tag { background: #e0e0e0; padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; border: 1px solid #ccc; }
-                .notes-section { min-height: 50px; border: 2px solid #333; padding: 10px; margin-top: 8px; background: white; }
-                .signature-section { margin-top: 25px; border-top: 3px solid #000; padding-top: 15px; background: #f9f9f9; padding: 15px; margin-left: -15px; margin-right: -15px; }
-                .signature-line { border-bottom: 2px solid #000; margin: 15px 0; height: 40px; }
+                body { 
+                  font-family: 'Segoe UI', Arial, sans-serif; 
+                  font-size: 12px; 
+                  line-height: 1.4; 
+                  margin: 0; 
+                  padding: 20px;
+                  color: #333;
+                }
+                .header { 
+                  text-align: center; 
+                  border-bottom: 3px solid #2563eb; 
+                  padding-bottom: 15px; 
+                  margin-bottom: 20px; 
+                }
+                .section { 
+                  margin-bottom: 12px; 
+                  border: 1px solid #e2e8f0; 
+                  padding: 12px; 
+                  background: #fafafa; 
+                  border-radius: 4px;
+                }
+                .section-title { 
+                  font-weight: bold; 
+                  font-size: 13px; 
+                  margin-bottom: 10px; 
+                  color: #1e293b; 
+                  background: #f1f5f9; 
+                  padding: 8px; 
+                  margin: -12px -12px 10px -12px; 
+                  border-radius: 4px 4px 0 0;
+                }
+                .info-grid { 
+                  display: grid; 
+                  grid-template-columns: 1fr 1fr; 
+                  gap: 15px; 
+                }
+                .info-item { 
+                  margin-bottom: 6px; 
+                }
+                .label { 
+                  font-weight: bold; 
+                  color: #475569; 
+                }
+                .tags { 
+                  display: flex; 
+                  flex-wrap: wrap; 
+                  gap: 3px; 
+                  margin-top: 5px; 
+                }
+                .tag { 
+                  background: #f1f5f9; 
+                  color: #475569;
+                  padding: 3px 8px; 
+                  border-radius: 4px; 
+                  font-size: 10px; 
+                  font-weight: 500; 
+                  border: 1px solid #e2e8f0; 
+                }
+                .notes-section { 
+                  min-height: 50px; 
+                  border: 1px solid #e2e8f0; 
+                  padding: 10px; 
+                  margin-top: 8px; 
+                  background: white; 
+                  border-radius: 4px;
+                }
+                .signature-section { 
+                  margin-top: 25px; 
+                  border-top: 2px solid #2563eb; 
+                  padding-top: 15px; 
+                  background: #f8fafc; 
+                  padding: 15px; 
+                  margin-left: -20px; 
+                  margin-right: -20px; 
+                  border-radius: 0 0 4px 4px;
+                }
+                .signature-line { 
+                  border-bottom: 1px solid #64748b; 
+                  margin: 15px 0; 
+                  height: 40px; 
+                }
               </style>
             </head>
             <body>
               ${printContent.innerHTML}
             </body>
           </html>
-        `);
-        newWindow.document.close();
-        newWindow.print();
-        newWindow.close();
+        `;
+        
+        // Create blob and download
+        const blob = new Blob([htmlContent], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `check-in-sheet-${petName?.replace(/[^a-zA-Z0-9]/g, '-') || 'pet'}-${new Date().toISOString().split('T')[0]}.html`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        
+        console.log('Check-in sheet downloaded successfully');
       }
+    } catch (error) {
+      console.error('Error downloading check-in sheet:', error);
+      alert('Error downloading check-in sheet. Please try again.');
     }
   };
 
