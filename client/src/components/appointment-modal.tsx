@@ -25,6 +25,7 @@ import { format } from "date-fns";
 import { formatLocalDate } from "@/lib/date-utils";
 import CheckoutModal from "./checkout-modal";
 import MultiServiceAppointmentModal from "./multi-service-appointment-modal-simple";
+import { useCurrentLocation } from "@/components/location-context";
 
 // Common dog breeds list
 const DOG_BREEDS = [
@@ -141,6 +142,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
   const [isEditing, setIsEditing] = useState(false);
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
   const [multiServiceMode, setMultiServiceMode] = useState(false);
+  const { currentLocationId } = useCurrentLocation();
   
   // Check-in mutation
   const checkInMutation = useMutation({
@@ -148,6 +150,9 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       apiRequest("POST", `/api/appointments/${appointmentId}/check-in`, {}),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      if (currentLocationId) {
+        queryClient.invalidateQueries({ queryKey: ["/api/appointments", currentLocationId] });
+      }
       toast({ title: "Success", description: "Appointment checked in successfully" });
     },
     onError: (error: any) => {
@@ -179,7 +184,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
     defaultValues: {
       clientId: appointment?.clientId || undefined,
       petId: appointment?.petId || undefined,
-      locationId: appointment?.locationId || 1, // Will be updated when locations load
+      locationId: appointment?.locationId || currentLocationId || 1,
       type: appointment?.type || "grooming",
       date: appointment?.date || (selectedDate ? format(selectedDate, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd')),
       endDate: appointment?.endDate || "",
@@ -234,7 +239,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       form.reset({
         clientId: undefined,
         petId: undefined,
-        locationId: 1, // Will be updated when locations load
+        locationId: currentLocationId || 1,
         type: "grooming",
         date: selectedDate ? formatLocalDate(selectedDate) : formatLocalDate(new Date()),
         endDate: "",
@@ -286,12 +291,14 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
     enabled: open,
   });
 
-  // Update location when locations are loaded
+  // Update location when locations are loaded or current location changes
   useEffect(() => {
-    if (locations.length > 0 && !appointment) {
+    if (currentLocationId && !appointment) {
+      form.setValue("locationId", currentLocationId);
+    } else if (locations.length > 0 && !appointment && !currentLocationId) {
       form.setValue("locationId", locations[0].id);
     }
-  }, [locations, appointment, form]);
+  }, [locations, appointment, form, currentLocationId]);
 
   const createMutation = useMutation({
     mutationFn: async (data: FormData) => {
@@ -337,6 +344,9 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
     },
     onSuccess: (response, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      if (variables.locationId) {
+        queryClient.invalidateQueries({ queryKey: ["/api/appointments", variables.locationId] });
+      }
       toast({ title: "Success", description: "Appointment created successfully" });
       onOpenChange(false);
       form.reset();
@@ -364,6 +374,9 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      if (currentLocationId) {
+        queryClient.invalidateQueries({ queryKey: ["/api/appointments", currentLocationId] });
+      }
       toast({ title: "Success", description: "Appointment updated successfully" });
       onOpenChange(false);
     },
