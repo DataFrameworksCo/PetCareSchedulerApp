@@ -1755,15 +1755,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/appointments", requireAuth, async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
+      const locationId = req.query.locationId ? parseInt(req.query.locationId as string) : undefined;
       console.log("DEBUG: Session data:", { userId: (req.session as any).userId, organizationId });
-      console.log("Fetching appointments for organization:", organizationId);
+      console.log("Fetching appointments for organization:", organizationId, "location:", locationId);
       
       if (!organizationId) {
         console.error("No organizationId in session");
         return res.status(401).json({ message: "Organization ID not found in session" });
       }
       
-      const appointments = await storage.getAppointments(organizationId);
+      const appointments = await storage.getAppointments(organizationId, locationId);
       console.log("Successfully fetched appointments:", appointments?.length || 0);
       
       // Debug: Log first few appointments to check data structure
@@ -2282,7 +2283,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/kennels", requireAuth, async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
-      const kennels = await storage.getKennels(organizationId);
+      const locationId = req.query.locationId ? parseInt(req.query.locationId as string) : undefined;
+      const kennels = await storage.getKennels(organizationId, locationId);
       res.json(kennels);
     } catch (error) {
       console.error("Error fetching kennels:", error);

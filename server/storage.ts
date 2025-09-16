@@ -77,9 +77,9 @@ export interface IStorage {
   transferPetOwnership(petId: number, newClientId: number, organizationId: number): Promise<Pet | undefined>;
 
   // Appointments
-  getAppointments(organizationId: number): Promise<AppointmentWithDetails[]>;
+  getAppointments(organizationId: number, locationId?: number): Promise<AppointmentWithDetails[]>;
   getAppointment(id: number, organizationId: number): Promise<AppointmentWithDetails | undefined>;
-  getAppointmentsByDate(date: string, organizationId: number): Promise<AppointmentWithDetails[]>;
+  getAppointmentsByDate(date: string, organizationId: number, locationId?: number): Promise<AppointmentWithDetails[]>;
   getAppointmentsByClientId(clientId: number, organizationId: number): Promise<AppointmentWithDetails[]>;
   getPetAppointmentHistory(petId: number, organizationId: number): Promise<AppointmentWithDetails[]>;
   createAppointment(appointment: InsertAppointment): Promise<AppointmentWithDetails>;
@@ -158,7 +158,7 @@ export interface IStorage {
   addPetTag(petId: number, tagId: number, organizationId?: number): Promise<PetTag>;
 
   // Kennels & Boarding
-  getKennels(organizationId: number): Promise<Kennel[]>;
+  getKennels(organizationId: number, locationId?: number): Promise<Kennel[]>;
   getKennel(id: number, organizationId: number): Promise<Kennel | undefined>;
   createKennel(kennel: InsertKennel): Promise<Kennel>;
   updateKennel(id: number, kennel: Partial<InsertKennel>, organizationId: number): Promise<Kennel | undefined>;
@@ -722,7 +722,13 @@ export class DatabaseStorage implements IStorage {
     return updatedPet || undefined;
   }
 
-  async getAppointments(organizationId: number): Promise<AppointmentWithDetails[]> {
+  async getAppointments(organizationId: number, locationId?: number): Promise<AppointmentWithDetails[]> {
+    let whereConditions = [eq(appointments.organizationId, organizationId)];
+    
+    if (locationId) {
+      whereConditions.push(eq(appointments.locationId, locationId));
+    }
+    
     const result = await db
       .select({
         appointment: appointments,
@@ -734,7 +740,7 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(clients, eq(appointments.clientId, clients.id))
       .leftJoin(pets, eq(appointments.petId, pets.id))
       .innerJoin(locations, eq(appointments.locationId, locations.id))
-      .where(eq(appointments.organizationId, organizationId));
+      .where(and(...whereConditions));
     
     return result.map(row => ({
       ...row.appointment,
@@ -769,7 +775,16 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async getAppointmentsByDate(date: string, organizationId: number): Promise<AppointmentWithDetails[]> {
+  async getAppointmentsByDate(date: string, organizationId: number, locationId?: number): Promise<AppointmentWithDetails[]> {
+    let whereConditions = [
+      eq(appointments.date, date),
+      eq(appointments.organizationId, organizationId)
+    ];
+    
+    if (locationId) {
+      whereConditions.push(eq(appointments.locationId, locationId));
+    }
+    
     const result = await db
       .select({
         appointment: appointments,
@@ -781,7 +796,7 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(clients, eq(appointments.clientId, clients.id))
       .leftJoin(pets, eq(appointments.petId, pets.id))
       .innerJoin(locations, eq(appointments.locationId, locations.id))
-      .where(and(eq(appointments.date, date), eq(appointments.organizationId, organizationId)));
+      .where(and(...whereConditions));
     
     return result.map(row => ({
       ...row.appointment,
@@ -2528,9 +2543,18 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Kennel Management
-  async getKennels(organizationId: number): Promise<Kennel[]> {
+  async getKennels(organizationId: number, locationId?: number): Promise<Kennel[]> {
+    let whereConditions = [
+      eq(kennels.organizationId, organizationId),
+      eq(kennels.isActive, true)
+    ];
+    
+    if (locationId) {
+      whereConditions.push(eq(kennels.locationId, locationId));
+    }
+    
     return await db.select().from(kennels)
-      .where(and(eq(kennels.organizationId, organizationId), eq(kennels.isActive, true)))
+      .where(and(...whereConditions))
       .orderBy(asc(kennels.kennelNumber));
   }
 
