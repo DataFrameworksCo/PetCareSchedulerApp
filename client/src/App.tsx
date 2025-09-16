@@ -5,6 +5,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 import { useAuth } from "@/hooks/useAuth";
+import { LocationProvider } from "@/components/location-context";
+import LocationSwitcher from "@/components/location-switcher";
 import Dashboard from "@/pages/dashboard";
 import GroomingCalendar from "@/pages/grooming-calendar";
 import Clients from "@/pages/clients";
@@ -242,6 +244,7 @@ function Router() {
 
           {/* Right Side */}
           <div className="flex items-center space-x-3">
+            <LocationSwitcher variant="minimal" />
             <Button 
               variant="ghost" 
               size="icon"
@@ -297,6 +300,7 @@ function Router() {
           </div>
           
           <div className="flex items-center space-x-3">
+            <LocationSwitcher showLabel={false} variant="minimal" />
             {/* Desktop search */}
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={16} />
@@ -373,8 +377,10 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider defaultTheme="light">
         <TooltipProvider>
-          <Router />
-          <Toaster />
+          <LocationProvider>
+            <Router />
+            <Toaster />
+          </LocationProvider>
         </TooltipProvider>
       </ThemeProvider>
     </QueryClientProvider>
