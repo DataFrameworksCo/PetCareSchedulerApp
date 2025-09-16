@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
+import { useCurrentLocation } from "@/components/location-context";
 import { 
   DndContext, 
   closestCenter,
@@ -47,6 +48,7 @@ export default function Dashboard() {
 
   const { user } = useAuth();
   const [, navigate] = useLocation();
+  const { currentLocationId } = useCurrentLocation();
 
   const {
     widgets,
@@ -70,7 +72,10 @@ export default function Dashboard() {
   const today = getTodayDate();
 
   const { data: todayAppointments = [], isLoading: appointmentsLoading } = useQuery<AppointmentWithDetails[]>({
-    queryKey: [`/api/appointments?date=${today}`],
+    queryKey: currentLocationId 
+      ? [`/api/appointments?date=${today}&locationId=${currentLocationId}`] 
+      : [`/api/appointments?date=${today}`],
+    enabled: true, // Always enabled since today's appointments are critical for dashboard
   });
 
   const { data: clients = [] } = useQuery<Client[]>({
@@ -78,7 +83,10 @@ export default function Dashboard() {
   });
 
   const { data: allAppointments = [] } = useQuery<AppointmentWithDetails[]>({
-    queryKey: ["/api/appointments"],
+    queryKey: currentLocationId 
+      ? [`/api/appointments?locationId=${currentLocationId}`] 
+      : ["/api/appointments"],
+    enabled: true, // Always enabled for stats calculations
   });
 
   // Filter today's appointments
