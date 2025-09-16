@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useCurrentLocation } from "@/components/location-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -38,17 +39,15 @@ export default function GroomingCalendar() {
   const [multiPetCheckoutModalOpen, setMultiPetCheckoutModalOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<any>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const { currentLocationId } = useCurrentLocation();
 
-  const { data: appointments = [], refetch } = useQuery<AppointmentWithDetails[]>({
-    queryKey: ["/api/appointments"],
+  const { data: appointments = [], isLoading: appointmentsLoading } = useQuery<AppointmentWithDetails[]>({
+    queryKey: currentLocationId ? [`/api/appointments?locationId=${currentLocationId}`] : ["/api/appointments"],
+    enabled: currentLocationId !== null,
     staleTime: 0, // Always fetch fresh data
     gcTime: 0, // Don't cache
   });
 
-  // Force refresh on mount to get latest data
-  useEffect(() => {
-    refetch();
-  }, [refetch]);
 
   // Listen for schedule appointment events from check-in/checkout modals
   useEffect(() => {
@@ -160,6 +159,9 @@ export default function GroomingCalendar() {
     mutationFn: (id: number) => apiRequest("DELETE", `/api/appointments/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      if (currentLocationId) {
+        queryClient.invalidateQueries({ queryKey: [`/api/appointments?locationId=${currentLocationId}`] });
+      }
       toast({ title: "Success", description: "Appointment deleted successfully" });
     },
     onError: () => {
@@ -556,6 +558,28 @@ export default function GroomingCalendar() {
       default: return 'bg-gray-100 text-gray-800 border-gray-200';
     }
   };
+
+  if (currentLocationId === null) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="text-center space-y-4">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto"></div>
+          <p className="text-muted-foreground">Please select a location to view grooming appointments</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (appointmentsLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="text-center space-y-4">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto"></div>
+          <p className="text-muted-foreground">Loading grooming appointments...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen">
@@ -1094,6 +1118,9 @@ export default function GroomingCalendar() {
         client={selectedClient}
         onSuccess={() => {
           queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+          if (currentLocationId) {
+            queryClient.invalidateQueries({ queryKey: [`/api/appointments?locationId=${currentLocationId}`] });
+          }
         }}
       />
 
@@ -1103,6 +1130,9 @@ export default function GroomingCalendar() {
         client={selectedClient}
         onSuccess={() => {
           queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+          if (currentLocationId) {
+            queryClient.invalidateQueries({ queryKey: [`/api/appointments?locationId=${currentLocationId}`] });
+          }
         }}
       />
     </div>
