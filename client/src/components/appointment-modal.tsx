@@ -21,7 +21,7 @@ import { insertAppointmentSchema, type Client, type Pet, type AppointmentWithDet
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatTime } from "@/lib/utils";
-import { format } from "date-fns";
+import { format, parse, isAfter } from "date-fns";
 import { formatLocalDate } from "@/lib/date-utils";
 import CheckoutModal from "./checkout-modal";
 import MultiServiceAppointmentModal from "./multi-service-appointment-modal-simple";
@@ -122,9 +122,9 @@ const formSchema = insertAppointmentSchema.extend({
 }).refine((data) => {
   // Validate endDate is after startDate for boarding appointments
   if (data.type === "boarding" && data.endDate && data.date) {
-    const startDate = new Date(data.date);
-    const endDate = new Date(data.endDate);
-    return endDate > startDate;
+    const startDate = parse(data.date, 'yyyy-MM-dd', new Date());
+    const endDate = parse(data.endDate, 'yyyy-MM-dd', new Date());
+    return isAfter(endDate, startDate);
   }
   return true;
 }, {
@@ -186,7 +186,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       petId: appointment?.petId || undefined,
       locationId: appointment?.locationId || currentLocationId || 1,
       type: appointment?.type || "grooming",
-      date: appointment?.date || (selectedDate ? format(selectedDate, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd')),
+      date: appointment?.date || selectedDate || format(new Date(), 'yyyy-MM-dd'),
       endDate: appointment?.endDate || "",
       time: appointment?.time || "09:00",
       duration: appointment?.duration || "1 hour",
@@ -241,7 +241,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
         petId: undefined,
         locationId: currentLocationId || 1,
         type: "grooming",
-        date: selectedDate ? formatLocalDate(selectedDate) : formatLocalDate(new Date()),
+        date: selectedDate || format(new Date(), 'yyyy-MM-dd'),
         endDate: "",
         time: "09:00",
         duration: "1 hour",
@@ -268,7 +268,8 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
         form.setValue("endDate", "");
       } else if (name === "type" && value.type === "boarding" && value.date && !value.endDate) {
         // Auto-set endDate to the next day when boarding is selected
-        const nextDay = new Date(value.date);
+        const startDate = parse(value.date, 'yyyy-MM-dd', new Date());
+        const nextDay = new Date(startDate);
         nextDay.setDate(nextDay.getDate() + 1);
         form.setValue("endDate", format(nextDay, 'yyyy-MM-dd'));
       }
