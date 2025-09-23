@@ -22,6 +22,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Client, Pet, Kennel } from "@shared/schema";
 import ScheduleMoreModal from "@/components/schedule-more-modal";
+import { useCurrentLocation } from "@/components/location-context";
 
 const boardingSchema = z.object({
   clientId: z.number().min(1, "Please select a client"),
@@ -224,6 +225,11 @@ export default function BoardingAppointmentModal({
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      // Also invalidate location-specific queries
+      if (data.locationId) {
+        queryClient.invalidateQueries({ queryKey: [`/api/appointments?locationId=${data.locationId}`] });
+        queryClient.invalidateQueries({ queryKey: [`/api/kennels?locationId=${data.locationId}`] });
+      }
       toast({ 
         title: "Success", 
         description: appointment ? "Appointment updated successfully" : "Boarding appointment created successfully" 

@@ -19,6 +19,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Client, Pet } from "@shared/schema";
 import ScheduleMoreModal from "@/components/schedule-more-modal";
+import { useCurrentLocation } from "@/components/location-context";
 
 const DOG_BREEDS = [
   "Labrador Retriever",
@@ -292,6 +293,10 @@ export default function GroomingAppointmentModal({
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      // Also invalidate location-specific queries
+      if (data.locationId) {
+        queryClient.invalidateQueries({ queryKey: [`/api/appointments?locationId=${data.locationId}`] });
+      }
       toast({ 
         title: "Success", 
         description: appointment ? "Appointment updated successfully" : "Grooming appointment created successfully" 
