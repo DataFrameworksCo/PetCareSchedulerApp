@@ -7,6 +7,7 @@ import { Calendar, Clock, Plus, Settings, Trash2, Play, Pause, User, Heart } fro
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { RecurringAppointment, Client, Pet as PetType } from "@shared/schema";
+import CreateRecurringScheduleModal from "@/components/create-recurring-schedule-modal";
 
 type RecurringScheduleWithDetails = RecurringAppointment & {
   client: Client;
@@ -77,14 +78,9 @@ export default function RecurringSchedulesPage() {
     return days[dayOfWeek];
   };
 
-  const getServiceTypeColor = (type: string) => {
-    switch (type) {
-      case "grooming": return "bg-blue-100 text-blue-800";
-      case "boarding": return "bg-green-100 text-green-800";
-      case "veterinary": return "bg-red-100 text-red-800";
-      case "daycare": return "bg-yellow-100 text-yellow-800";
-      default: return "bg-gray-100 text-gray-800";
-    }
+  const getServiceTypeColor = (serviceTemplateId: number | null) => {
+    // For now, use a default color since we don't have service type directly
+    return "bg-blue-100 text-blue-800";
   };
 
   if (isLoading) {
@@ -150,8 +146,8 @@ export default function RecurringSchedulesPage() {
                     </CardDescription>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Badge className={getServiceTypeColor(schedule.type)}>
-                      {schedule.type}
+                    <Badge className={getServiceTypeColor(schedule.serviceTemplateId)}>
+                      Recurring Service
                     </Badge>
                     <Badge variant={schedule.isActive ? "default" : "secondary"}>
                       {schedule.isActive ? "Active" : "Paused"}
@@ -169,19 +165,19 @@ export default function RecurringSchedulesPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Clock className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm">{schedule.startTime}</span>
+                    <span className="text-sm">{schedule.preferredTime || "TBD"}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Settings className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm">{schedule.estimatedDuration} minutes</span>
+                    <span className="text-sm">Service Duration</span>
                   </div>
                 </div>
 
-                {schedule.nextBooked && (
+                {schedule.nextBookingDate && (
                   <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
                     <p className="text-sm font-medium text-blue-900">Next Booking</p>
                     <p className="text-sm text-blue-700">
-                      {new Date(schedule.nextBooked).toLocaleDateString('en-US', {
+                      {new Date(schedule.nextBookingDate).toLocaleDateString('en-US', {
                         weekday: 'long',
                         year: 'numeric',
                         month: 'long',
@@ -201,8 +197,8 @@ export default function RecurringSchedulesPage() {
                 <div className="flex items-center justify-between pt-4 border-t">
                   <div className="text-sm text-muted-foreground">
                     Started: {new Date(schedule.startDate).toLocaleDateString()}
-                    {schedule.lastBooked && (
-                      <span> • Last booked: {new Date(schedule.lastBooked).toLocaleDateString()}</span>
+                    {schedule.lastBookedDate && (
+                      <span> • Last booked: {new Date(schedule.lastBookedDate).toLocaleDateString()}</span>
                     )}
                   </div>
                   <div className="flex items-center gap-2">
@@ -246,6 +242,12 @@ export default function RecurringSchedulesPage() {
           ))}
         </div>
       )}
+
+      {/* Create Schedule Modal */}
+      <CreateRecurringScheduleModal
+        open={showCreateModal}
+        onOpenChange={setShowCreateModal}
+      />
     </div>
   );
 }

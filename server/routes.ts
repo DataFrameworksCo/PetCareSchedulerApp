@@ -3048,25 +3048,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/recurring-schedules", requireAuth, async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
-      const clients = await storage.getClients(organizationId);
-      const pets = await storage.getPets(organizationId);
-      
-      // Return sample recurring schedules with client/pet details
-      const schedules = [
-        {
-          id: 1,
-          clientId: clients[0]?.id || 1,
-          petId: pets[0]?.id || 1,
-          frequency: "monthly",
-          services: ["Full Grooming"],
-          dayOfWeek: 1,
-          time: "10:00",
-          isActive: true,
-          organizationId,
-          client: clients[0] || { id: 1, name: "Sample Client" },
-          pet: pets[0] || { id: 1, name: "Sample Pet" }
-        }
-      ];
+      const schedules = await storage.getRecurringSchedules(organizationId);
       res.json(schedules);
     } catch (error) {
       console.error("Get recurring schedules error:", error);
