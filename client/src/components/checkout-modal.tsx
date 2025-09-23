@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { AppointmentWithDetails } from "@shared/schema";
 import ReschedulePrompt from "./reschedule-prompt";
+import { useCurrentLocation } from "./location-context";
 
 const checkoutSchema = z.object({
   serviceNotes: z.string().optional(),
@@ -42,6 +43,7 @@ interface CheckoutModalProps {
 
 export default function CheckoutModal({ open, onOpenChange, appointment, onScheduleNext, allowPaymentEdit = false }: CheckoutModalProps) {
   const { toast } = useToast();
+  const { currentLocationId } = useCurrentLocation();
   const [isProcessing, setIsProcessing] = useState(false);
   const [showReschedulePrompt, setShowReschedulePrompt] = useState(false);
   const [showSplitPayment, setShowSplitPayment] = useState(false);
@@ -85,6 +87,10 @@ export default function CheckoutModal({ open, onOpenChange, appointment, onSched
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      // Also invalidate location-specific queries for immediate calendar refresh
+      if (currentLocationId) {
+        queryClient.invalidateQueries({ queryKey: [`/api/appointments?locationId=${currentLocationId}`] });
+      }
       toast({
         title: "Success",
         description: "Appointment checked out successfully",
