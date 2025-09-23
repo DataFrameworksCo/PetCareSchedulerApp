@@ -34,12 +34,12 @@ export default function LocationSwitcher({
     );
   }
 
-  // Don't show if only one location
+  // Show single location name if only one location
   if (locations.length === 1) {
-    return variant === "minimal" ? null : (
+    return (
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <MapPin className="h-4 w-4" />
-        {showLabel && <span>{currentLocation?.name || "Location"}</span>}
+        {(showLabel || variant !== "minimal") && <span>{currentLocation?.name || "Location"}</span>}
       </div>
     );
   }
