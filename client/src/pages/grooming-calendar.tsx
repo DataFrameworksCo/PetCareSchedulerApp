@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, Plus, Scissors, Calendar as CalendarIcon, Clock, Printer, Trash2, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Scissors, Calendar as CalendarIcon, Clock, Printer, Trash2, Search, X, Repeat } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { formatDate, formatTime } from "@/lib/utils";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, isSameMonth, addMonths, subMonths } from "date-fns";
@@ -765,8 +765,11 @@ export default function GroomingCalendar() {
                             handleViewDetails(appointment);
                           }}
                         >
-                          <div className="font-medium truncate">
+                          <div className="font-medium truncate flex items-center gap-1">
                             {clientName || 'Unknown Client'}
+                            {appointment.notes?.includes('Recurring Schedule ID') && (
+                              <Repeat className="h-3 w-3 flex-shrink-0" title="Recurring appointment" />
+                            )}
                           </div>
                           <div className="truncate">
                             {petName || 'Unknown Pet'}

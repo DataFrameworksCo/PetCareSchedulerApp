@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, Plus, Home, Calendar as CalendarIcon, Clock, Edit3, Printer, Trash2, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Home, Calendar as CalendarIcon, Clock, Edit3, Printer, Trash2, Search, X, Repeat } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { formatTime, formatDate } from "@/lib/utils";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, isSameMonth, addMonths, subMonths } from "date-fns";
@@ -799,8 +799,11 @@ export default function BoardingCalendar() {
                               handleViewDetails(appointment);
                             }}
                           >
-                            <div className="font-medium truncate">
+                            <div className="font-medium truncate flex items-center gap-1">
                               {appointment.client?.name || appointment.walkInClientName || 'Unknown Client'}
+                              {appointment.notes?.includes('Recurring Schedule ID') && (
+                                <Repeat className="h-3 w-3 flex-shrink-0" title="Recurring appointment" />
+                              )}
                             </div>
                             <div className="truncate">
                               {appointment.pet?.name || appointment.walkInPetName || 'Unknown Pet'}
@@ -1184,7 +1187,12 @@ export default function BoardingCalendar() {
                             style={{ backgroundColor: appointment.color || '#7c3aed' }}
                           />
                           <div>
-                            <p className="font-medium">{appointment.client?.name || appointment.walkInClientName}</p>
+                            <p className="font-medium flex items-center gap-2">
+                              {appointment.client?.name || appointment.walkInClientName}
+                              {appointment.notes?.includes('Recurring Schedule ID') && (
+                                <Repeat className="h-4 w-4 flex-shrink-0" title="Recurring appointment" />
+                              )}
+                            </p>
                             <p className="text-sm text-muted-foreground">
                               {appointment.pet?.name || appointment.walkInPetName}
                               {appointment.walkInPetBreed && appointment.walkInPetName && ` • ${appointment.walkInPetBreed}`}
