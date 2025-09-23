@@ -3055,69 +3055,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Recurring Schedules API
-  app.get("/api/recurring-schedules", requireAuth, async (req, res) => {
-    try {
-      const organizationId = (req.session as any).organizationId;
-      const schedules = await storage.getRecurringSchedules(organizationId);
-      res.json(schedules);
-    } catch (error) {
-      console.error("Get recurring schedules error:", error);
-      res.status(500).json({ message: "Failed to fetch recurring schedules" });
-    }
-  });
-
-  app.post("/api/recurring-schedules", requireAuth, async (req, res) => {
-    try {
-      const organizationId = (req.session as any).organizationId;
-      const data = { ...req.body, organizationId };
-      const schedule = await storage.createRecurringSchedule(data);
-      res.status(201).json(schedule);
-    } catch (error) {
-      console.error("Error creating recurring schedule:", error);
-      res.status(500).json({ message: "Failed to create recurring schedule" });
-    }
-  });
-
-  app.patch("/api/recurring-schedules/:id", requireAuth, async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      const organizationId = (req.session as any).organizationId;
-      const schedule = await storage.updateRecurringSchedule(id, organizationId, req.body);
-      res.json(schedule);
-    } catch (error) {
-      console.error("Error updating recurring schedule:", error);
-      res.status(500).json({ message: "Failed to update recurring schedule" });
-    }
-  });
-
-  app.delete("/api/recurring-schedules/:id", requireAuth, async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      const organizationId = (req.session as any).organizationId;
-      await storage.deleteRecurringSchedule(id, organizationId);
-      res.status(204).send();
-    } catch (error) {
-      console.error("Error deleting recurring schedule:", error);
-      res.status(500).json({ message: "Failed to delete recurring schedule" });
-    }
-  });
-
-  // Process recurring schedules and create appointments
-  app.post("/api/recurring-schedules/process", requireAuth, async (req, res) => {
-    try {
-      const organizationId = (req.session as any).organizationId;
-      const result = await storage.processRecurringSchedules(organizationId);
-      res.json({
-        success: true,
-        message: `Successfully processed recurring schedules. Created ${result.created} appointments, updated ${result.updated} schedules.`,
-        ...result
-      });
-    } catch (error) {
-      console.error("Error processing recurring schedules:", error);
-      res.status(500).json({ message: "Failed to process recurring schedules" });
-    }
-  });
 
   // Inventory Management API
   app.get("/api/inventory", requireAuth, async (req, res) => {
