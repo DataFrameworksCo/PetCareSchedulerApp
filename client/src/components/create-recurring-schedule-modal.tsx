@@ -20,10 +20,12 @@ import { cn } from "@/lib/utils";
 const recurringScheduleSchema = z.object({
   clientId: z.number().min(1, "Please select a client"),
   petId: z.number().min(1, "Please select a pet"),
-  serviceTemplateId: z.number().optional(),
+  serviceType: z.string().default("grooming"),
+  duration: z.string().default("60"),
+  price: z.string().optional(),
   frequency: z.enum(["weekly", "biweekly", "monthly", "6-weeks", "8-weeks"]),
   dayOfWeek: z.number().min(0).max(6).nullable(),
-  preferredTime: z.string().min(1, "Preferred time is required"),
+  time: z.string().min(1, "Time is required"),
   startDate: z.string().min(1, "Start date is required"),
   endDate: z.string().optional(),
   notes: z.string().optional(),
@@ -62,9 +64,11 @@ export default function CreateRecurringScheduleModal({
     defaultValues: {
       clientId: 0,
       petId: 0,
+      serviceType: "grooming",
+      duration: "60",
       frequency: "weekly",
       dayOfWeek: null,
-      preferredTime: "10:00",
+      time: "10:00",
       startDate: "",
       endDate: "",
       notes: "",
@@ -300,18 +304,18 @@ export default function CreateRecurringScheduleModal({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <FormField
                 control={form.control}
-                name="preferredTime"
+                name="time"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="flex items-center gap-2">
                       <Clock className="h-4 w-4" />
-                      Preferred Time
+                      Time
                     </FormLabel>
                     <FormControl>
                       <Input 
                         type="time" 
                         {...field} 
-                        data-testid="input-preferred-time"
+                        data-testid="input-time"
                       />
                     </FormControl>
                     <FormMessage />

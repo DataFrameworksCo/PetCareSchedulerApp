@@ -1161,37 +1161,6 @@ export interface PetHealthRecord {
   organizationId: number;
 }
 
-export interface InventoryItem {
-  id: number;
-  name: string;
-  category: string;
-  currentStock: number;
-  minStock: number;
-  cost: number;
-  organizationId: number;
-}
-
-export interface InventoryUsage {
-  id: number;
-  itemId: number;
-  quantityUsed: number;
-  usageType: string;
-  date: string;
-  notes: string;
-  organizationId: number;
-}
-
-export interface RecurringSchedule {
-  id: number;
-  clientId: number;
-  petId: number;
-  frequency: string;
-  services: string[];
-  dayOfWeek: number;
-  time: string;
-  isActive: boolean;
-  organizationId: number;
-}
 
 // Strong password validation schema
 export const strongPasswordSchema = z
