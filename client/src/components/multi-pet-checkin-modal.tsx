@@ -12,9 +12,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { User2, PawPrint, Phone, Mail, LogIn, Printer } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { User2, PawPrint, Phone, Mail, LogIn, Printer, Check, ChevronsUpDown } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Pet, Client } from "@shared/schema";
 
@@ -53,6 +55,7 @@ export default function MultiPetCheckinModal({
   const { toast } = useToast();
   const [selectedPets, setSelectedPets] = useState<Set<number>>(new Set());
   const [selectedClient, setSelectedClient] = useState<Client | null>(client);
+  const [clientOpen, setClientOpen] = useState(false);
 
   // Fetch all clients for selection when no client is pre-selected
   const { data: clients = [] } = useQuery<Client[]>({
@@ -224,25 +227,51 @@ export default function MultiPetCheckinModal({
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <Select
-                    value={selectedClient?.id.toString() || ""}
-                    onValueChange={(value) => {
-                      const clientId = parseInt(value);
-                      const client = clients.find(c => c.id === clientId);
-                      setSelectedClient(client || null);
-                    }}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Choose a client..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {clients.map((client) => (
-                        <SelectItem key={client.id} value={client.id.toString()}>
-                          {client.name} - {client.phone}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Popover open={clientOpen} onOpenChange={setClientOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={clientOpen}
+                        className="w-full justify-between"
+                      >
+                        {selectedClient
+                          ? `${selectedClient.name} - ${selectedClient.phone}`
+                          : "Choose a client..."}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0">
+                      <Command>
+                        <CommandInput placeholder="Search clients..." />
+                        <CommandList>
+                          <CommandEmpty>No client found.</CommandEmpty>
+                          <CommandGroup>
+                            {clients
+                              .sort((a, b) => a.name.localeCompare(b.name))
+                              .map((client) => (
+                              <CommandItem
+                                key={client.id}
+                                value={`${client.name} ${client.phone}`}
+                                onSelect={() => {
+                                  setSelectedClient(client);
+                                  setClientOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    selectedClient?.id === client.id ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                {client.name} - {client.phone}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                 </CardContent>
               </Card>
             )}

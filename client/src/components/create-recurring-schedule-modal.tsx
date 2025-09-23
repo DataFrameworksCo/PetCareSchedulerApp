@@ -3,16 +3,19 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Plus, Calendar, Clock, User, Heart } from "lucide-react";
+import { Plus, Calendar, Clock, User, Heart, Check, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Client, Pet as PetType } from "@shared/schema";
+import { cn } from "@/lib/utils";
 
 const recurringScheduleSchema = z.object({
   clientId: z.number().min(1, "Please select a client"),
@@ -40,6 +43,7 @@ export default function CreateRecurringScheduleModal({
 }: CreateRecurringScheduleModalProps) {
   const { toast } = useToast();
   const [watchedClient, setWatchedClient] = useState<number | null>(null);
+  const [clientOpen, setClientOpen] = useState(false);
 
   // Fetch clients and pets
   const { data: clients = [] } = useQuery<Client[]>({
@@ -144,24 +148,55 @@ export default function CreateRecurringScheduleModal({
                       <User className="h-4 w-4" />
                       Client
                     </FormLabel>
-                    <Select onValueChange={(value) => field.onChange(parseInt(value, 10))}>
-                      <FormControl>
-                        <SelectTrigger data-testid="select-client">
-                          <SelectValue placeholder="Select client" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {clients.map((client) => (
-                          <SelectItem 
-                            key={client.id} 
-                            value={client.id.toString()}
-                            data-testid={`option-client-${client.id}`}
+                    <Popover open={clientOpen} onOpenChange={setClientOpen}>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            aria-expanded={clientOpen}
+                            className="w-full justify-between"
+                            data-testid="select-client"
                           >
-                            {client.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                            {field.value 
+                              ? clients.find(client => client.id === field.value)?.name || "Select client..."
+                              : "Select client..."}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-full p-0">
+                        <Command>
+                          <CommandInput placeholder="Search clients..." />
+                          <CommandList>
+                            <CommandEmpty>No client found.</CommandEmpty>
+                            <CommandGroup>
+                              {clients
+                                .sort((a, b) => a.name.localeCompare(b.name))
+                                .map((client) => (
+                                <CommandItem
+                                  key={client.id}
+                                  value={client.name}
+                                  onSelect={() => {
+                                    field.onChange(client.id);
+                                    setClientOpen(false);
+                                  }}
+                                  data-testid={`option-client-${client.id}`}
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      field.value === client.id ? "opacity-100" : "opacity-0"
+                                    )}
+                                  />
+                                  {client.name}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
                     <FormMessage />
                   </FormItem>
                 )}
