@@ -210,18 +210,46 @@ export default function BoardingAppointmentModal({
         ].filter(Boolean).join('\n\n'),
         price: data.price || "0.00",
         boardingDays,
-        groomingServices: data.groomingServices || [],
+        // Only include grooming services if no specific grooming date selected
+        groomingServices: (!data.groomingDate && data.groomingServices) ? data.groomingServices : [],
       };
+      
+      let results = [];
       
       if (appointment) {
         // Update existing appointment
         const response = await apiRequest("PUT", `/api/appointments/${appointment.id}`, appointmentData);
-        return response.json();
+        results.push(response.json());
       } else {
-        // Create new appointment
+        // Create boarding appointment
         const response = await apiRequest("POST", "/api/appointments", appointmentData);
-        return response.json();
+        const boardingResult = await response.json();
+        results.push(boardingResult);
+        
+        // Create separate grooming appointment if grooming date is selected
+        if (data.groomingDate && data.groomingServices && data.groomingServices.length > 0) {
+          const groomingAppointmentData = {
+            clientId: data.clientId,
+            petId: data.petId,
+            locationId: locations.length > 0 ? locations[0].id : 1,
+            type: "grooming",
+            date: data.groomingDate, // Use the selected grooming date
+            time: "10:00", // Default grooming time
+            duration: "60", // Default grooming duration
+            status: "scheduled",
+            notes: `Grooming during boarding stay (${data.startDate} - ${data.endDate})`,
+            price: "0.00", // Price handled in boarding appointment
+            groomingServices: data.groomingServices,
+            color: "#10b981", // Green color for grooming during boarding
+          };
+          
+          const groomingResponse = await apiRequest("POST", "/api/appointments", groomingAppointmentData);
+          const groomingResult = await groomingResponse.json();
+          results.push(groomingResult);
+        }
       }
+      
+      return results[0]; // Return main boarding appointment result
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
