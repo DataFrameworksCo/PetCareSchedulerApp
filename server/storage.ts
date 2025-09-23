@@ -1,4 +1,4 @@
-import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringSchedules, appointmentReminders, kennels, kennelAssignments, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment } from "@shared/schema";
+import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringSchedules, appointmentReminders, kennels, kennelAssignments, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringSchedule, type InsertRecurringSchedule, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, gte, lte, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -2685,7 +2685,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Recurring Schedules (using recurringSchedules table)
-  async getRecurringSchedules(organizationId: number): Promise<(RecurringAppointment & { client: Client; pet: Pet })[]> {
+  async getRecurringSchedules(organizationId: number): Promise<(RecurringSchedule & { client: Client; pet: Pet })[]> {
     return await db.select({
       ...recurringSchedules,
       client: clients,
@@ -2697,12 +2697,12 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(recurringSchedules.createdAt));
   }
 
-  async createRecurringSchedule(data: InsertRecurringAppointment): Promise<RecurringAppointment> {
+  async createRecurringSchedule(data: InsertRecurringSchedule): Promise<RecurringSchedule> {
     const [schedule] = await db.insert(recurringSchedules).values(data).returning();
     return schedule;
   }
 
-  async updateRecurringSchedule(id: number, organizationId: number, data: Partial<InsertRecurringAppointment>): Promise<RecurringAppointment | undefined> {
+  async updateRecurringSchedule(id: number, organizationId: number, data: Partial<InsertRecurringSchedule>): Promise<RecurringSchedule | undefined> {
     const [schedule] = await db.update(recurringSchedules)
       .set(data)
       .where(and(eq(recurringSchedules.id, id), eq(recurringSchedules.organizationId, organizationId)))

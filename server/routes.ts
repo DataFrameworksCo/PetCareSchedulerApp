@@ -2887,12 +2887,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/recurring-schedules", requireAuth, async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
-      const data = { ...req.body, organizationId };
+      console.log("Creating recurring schedule with data:", req.body);
+      
+      // Validate required fields
+      if (!req.body.clientId || !req.body.petId) {
+        return res.status(400).json({ message: "Client ID and Pet ID are required" });
+      }
+      
+      const data = { 
+        ...req.body, 
+        organizationId,
+        // Ensure proper data types
+        clientId: parseInt(req.body.clientId),
+        petId: parseInt(req.body.petId),
+        dayOfWeek: req.body.dayOfWeek ? parseInt(req.body.dayOfWeek) : null
+      };
+      
+      console.log("Processed data for creation:", data);
       const schedule = await storage.createRecurringSchedule(data);
+      console.log("Created schedule:", schedule);
       res.status(201).json(schedule);
     } catch (error) {
       console.error("Error creating recurring schedule:", error);
-      res.status(500).json({ message: "Failed to create recurring schedule" });
+      console.error("Error details:", error.message);
+      console.error("Error stack:", error.stack);
+      res.status(500).json({ message: "Failed to create recurring schedule", error: error.message });
     }
   });
 
