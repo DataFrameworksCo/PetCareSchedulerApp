@@ -2721,6 +2721,143 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  // Process recurring schedules and create appointments
+  async processRecurringSchedules(organizationId?: number): Promise<{ created: number; updated: number }> {
+    let created = 0;
+    let updated = 0;
+
+    try {
+      // Get active recurring schedules
+      const whereClause = organizationId 
+        ? and(eq(recurringAppointments.isActive, true), eq(recurringAppointments.organizationId, organizationId))
+        : eq(recurringAppointments.isActive, true);
+
+      const schedules = await db.select().from(recurringAppointments)
+        .where(whereClause)
+        .orderBy(recurringAppointments.startDate);
+
+      const today = new Date();
+      const lookAheadDays = 90; // Look ahead 90 days
+      const endDate = new Date();
+      endDate.setDate(today.getDate() + lookAheadDays);
+
+      for (const schedule of schedules) {
+        try {
+          // Calculate next booking date
+          let nextDate = this.calculateNextBookingDate(schedule, today);
+          let scheduleUpdated = false;
+
+          // Create appointments for the next 90 days
+          while (nextDate && nextDate <= endDate) {
+            // Check if schedule has an end date and we've passed it
+            if (schedule.endDate && nextDate > new Date(schedule.endDate)) {
+              break;
+            }
+
+            // Check if appointment already exists for this date
+            const existingAppointment = await db.select()
+              .from(appointments)
+              .where(and(
+                eq(appointments.organizationId, schedule.organizationId),
+                eq(appointments.clientId, schedule.clientId),
+                eq(appointments.petId, schedule.petId),
+                eq(appointments.date, nextDate.toISOString().split('T')[0]),
+                like(appointments.notes, `%Recurring Schedule ID: ${schedule.id}%`)
+              ))
+              .limit(1);
+
+            if (existingAppointment.length === 0) {
+              // Create new appointment
+              const appointmentData = {
+                organizationId: schedule.organizationId,
+                clientId: schedule.clientId,
+                petId: schedule.petId,
+                locationId: 1, // Default location - should be improved
+                type: "grooming", // Default type - should be improved
+                date: nextDate.toISOString().split('T')[0],
+                time: schedule.preferredTime || "10:00",
+                duration: "60",
+                status: "scheduled",
+                notes: `Recurring appointment - ${schedule.frequency}\nRecurring Schedule ID: ${schedule.id}`,
+                price: "0.00",
+                paymentMethod: null,
+                paymentStatus: "pending",
+                color: "#22c55e", // Green for recurring appointments
+              };
+
+              await db.insert(appointments).values(appointmentData);
+              created++;
+
+              // Update last booked date
+              await db.update(recurringAppointments)
+                .set({ 
+                  lastBookedDate: nextDate.toISOString().split('T')[0],
+                  updatedAt: new Date()
+                })
+                .where(eq(recurringAppointments.id, schedule.id));
+              scheduleUpdated = true;
+            }
+
+            // Calculate next occurrence
+            nextDate = this.calculateNextBookingDate(schedule, nextDate);
+          }
+
+          // Update next booking date if we made changes
+          if (scheduleUpdated && nextDate) {
+            await db.update(recurringAppointments)
+              .set({ 
+                nextBookingDate: nextDate.toISOString().split('T')[0],
+                updatedAt: new Date()
+              })
+              .where(eq(recurringAppointments.id, schedule.id));
+            updated++;
+          }
+        } catch (error) {
+          console.error(`Error processing recurring schedule ${schedule.id}:`, error);
+        }
+      }
+    } catch (error) {
+      console.error("Error processing recurring schedules:", error);
+    }
+
+    return { created, updated };
+  }
+
+  private calculateNextBookingDate(schedule: any, fromDate: Date): Date | null {
+    const frequency = schedule.frequency;
+    const nextDate = new Date(fromDate);
+    
+    switch (frequency) {
+      case 'weekly':
+        nextDate.setDate(nextDate.getDate() + 7);
+        break;
+      case 'biweekly':
+        nextDate.setDate(nextDate.getDate() + 14);
+        break;
+      case 'monthly':
+        nextDate.setMonth(nextDate.getMonth() + 1);
+        break;
+      case '6-weeks':
+        nextDate.setDate(nextDate.getDate() + 42);
+        break;
+      case '8-weeks':
+        nextDate.setDate(nextDate.getDate() + 56);
+        break;
+      default:
+        return null;
+    }
+
+    // If dayOfWeek is specified, adjust to that day
+    if (schedule.dayOfWeek !== null && schedule.dayOfWeek >= 0 && schedule.dayOfWeek <= 6) {
+      const targetDay = schedule.dayOfWeek;
+      const currentDay = nextDate.getDay();
+      const daysToAdd = (targetDay - currentDay + 7) % 7;
+      nextDate.setDate(nextDate.getDate() + daysToAdd);
+    }
+
+    return nextDate;
+  }
+
 
 }
 

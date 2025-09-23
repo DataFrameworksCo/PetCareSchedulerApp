@@ -1764,6 +1764,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Organization ID not found in session" });
       }
       
+      // Automatically process recurring schedules to create new appointments
+      try {
+        const result = await storage.processRecurringSchedules(organizationId);
+        if (result.created > 0) {
+          console.log(`Auto-created ${result.created} appointments from recurring schedules`);
+        }
+      } catch (error) {
+        console.error("Error processing recurring schedules:", error);
+        // Don't fail the appointment fetch if recurring processing fails
+      }
+      
       const appointments = await storage.getAppointments(organizationId, locationId);
       console.log("Successfully fetched appointments:", appointments?.length || 0);
       
@@ -3089,6 +3100,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting recurring schedule:", error);
       res.status(500).json({ message: "Failed to delete recurring schedule" });
+    }
+  });
+
+  // Process recurring schedules and create appointments
+  app.post("/api/recurring-schedules/process", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const result = await storage.processRecurringSchedules(organizationId);
+      res.json({
+        success: true,
+        message: `Successfully processed recurring schedules. Created ${result.created} appointments, updated ${result.updated} schedules.`,
+        ...result
+      });
+    } catch (error) {
+      console.error("Error processing recurring schedules:", error);
+      res.status(500).json({ message: "Failed to process recurring schedules" });
     }
   });
 

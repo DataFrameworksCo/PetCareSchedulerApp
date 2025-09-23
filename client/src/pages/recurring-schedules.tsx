@@ -3,7 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, Clock, Plus, Settings, Trash2, Play, Pause, User, Heart } from "lucide-react";
+import { Calendar, Clock, Plus, Settings, Trash2, Play, Pause, User, Heart, RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { RecurringAppointment, Client, Pet as PetType } from "@shared/schema";
@@ -63,6 +63,28 @@ export default function RecurringSchedulesPage() {
     },
   });
 
+  const processSchedulesMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/recurring-schedules/process");
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"] });
+      toast({
+        title: "Schedules processed successfully",
+        description: `Created ${data.created} new appointments, updated ${data.updated} schedules.`,
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error processing schedules",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const getFrequencyLabel = (frequency: string) => {
     switch (frequency) {
       case "weekly": return "Every week";
@@ -107,10 +129,21 @@ export default function RecurringSchedulesPage() {
             Manage automatic appointment scheduling for regular clients
           </p>
         </div>
-        <Button onClick={() => setShowCreateModal(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          Create Schedule
-        </Button>
+        <div className="flex gap-2">
+          <Button 
+            variant="outline" 
+            onClick={() => processSchedulesMutation.mutate()}
+            disabled={processSchedulesMutation.isPending}
+            data-testid="button-process-schedules"
+          >
+            <RefreshCw className={`h-4 w-4 mr-2 ${processSchedulesMutation.isPending ? 'animate-spin' : ''}`} />
+            {processSchedulesMutation.isPending ? 'Processing...' : 'Process Schedules'}
+          </Button>
+          <Button onClick={() => setShowCreateModal(true)} data-testid="button-create-schedule">
+            <Plus className="h-4 w-4 mr-2" />
+            Create Schedule
+          </Button>
+        </div>
       </div>
 
       {schedules?.length === 0 ? (
