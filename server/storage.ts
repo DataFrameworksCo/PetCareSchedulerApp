@@ -2743,8 +2743,18 @@ export class DatabaseStorage implements IStorage {
 
       for (const schedule of schedules) {
         try {
-          // Calculate next booking date
-          let nextDate = this.calculateNextBookingDate(schedule, today);
+          // Determine starting date for appointments
+          let nextDate: Date | null = null;
+          
+          if (!schedule.lastBookedDate) {
+            // First time processing - start from the schedule's start date
+            nextDate = new Date(schedule.startDate + 'T00:00:00');
+          } else {
+            // Resume from where we left off
+            const lastBookedDate = new Date(schedule.lastBookedDate + 'T00:00:00');
+            nextDate = this.calculateNextBookingDate(schedule, lastBookedDate);
+          }
+          
           let scheduleUpdated = false;
 
           // Create appointments for the next 90 days
@@ -2761,7 +2771,7 @@ export class DatabaseStorage implements IStorage {
                 eq(appointments.organizationId, schedule.organizationId),
                 eq(appointments.clientId, schedule.clientId),
                 eq(appointments.petId, schedule.petId),
-                eq(appointments.date, nextDate.toISOString().split('T')[0]),
+                eq(appointments.date, this.formatDateForStorage(nextDate)),
                 like(appointments.notes, `%Recurring Schedule ID: ${schedule.id}%`)
               ))
               .limit(1);
@@ -2774,7 +2784,7 @@ export class DatabaseStorage implements IStorage {
                 petId: schedule.petId,
                 locationId: 1, // Default location - should be improved
                 type: "grooming", // Default type - should be improved
-                date: nextDate.toISOString().split('T')[0],
+                date: this.formatDateForStorage(nextDate),
                 time: schedule.preferredTime || "10:00",
                 duration: "60",
                 status: "scheduled",
@@ -2791,7 +2801,7 @@ export class DatabaseStorage implements IStorage {
               // Update last booked date
               await db.update(recurringAppointments)
                 .set({ 
-                  lastBookedDate: nextDate.toISOString().split('T')[0],
+                  lastBookedDate: this.formatDateForStorage(nextDate),
                   updatedAt: new Date()
                 })
                 .where(eq(recurringAppointments.id, schedule.id));
@@ -2806,7 +2816,7 @@ export class DatabaseStorage implements IStorage {
           if (scheduleUpdated && nextDate) {
             await db.update(recurringAppointments)
               .set({ 
-                nextBookingDate: nextDate.toISOString().split('T')[0],
+                nextBookingDate: this.formatDateForStorage(nextDate),
                 updatedAt: new Date()
               })
               .where(eq(recurringAppointments.id, schedule.id));
@@ -2856,6 +2866,14 @@ export class DatabaseStorage implements IStorage {
     }
 
     return nextDate;
+  }
+
+  private formatDateForStorage(date: Date): string {
+    // Format date as YYYY-MM-DD to avoid timezone issues
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
 
