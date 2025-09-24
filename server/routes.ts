@@ -2540,12 +2540,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/closure-dates", requireAuth, checkPermission("settings", "edit"), async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
-      const closureDateDataWithOrg = { ...req.body, organizationId };
-      const validatedData = insertClosureDateSchema.parse(closureDateDataWithOrg);
+      
+      // Ensure date is handled correctly without timezone conversion
+      const closureDateData = {
+        ...req.body,
+        organizationId,
+        // Keep the date as a simple string without any conversion
+        date: req.body.date // This should already be in YYYY-MM-DD format from the date input
+      };
+      
+      console.log("Creating closure date with data:", closureDateData);
+      const validatedData = insertClosureDateSchema.parse(closureDateData);
       const closureDate = await storage.createClosureDate(validatedData);
+      console.log("Created closure date:", closureDate);
       res.status(201).json(closureDate);
     } catch (error) {
       console.error("Error creating closure date:", error);
+      console.error("Error details:", error.message);
       res.status(500).json({ message: "Failed to create closure date" });
     }
   });

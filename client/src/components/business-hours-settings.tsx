@@ -297,7 +297,7 @@ export default function BusinessHoursSettings() {
                       {CLOSURE_TYPES.find(t => t.value === closure.type)?.label}
                     </Badge>
                     <div>
-                      <p className="font-medium">{format(new Date(closure.date), "EEEE, MMMM d, yyyy")}</p>
+                      <p className="font-medium">{format(new Date(closure.date + 'T00:00:00'), "EEEE, MMMM d, yyyy")}</p>
                       <p className="text-sm text-muted-foreground">{closure.reason}</p>
                     </div>
                   </div>
