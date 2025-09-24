@@ -1751,6 +1751,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Public endpoint to process all recurring schedules (no auth required)
+  app.post("/api/recurring-schedules/process-all", async (req, res) => {
+    try {
+      console.log("=== Processing all recurring schedules (triggered manually) ===");
+      const result = await storage.processRecurringSchedules(); // Process for all orgs
+      console.log(`=== Recurring processing complete: ${result.created} created, ${result.updated} updated ===`);
+      res.json({ 
+        success: true, 
+        message: `Successfully processed recurring schedules`,
+        created: result.created,
+        updated: result.updated 
+      });
+    } catch (error) {
+      console.error("Error in manual recurring processing:", error);
+      res.status(500).json({ error: "Failed to process recurring schedules", details: error.message });
+    }
+  });
+
   // Appointment routes
   app.get("/api/appointments", requireAuth, async (req, res) => {
     try {

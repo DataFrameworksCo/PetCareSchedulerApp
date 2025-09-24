@@ -2726,6 +2726,8 @@ export class DatabaseStorage implements IStorage {
     let created = 0;
     let updated = 0;
 
+    console.log(`Processing recurring schedules${organizationId ? ` for organization ${organizationId}` : ' for all organizations'}...`);
+
     try {
       // Get active recurring schedules
       const whereClause = organizationId 
@@ -2788,7 +2790,7 @@ export class DatabaseStorage implements IStorage {
                 time: schedule.preferredTime || "10:00",
                 duration: "60",
                 status: "scheduled",
-                notes: `Recurring appointment - ${schedule.frequency}\nRecurring Schedule ID: ${schedule.id}`,
+                notes: `🔄 Recurring appointment - ${schedule.frequency}\nRecurring Schedule ID: ${schedule.id}`,
                 price: "0.00",
                 paymentMethod: null,
                 paymentStatus: "pending",
