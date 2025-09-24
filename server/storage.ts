@@ -2799,12 +2799,12 @@ export class DatabaseStorage implements IStorage {
               created++;
 
               // Update last booked date
-              await db.update(recurringSchedules)
+              await db.update(recurringAppointments)
                 .set({ 
                   lastBookedDate: this.formatDateForStorage(nextDate),
                   updatedAt: new Date()
                 })
-                .where(eq(recurringSchedules.id, schedule.id));
+                .where(eq(recurringAppointments.id, schedule.id));
               scheduleUpdated = true;
             }
 
@@ -2814,12 +2814,12 @@ export class DatabaseStorage implements IStorage {
 
           // Update next booking date if we made changes
           if (scheduleUpdated && nextDate) {
-            await db.update(recurringSchedules)
+            await db.update(recurringAppointments)
               .set({ 
                 nextBookingDate: this.formatDateForStorage(nextDate),
                 updatedAt: new Date()
               })
-              .where(eq(recurringSchedules.id, schedule.id));
+              .where(eq(recurringAppointments.id, schedule.id));
             updated++;
           }
         } catch (error) {
