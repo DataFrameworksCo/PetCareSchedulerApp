@@ -114,6 +114,11 @@ const formSchema = insertAppointmentSchema.extend({
   walkInClientName: z.string().optional(),
   color: z.string().optional(),
   endDate: z.string().optional(),
+  // Recurring appointment fields
+  makeRecurring: z.boolean().optional().default(false),
+  frequency: z.enum(["weekly", "biweekly", "monthly", "6-weeks", "8-weeks"]).optional(),
+  recurringEndDate: z.string().optional(),
+  dayOfWeek: z.number().min(0).max(6).optional(),
 }).omit({
   organizationId: true,
   id: true,
@@ -130,6 +135,26 @@ const formSchema = insertAppointmentSchema.extend({
 }, {
   message: "End date must be after start date",
   path: ["endDate"],
+}).refine((data) => {
+  // Validate recurring fields when makeRecurring is true
+  if (data.makeRecurring && !data.frequency) {
+    return false;
+  }
+  return true;
+}, {
+  message: "Please select a frequency for recurring appointments",
+  path: ["frequency"],
+}).refine((data) => {
+  // Validate recurring end date is after start date when provided
+  if (data.makeRecurring && data.recurringEndDate && data.date) {
+    const startDate = parse(data.date, 'yyyy-MM-dd', new Date());
+    const endDate = parse(data.recurringEndDate, 'yyyy-MM-dd', new Date());
+    return isAfter(endDate, startDate);
+  }
+  return true;
+}, {
+  message: "Recurring end date must be after start date",
+  path: ["recurringEndDate"],
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -201,6 +226,11 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
       walkInContactNumber: appointment?.walkInContactNumber || "",
       walkInClientName: appointment?.walkInClientName || "",
       color: appointment?.color || "#3b82f6",
+      // Recurring appointment defaults
+      makeRecurring: false,
+      frequency: undefined,
+      recurringEndDate: "",
+      dayOfWeek: undefined,
     },
   });
 
@@ -1134,6 +1164,117 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
                 </FormItem>
               )}
             />
+
+            {/* Recurring Appointment Section */}
+            {!appointment && (
+              <div className="space-y-4 p-4 bg-purple-50 rounded-lg border-2 border-purple-200">
+                <FormField
+                  control={form.control}
+                  name="makeRecurring"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                      <FormControl>
+                        <Checkbox
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                          data-testid="checkbox-make-recurring"
+                        />
+                      </FormControl>
+                      <div className="space-y-1 leading-none">
+                        <FormLabel className="text-sm font-medium text-purple-900">
+                          Make this a recurring appointment
+                        </FormLabel>
+                        <p className="text-xs text-purple-700">
+                          Automatically schedule future appointments based on a repeating schedule
+                        </p>
+                      </div>
+                    </FormItem>
+                  )}
+                />
+
+                {form.watch("makeRecurring") && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+                    <FormField
+                      control={form.control}
+                      name="frequency"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Frequency</FormLabel>
+                          <Select value={field.value} onValueChange={field.onChange}>
+                            <FormControl>
+                              <SelectTrigger data-testid="select-frequency">
+                                <SelectValue placeholder="Select frequency" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="weekly">Every week</SelectItem>
+                              <SelectItem value="biweekly">Every 2 weeks</SelectItem>
+                              <SelectItem value="monthly">Every month</SelectItem>
+                              <SelectItem value="6-weeks">Every 6 weeks</SelectItem>
+                              <SelectItem value="8-weeks">Every 8 weeks</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="dayOfWeek"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Preferred Day (Optional)</FormLabel>
+                          <Select 
+                            value={field.value?.toString()} 
+                            onValueChange={(value) => field.onChange(value === "flexible" ? undefined : parseInt(value))}
+                          >
+                            <FormControl>
+                              <SelectTrigger data-testid="select-day-of-week">
+                                <SelectValue placeholder="Flexible" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="flexible">Flexible</SelectItem>
+                              <SelectItem value="0">Sunday</SelectItem>
+                              <SelectItem value="1">Monday</SelectItem>
+                              <SelectItem value="2">Tuesday</SelectItem>
+                              <SelectItem value="3">Wednesday</SelectItem>
+                              <SelectItem value="4">Thursday</SelectItem>
+                              <SelectItem value="5">Friday</SelectItem>
+                              <SelectItem value="6">Saturday</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="recurringEndDate"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>End Date (Optional)</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="date" 
+                              {...field} 
+                              data-testid="input-recurring-end-date"
+                              placeholder="Leave empty for no end date"
+                            />
+                          </FormControl>
+                          <p className="text-xs text-purple-600">
+                            Leave empty to continue indefinitely
+                          </p>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Check-in immediately option for walk-ins - defaults to unchecked */}
             {appointmentType === "walkin" && (
