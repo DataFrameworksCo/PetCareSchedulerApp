@@ -2779,12 +2779,25 @@ export class DatabaseStorage implements IStorage {
               .limit(1);
 
             if (existingAppointment.length === 0) {
+              // Get first available location for this organization
+              const orgLocations = await db.select({ id: locations.id })
+                .from(locations)
+                .where(eq(locations.organizationId, schedule.organizationId))
+                .limit(1);
+              
+              const defaultLocationId = orgLocations.length > 0 ? orgLocations[0].id : null;
+              
+              if (!defaultLocationId) {
+                console.error(`No location found for organization ${schedule.organizationId}, skipping recurring schedule ${schedule.id}`);
+                continue;
+              }
+
               // Create new appointment
               const appointmentData = {
                 organizationId: schedule.organizationId,
                 clientId: schedule.clientId,
                 petId: schedule.petId,
-                locationId: 1, // Default location - should be improved
+                locationId: defaultLocationId,
                 type: "grooming", // Default type - should be improved
                 date: this.formatDateForStorage(nextDate),
                 time: schedule.preferredTime || "10:00",
