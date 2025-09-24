@@ -176,14 +176,11 @@ export default function GroomingCalendar() {
     const clientName = appointment.isWalkIn ? 'Walk-in Customer' : appointment.client?.name || 'Unknown Client';
     const petName = appointment.isWalkIn ? appointment.walkInPetName : appointment.pet?.name || 'Unknown Pet';
     
-    console.log(`🗑️ Showing confirmation for: ${clientName}'s pet ${petName}`);
+    console.log(`🗑️ Deleting appointment immediately for testing: ${clientName}'s pet ${petName}`);
+    console.log('🗑️ Calling API delete mutation...');
     
-    if (confirm(`Are you sure you want to delete the appointment for ${clientName}'s pet ${petName}?`)) {
-      console.log('🗑️ User confirmed deletion, calling API...');
-      deleteMutation.mutate(appointment.id);
-    } else {
-      console.log('🗑️ User cancelled deletion');
-    }
+    // Temporarily skip confirmation for debugging
+    deleteMutation.mutate(appointment.id);
   };
 
 
