@@ -1,4 +1,4 @@
-import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringSchedules, appointmentReminders, kennels, kennelAssignments, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringSchedule, type InsertRecurringSchedule, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment } from "@shared/schema";
+import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, appointmentReminders, kennels, kennelAssignments, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, gte, lte, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -2684,36 +2684,36 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  // Recurring Schedules (using recurringSchedules table)
-  async getRecurringSchedules(organizationId: number): Promise<(RecurringSchedule & { client: Client; pet: Pet })[]> {
+  // Recurring Schedules (using recurringAppointments table)
+  async getRecurringSchedules(organizationId: number): Promise<(RecurringAppointment & { client: Client; pet: Pet })[]> {
     return await db.select({
-      ...recurringSchedules,
+      ...recurringAppointments,
       client: clients,
       pet: pets,
-    }).from(recurringSchedules)
-      .innerJoin(clients, eq(recurringSchedules.clientId, clients.id))
-      .innerJoin(pets, eq(recurringSchedules.petId, pets.id))
-      .where(eq(recurringSchedules.organizationId, organizationId))
-      .orderBy(desc(recurringSchedules.createdAt));
+    }).from(recurringAppointments)
+      .innerJoin(clients, eq(recurringAppointments.clientId, clients.id))
+      .innerJoin(pets, eq(recurringAppointments.petId, pets.id))
+      .where(eq(recurringAppointments.organizationId, organizationId))
+      .orderBy(desc(recurringAppointments.createdAt));
   }
 
-  async createRecurringSchedule(data: InsertRecurringSchedule): Promise<RecurringSchedule> {
-    const [schedule] = await db.insert(recurringSchedules).values(data).returning();
+  async createRecurringSchedule(data: InsertRecurringAppointment): Promise<RecurringAppointment> {
+    const [schedule] = await db.insert(recurringAppointments).values(data).returning();
     return schedule;
   }
 
-  async updateRecurringSchedule(id: number, organizationId: number, data: Partial<InsertRecurringSchedule>): Promise<RecurringSchedule | undefined> {
-    const [schedule] = await db.update(recurringSchedules)
+  async updateRecurringSchedule(id: number, organizationId: number, data: Partial<InsertRecurringAppointment>): Promise<RecurringAppointment | undefined> {
+    const [schedule] = await db.update(recurringAppointments)
       .set(data)
-      .where(and(eq(recurringSchedules.id, id), eq(recurringSchedules.organizationId, organizationId)))
+      .where(and(eq(recurringAppointments.id, id), eq(recurringAppointments.organizationId, organizationId)))
       .returning();
     return schedule;
   }
 
   async deleteRecurringSchedule(id: number, organizationId: number): Promise<boolean> {
     try {
-      await db.delete(recurringSchedules)
-        .where(and(eq(recurringSchedules.id, id), eq(recurringSchedules.organizationId, organizationId)));
+      await db.delete(recurringAppointments)
+        .where(and(eq(recurringAppointments.id, id), eq(recurringAppointments.organizationId, organizationId)));
       return true;
     } catch (error) {
       console.error("Error deleting recurring schedule:", error);
@@ -2729,12 +2729,12 @@ export class DatabaseStorage implements IStorage {
     try {
       // Get active recurring schedules
       const whereClause = organizationId 
-        ? and(eq(recurringSchedules.isActive, true), eq(recurringSchedules.organizationId, organizationId))
-        : eq(recurringSchedules.isActive, true);
+        ? and(eq(recurringAppointments.isActive, true), eq(recurringAppointments.organizationId, organizationId))
+        : eq(recurringAppointments.isActive, true);
 
-      const schedules = await db.select().from(recurringSchedules)
+      const schedules = await db.select().from(recurringAppointments)
         .where(whereClause)
-        .orderBy(recurringSchedules.startDate);
+        .orderBy(recurringAppointments.startDate);
 
       const today = new Date();
       const lookAheadDays = 90; // Look ahead 90 days

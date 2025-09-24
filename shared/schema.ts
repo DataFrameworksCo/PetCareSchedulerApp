@@ -374,27 +374,6 @@ export const waitlist = pgTable("waitlist", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Recurring appointment schedules
-export const recurringSchedules = pgTable("recurring_schedules", {
-  id: serial("id").primaryKey(),
-  organizationId: integer("organization_id").notNull().references(() => organizations.id),
-  clientId: integer("client_id").notNull().references(() => clients.id),
-  petId: integer("pet_id").notNull().references(() => pets.id),
-  serviceType: text("service_type").notNull(),
-  duration: text("duration").notNull(),
-  price: text("price"),
-  frequency: text("frequency").notNull(), // 'weekly', 'biweekly', 'monthly', 'quarterly'
-  dayOfWeek: integer("day_of_week"), // 0=Sunday, 1=Monday, etc.
-  time: text("time").notNull(),
-  startDate: text("start_date").notNull(),
-  endDate: text("end_date"), // Optional end date
-  isActive: boolean("is_active").default(true),
-  lastBookedDate: text("last_booked_date"),
-  nextBookingDate: text("next_booking_date"),
-  notes: text("notes"),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
 
 // Pet health records and vaccination tracking
 export const petHealthRecords = pgTable("pet_health_records", {
@@ -1285,7 +1264,7 @@ export type InsertNewsletterCampaign = z.infer<typeof insertNewsletterCampaignSc
 export type NewsletterCampaign = typeof newsletterCampaigns.$inferSelect;
 
 // Insert schemas for new feature tables
-export const insertRecurringScheduleSchema = createInsertSchema(recurringSchedules).omit({
+export const insertRecurringScheduleSchema = createInsertSchema(recurringAppointments).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
@@ -1347,7 +1326,7 @@ export const insertBusinessMetricSchema = createInsertSchema(businessMetrics).om
 
 // Type exports for new features
 export type InsertRecurringSchedule = z.infer<typeof insertRecurringScheduleSchema>;
-export type RecurringSchedule = typeof recurringSchedules.$inferSelect;
+export type RecurringSchedule = typeof recurringAppointments.$inferSelect;
 
 export type InsertPetHealthRecord = z.infer<typeof insertPetHealthRecordSchema>;
 export type PetHealthRecord = typeof petHealthRecords.$inferSelect;
