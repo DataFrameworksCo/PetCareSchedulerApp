@@ -1807,7 +1807,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/appointments", requireAuth, async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
-      const appointmentDataWithOrg = { ...req.body, organizationId };
+      const { makeRecurring, frequency, recurringEndDate, dayOfWeek, ...appointmentRequestData } = req.body;
+      const appointmentDataWithOrg = { ...appointmentRequestData, organizationId };
       const appointmentData = insertAppointmentSchema.parse(appointmentDataWithOrg);
       
       // Validate walk-in vs regular appointments
@@ -1821,11 +1822,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
+      // Create the initial appointment
       const appointment = await storage.createAppointment(appointmentData);
+      
+      // If this is a recurring appointment, create the recurring schedule
+      if (makeRecurring && frequency && appointmentData.clientId && appointmentData.petId) {
+        const recurringScheduleData = {
+          organizationId,
+          clientId: appointmentData.clientId,
+          petId: appointmentData.petId,
+          frequency,
+          dayOfWeek: dayOfWeek || null,
+          preferredTime: appointmentData.time,
+          startDate: appointmentData.date,
+          endDate: recurringEndDate || null,
+          isActive: true,
+          serviceTemplateId: null, // Could be enhanced later
+        };
+        
+        console.log("Creating recurring schedule with data:", recurringScheduleData);
+        await storage.createRecurringSchedule(recurringScheduleData);
+        
+        // Add recurring indicator to appointment notes
+        const updatedNotes = appointmentData.notes 
+          ? `${appointmentData.notes}\n\n🔄 This is a recurring appointment (${frequency})`
+          : `🔄 This is a recurring appointment (${frequency})`;
+          
+        await storage.updateAppointment(appointment.id, { notes: updatedNotes }, organizationId);
+        appointment.notes = updatedNotes;
+      }
+      
       res.status(201).json(appointment);
     } catch (error) {
       console.error("Create appointment error:", error);
-      res.status(400).json({ message: "Invalid appointment data" });
+      res.status(400).json({ message: "Invalid appointment data", error: error.message });
     }
   });
 
