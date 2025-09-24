@@ -884,6 +884,41 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteAppointment(id: number, organizationId: number): Promise<boolean> {
+    // First, check if this is a recurring appointment
+    const appointmentToDelete = await db.select()
+      .from(appointments)
+      .where(and(eq(appointments.id, id), eq(appointments.organizationId, organizationId)))
+      .limit(1);
+
+    if (appointmentToDelete.length === 0) {
+      return false; // Appointment not found
+    }
+
+    const appointment = appointmentToDelete[0];
+    
+    // Check if this is a recurring appointment by looking for "Recurring Schedule ID:" in notes
+    const isRecurring = appointment.notes?.includes('Recurring Schedule ID:');
+    
+    if (isRecurring) {
+      // Extract the recurring schedule ID from the notes
+      const match = appointment.notes?.match(/Recurring Schedule ID: (\d+)/);
+      if (match) {
+        const recurringScheduleId = parseInt(match[1]);
+        console.log(`Deleting recurring appointment ${id} and disabling recurring schedule ${recurringScheduleId}`);
+        
+        // Deactivate the recurring schedule to prevent recreation
+        await db.update(recurringAppointments)
+          .set({ 
+            isActive: false, 
+            updatedAt: new Date() 
+          })
+          .where(eq(recurringAppointments.id, recurringScheduleId));
+        
+        console.log(`Deactivated recurring schedule ${recurringScheduleId}`);
+      }
+    }
+    
+    // Delete the appointment
     const result = await db.delete(appointments).where(and(eq(appointments.id, id), eq(appointments.organizationId, organizationId)));
     return (result.rowCount || 0) > 0;
   }
