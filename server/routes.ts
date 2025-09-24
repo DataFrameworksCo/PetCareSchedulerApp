@@ -2974,6 +2974,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete("/api/recurring-schedules/:id", requireAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
+      console.log(`🗑️ Deleting recurring schedule ${id} for organization ${organizationId}`);
+      
+      const success = await storage.deleteRecurringSchedule(id, organizationId);
+      if (!success) {
+        return res.status(404).json({ message: "Recurring schedule not found" });
+      }
+      
+      console.log(`✅ Successfully deleted recurring schedule ${id}`);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting recurring schedule:", error);
+      res.status(500).json({ message: "Failed to delete recurring schedule" });
+    }
+  });
+
   // Inventory Management API
   app.get("/api/inventory", requireAuth, async (req, res) => {
     try {
