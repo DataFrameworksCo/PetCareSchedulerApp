@@ -260,10 +260,9 @@ export default function RecurringSchedulesPage() {
                       variant="outline"
                       size="sm"
                       onClick={() => {
-                        console.log('🗑️ Recurring schedule delete clicked for ID:', schedule.id);
-                        console.log('🗑️ Full schedule object:', schedule);
-                        console.log('🗑️ Skipping confirmation for debugging...');
-                        deleteScheduleMutation.mutate(schedule.id);
+                        if (window.confirm("Are you sure you want to delete this recurring schedule? This will permanently remove the schedule and all future appointments.")) {
+                          deleteScheduleMutation.mutate(schedule.id);
+                        }
                       }}
                       disabled={deleteScheduleMutation.isPending}
                     >
