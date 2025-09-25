@@ -210,6 +210,15 @@ export interface IStorage {
   generateEndOfDayReport(date: string, userId?: number, organizationId?: number): Promise<PeriodicReport>;
   generateEndOfWeekReport(weekStartDate: string, weekEndDate: string, userId?: number, organizationId?: number): Promise<PeriodicReport>;
   finalizePeriodicReport(id: number, userId: number, organizationId?: number): Promise<PeriodicReport | undefined>;
+
+  // Recurring Schedules
+  getRecurringSchedules(organizationId: number): Promise<(RecurringAppointment & { client: Client; pet: Pet })[]>;
+  createRecurringSchedule(data: InsertRecurringAppointment): Promise<RecurringAppointment>;
+  updateRecurringSchedule(id: number, organizationId: number, data: Partial<InsertRecurringAppointment>): Promise<RecurringAppointment | undefined>;
+  deleteRecurringSchedule(id: number, organizationId: number): Promise<boolean>;
+  stopRecurringSchedule(id: number, organizationId: number): Promise<boolean>;
+  deleteFutureAppointmentsForSchedule(recurringScheduleId: number, organizationId: number): Promise<number>;
+  processRecurringSchedules(organizationId?: number): Promise<{ created: number; updated: number }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2747,12 +2756,60 @@ export class DatabaseStorage implements IStorage {
 
   async deleteRecurringSchedule(id: number, organizationId: number): Promise<boolean> {
     try {
+      // Delete all related future appointments first
+      await this.deleteFutureAppointmentsForSchedule(id, organizationId);
+      
+      // Delete the recurring schedule
       await db.delete(recurringAppointments)
         .where(and(eq(recurringAppointments.id, id), eq(recurringAppointments.organizationId, organizationId)));
       return true;
     } catch (error) {
       console.error("Error deleting recurring schedule:", error);
       return false;
+    }
+  }
+
+  async stopRecurringSchedule(id: number, organizationId: number): Promise<boolean> {
+    try {
+      console.log(`🛑 Stopping recurring schedule ${id} for organization ${organizationId}`);
+      
+      // Set isActive to false
+      await db.update(recurringAppointments)
+        .set({ 
+          isActive: false,
+          updatedAt: new Date()
+        })
+        .where(and(eq(recurringAppointments.id, id), eq(recurringAppointments.organizationId, organizationId)));
+      
+      // Delete all future appointments for this schedule
+      await this.deleteFutureAppointmentsForSchedule(id, organizationId);
+      
+      console.log(`✅ Successfully stopped recurring schedule ${id}`);
+      return true;
+    } catch (error) {
+      console.error("Error stopping recurring schedule:", error);
+      return false;
+    }
+  }
+
+  async deleteFutureAppointmentsForSchedule(recurringScheduleId: number, organizationId: number): Promise<number> {
+    try {
+      const today = new Date().toISOString().split('T')[0]; // Get today's date in YYYY-MM-DD format
+      
+      // Delete future appointments that belong to this recurring schedule
+      const result = await db.delete(appointments)
+        .where(and(
+          eq(appointments.recurringScheduleId, recurringScheduleId),
+          eq(appointments.organizationId, organizationId),
+          sql`${appointments.date} >= ${today}` // Only delete future appointments
+        ));
+      
+      const deletedCount = result.rowCount || 0;
+      console.log(`🗑️ Deleted ${deletedCount} future appointments for recurring schedule ${recurringScheduleId}`);
+      return deletedCount;
+    } catch (error) {
+      console.error("Error deleting future appointments:", error);
+      return 0;
     }
   }
 
