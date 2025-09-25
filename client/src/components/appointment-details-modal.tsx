@@ -4,8 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { formatTime, formatDate } from "@/lib/utils";
-import { CalendarDays, Clock, MapPin, User2, PawPrint, Phone, Mail, Trash2, Edit, LogIn, LogOut, Printer, UserPlus } from "lucide-react";
+import { CalendarDays, Clock, MapPin, User2, PawPrint, Phone, Mail, Trash2, Edit, LogIn, LogOut, Printer, UserPlus, Square } from "lucide-react";
 import { formatLocalDate } from "@/lib/date-utils";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface AppointmentDetailsModalProps {
   open: boolean;
@@ -29,6 +32,49 @@ export default function AppointmentDetailsModal({
   onConvertToClient
 }: AppointmentDetailsModalProps) {
   if (!appointment) return null;
+  
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Detect if this is a recurring appointment
+  const isRecurringAppointment = appointment.recurringScheduleId || 
+    (appointment.notes && appointment.notes.includes('Recurring Schedule ID:'));
+  
+  // Extract recurring schedule ID
+  const getRecurringScheduleId = () => {
+    if (appointment.recurringScheduleId) {
+      return appointment.recurringScheduleId;
+    }
+    if (appointment.notes && appointment.notes.includes('Recurring Schedule ID:')) {
+      const match = appointment.notes.match(/Recurring Schedule ID: (\d+)/);
+      return match ? parseInt(match[1]) : null;
+    }
+    return null;
+  };
+
+  const recurringScheduleId = getRecurringScheduleId();
+
+  const stopRecurringMutation = useMutation({
+    mutationFn: async (scheduleId: number) => {
+      return apiRequest("PATCH", `/api/recurring-schedules/${scheduleId}`, { isActive: false });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"] });
+      toast({
+        title: "Recurring schedule stopped",
+        description: "The recurring schedule has been stopped and future appointments have been removed.",
+      });
+      onOpenChange(false);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error stopping schedule",
+        description: error.message || "Failed to stop the recurring schedule.",
+        variant: "destructive",
+      });
+    },
+  });
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -531,6 +577,23 @@ export default function AppointmentDetailsModal({
               >
                 <UserPlus className="h-4 w-4" />
                 Convert to Client
+              </Button>
+            )}
+
+            {/* Stop Recurring Schedule button - only show for recurring appointments */}
+            {isRecurringAppointment && recurringScheduleId && (
+              <Button 
+                onClick={() => {
+                  if (window.confirm("Are you sure you want to stop this recurring schedule? This will remove all future appointments for this schedule.")) {
+                    stopRecurringMutation.mutate(recurringScheduleId);
+                  }
+                }}
+                variant="outline"
+                disabled={stopRecurringMutation.isPending}
+                className="flex items-center gap-2 text-orange-600 border-orange-200 hover:bg-orange-50"
+              >
+                <Square className="h-4 w-4" />
+                {stopRecurringMutation.isPending ? 'Stopping...' : 'Stop Recurring Schedule'}
               </Button>
             )}
 
