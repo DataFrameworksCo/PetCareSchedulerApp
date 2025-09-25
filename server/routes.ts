@@ -2974,6 +2974,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch("/api/recurring-schedules/:id", requireAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
+      const { isActive } = req.body;
+      
+      console.log(`🔄 ${isActive ? 'Resuming' : 'Stopping'} recurring schedule ${id} for organization ${organizationId}`);
+      
+      if (isActive === false) {
+        // Stop the recurring schedule
+        const success = await storage.stopRecurringSchedule(id, organizationId);
+        if (!success) {
+          return res.status(404).json({ message: "Recurring schedule not found" });
+        }
+        console.log(`🛑 Successfully stopped recurring schedule ${id}`);
+      } else if (isActive === true) {
+        // Resume the recurring schedule
+        const updatedSchedule = await storage.updateRecurringSchedule(id, organizationId, { isActive: true });
+        if (!updatedSchedule) {
+          return res.status(404).json({ message: "Recurring schedule not found" });
+        }
+        console.log(`▶️ Successfully resumed recurring schedule ${id}`);
+      } else {
+        return res.status(400).json({ message: "isActive field is required" });
+      }
+      
+      res.json({ success: true, message: `Schedule ${isActive ? 'resumed' : 'stopped'} successfully` });
+    } catch (error) {
+      console.error("Error updating recurring schedule:", error);
+      res.status(500).json({ message: "Failed to update recurring schedule" });
+    }
+  });
+
   app.delete("/api/recurring-schedules/:id", requireAuth, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
