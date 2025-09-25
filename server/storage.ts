@@ -739,12 +739,7 @@ export class DatabaseStorage implements IStorage {
     }
     
     const result = await db
-      .select({
-        appointment: appointments,
-        client: clients,
-        pet: pets,
-        location: locations,
-      })
+      .select()
       .from(appointments)
       .leftJoin(clients, eq(appointments.clientId, clients.id))
       .leftJoin(pets, eq(appointments.petId, pets.id))
@@ -752,10 +747,52 @@ export class DatabaseStorage implements IStorage {
       .where(and(...whereConditions));
     
     return result.map(row => ({
-      ...row.appointment,
-      client: row.client,
-      pet: row.pet,
-      location: row.location,
+      id: row.appointments.id,
+      organizationId: row.appointments.organizationId,
+      clientId: row.appointments.clientId,
+      petId: row.appointments.petId,
+      locationId: row.appointments.locationId,
+      type: row.appointments.type,
+      date: row.appointments.date,
+      time: row.appointments.time,
+      duration: row.appointments.duration,
+      status: row.appointments.status,
+      notes: row.appointments.notes,
+      price: row.appointments.price,
+      paymentMethod: row.appointments.paymentMethod,
+      paymentStatus: row.appointments.paymentStatus,
+      checkedInAt: row.appointments.checkedInAt,
+      checkedOutAt: row.appointments.checkedOutAt,
+      serviceNotes: row.appointments.serviceNotes,
+      totalAmount: row.appointments.totalAmount,
+      healthNotes: row.appointments.healthNotes,
+      emergencyContact: row.appointments.emergencyContact,
+      serviceFee: row.appointments.serviceFee,
+      taxAmount: row.appointments.taxAmount,
+      tipAmount: row.appointments.tipAmount,
+      otherFees: row.appointments.otherFees,
+      isLate: row.appointments.isLate,
+      lateAcknowledgedAt: row.appointments.lateAcknowledgedAt,
+      lateAcknowledgedBy: row.appointments.lateAcknowledgedBy,
+      isWalkIn: row.appointments.isWalkIn,
+      walkInClientName: row.appointments.walkInClientName,
+      walkInPetName: row.appointments.walkInPetName,
+      walkInPetBreed: row.appointments.walkInPetBreed,
+      walkInPetGender: row.appointments.walkInPetGender,
+      walkInContactNumber: row.appointments.walkInContactNumber,
+      color: row.appointments.color,
+      isMultiService: row.appointments.isMultiService,
+      parentAppointmentId: row.appointments.parentAppointmentId,
+      serviceBundle: row.appointments.serviceBundle,
+      recurringScheduleId: row.appointments.recurringScheduleId,
+      endDate: row.appointments.endDate,
+      boardingDays: row.appointments.boardingDays,
+      groomingServices: row.appointments.groomingServices,
+      createdAt: row.appointments.createdAt,
+      updatedAt: row.appointments.updatedAt,
+      client: row.clients,
+      pet: row.pets,
+      location: row.locations,
     }));
   }
 
