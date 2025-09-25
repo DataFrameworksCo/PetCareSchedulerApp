@@ -740,28 +740,7 @@ export class DatabaseStorage implements IStorage {
     
     const result = await db
       .select({
-        id: appointments.id,
-        organizationId: appointments.organizationId,
-        clientId: appointments.clientId,
-        petId: appointments.petId,
-        locationId: appointments.locationId,
-        date: appointments.date,
-        time: appointments.time,
-        duration: appointments.duration,
-        service: appointments.service,
-        status: appointments.status,
-        notes: appointments.notes,
-        checkedInAt: appointments.checkedInAt,
-        checkedOutAt: appointments.checkedOutAt,
-        noShow: appointments.noShow,
-        isMultiService: appointments.isMultiService,
-        parentAppointmentId: appointments.parentAppointmentId,
-        serviceBundle: appointments.serviceBundle,
-        recurringScheduleId: appointments.recurringScheduleId,
-        endDate: appointments.endDate,
-        boardingDays: appointments.boardingDays,
-        createdAt: appointments.createdAt,
-        updatedAt: appointments.updatedAt,
+        appointment: appointments,
         client: clients,
         pet: pets,
         location: locations,
@@ -773,28 +752,7 @@ export class DatabaseStorage implements IStorage {
       .where(and(...whereConditions));
     
     return result.map(row => ({
-      id: row.id,
-      organizationId: row.organizationId,
-      clientId: row.clientId,
-      petId: row.petId,
-      locationId: row.locationId,
-      date: row.date,
-      time: row.time,
-      duration: row.duration,
-      service: row.service,
-      status: row.status,
-      notes: row.notes,
-      checkedInAt: row.checkedInAt,
-      checkedOutAt: row.checkedOutAt,
-      noShow: row.noShow,
-      isMultiService: row.isMultiService,
-      parentAppointmentId: row.parentAppointmentId,
-      serviceBundle: row.serviceBundle,
-      recurringScheduleId: row.recurringScheduleId,
-      endDate: row.endDate,
-      boardingDays: row.boardingDays,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
+      ...row.appointment,
       client: row.client,
       pet: row.pet,
       location: row.location,
@@ -2981,7 +2939,7 @@ export class DatabaseStorage implements IStorage {
               // Update last booked date
               await db.update(recurringAppointments)
                 .set({ 
-                  lastBooked: this.formatDateForStorage(nextDate)
+                  lastBooked: new Date()
                 })
                 .where(eq(recurringAppointments.id, schedule.id));
               scheduleUpdated = true;
