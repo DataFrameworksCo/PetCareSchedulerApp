@@ -767,7 +767,7 @@ export default function GroomingCalendar() {
                         >
                           <div className="font-medium truncate flex items-center gap-1">
                             {clientName || 'Unknown Client'}
-                            {appointment.notes?.includes('Recurring Schedule ID') && (
+                            {(appointment.recurringScheduleId || appointment.notes?.includes('Recurring Schedule ID')) && (
                               <Repeat className="h-3 w-3 flex-shrink-0" title="Recurring appointment" />
                             )}
                           </div>

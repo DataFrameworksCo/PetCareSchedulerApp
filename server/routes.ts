@@ -2965,6 +2965,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("Processed data for creation:", data);
       const schedule = await storage.createRecurringSchedule(data);
       console.log("Created schedule:", schedule);
+      
+      // Immediately generate appointments for this recurring schedule
+      console.log(`🔄 Processing recurring schedules to generate appointments for new schedule ${schedule.id}...`);
+      const result = await storage.processRecurringSchedules(organizationId);
+      console.log(`✅ Generated ${result.created} new appointments from recurring schedule`);
+      
       res.status(201).json(schedule);
     } catch (error) {
       console.error("Error creating recurring schedule:", error);
