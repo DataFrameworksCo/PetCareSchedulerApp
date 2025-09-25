@@ -342,12 +342,16 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
           throw new Error("Please select both client and pet for recurring appointments");
         }
         
+        // Calculate dayOfWeek from the selected date
+        const selectedDate = new Date(appointmentData.date);
+        const calculatedDayOfWeek = selectedDate.getDay(); // 0 = Sunday, 6 = Saturday
+        
         const recurringData = {
           clientId: appointmentData.clientId,
           petId: appointmentData.petId,
           serviceTemplateId: null,
           frequency: frequency,
-          dayOfWeek: dayOfWeek,
+          dayOfWeek: dayOfWeek !== undefined ? dayOfWeek : calculatedDayOfWeek,
           preferredTime: appointmentData.time,
           startDate: appointmentData.date,
           endDate: recurringEndDate || null,

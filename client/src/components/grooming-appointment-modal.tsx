@@ -315,12 +315,16 @@ export default function GroomingAppointmentModal({
         return response.json();
       } else if (data.makeRecurring) {
         // Create recurring schedule
+        // Calculate dayOfWeek from the selected date
+        const selectedDate = new Date(data.date);
+        const calculatedDayOfWeek = selectedDate.getDay(); // 0 = Sunday, 6 = Saturday
+        
         const recurringData = {
           clientId: data.clientId,
           petId: data.petId,
           serviceTemplateId: null,
           frequency: data.frequency,
-          dayOfWeek: data.dayOfWeek,
+          dayOfWeek: data.dayOfWeek !== undefined ? data.dayOfWeek : calculatedDayOfWeek,
           preferredTime: data.time,
           startDate: data.date,
           endDate: data.recurringEndDate || null,
