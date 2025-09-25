@@ -3088,6 +3088,113 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Recurring Appointment Overrides API
+  app.get("/api/recurring-schedules/:id/overrides", requireAuth, async (req, res) => {
+    try {
+      const recurringScheduleId = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
+      
+      const overrides = await storage.getRecurringScheduleOverrides(recurringScheduleId, organizationId);
+      res.json(overrides);
+    } catch (error) {
+      console.error("Error fetching recurring schedule overrides:", error);
+      res.status(500).json({ message: "Failed to fetch recurring schedule overrides" });
+    }
+  });
+
+  app.post("/api/recurring-schedules/:id/overrides", requireAuth, async (req, res) => {
+    try {
+      const recurringScheduleId = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
+      
+      // Validate required fields
+      if (!req.body.overrideType || !req.body.originalDate || !req.body.originalTime) {
+        return res.status(400).json({ 
+          message: "Override type, original date, and original time are required" 
+        });
+      }
+
+      // Validate override type
+      if (!['skip', 'reschedule'].includes(req.body.overrideType)) {
+        return res.status(400).json({ 
+          message: "Override type must be 'skip' or 'reschedule'" 
+        });
+      }
+
+      // For reschedule, validate new date and time are provided
+      if (req.body.overrideType === 'reschedule') {
+        if (!req.body.newDate || !req.body.newTime) {
+          return res.status(400).json({ 
+            message: "New date and time are required for reschedule overrides" 
+          });
+        }
+      }
+
+      const data = {
+        ...req.body,
+        organizationId,
+        recurringScheduleId,
+        newLocationId: req.body.newLocationId ? parseInt(req.body.newLocationId) : null
+      };
+
+      const override = await storage.createRecurringScheduleOverride(data);
+      console.log(`✅ Created ${req.body.overrideType} override for recurring schedule ${recurringScheduleId} on ${req.body.originalDate} at ${req.body.originalTime}`);
+      
+      res.status(201).json(override);
+    } catch (error) {
+      console.error("Error creating recurring schedule override:", error);
+      res.status(500).json({ message: "Failed to create recurring schedule override", error: error.message });
+    }
+  });
+
+  app.patch("/api/recurring-schedules/overrides/:overrideId", requireAuth, async (req, res) => {
+    try {
+      const overrideId = parseInt(req.params.overrideId);
+      const organizationId = (req.session as any).organizationId;
+
+      // Validate override type if provided
+      if (req.body.overrideType && !['skip', 'reschedule'].includes(req.body.overrideType)) {
+        return res.status(400).json({ 
+          message: "Override type must be 'skip' or 'reschedule'" 
+        });
+      }
+
+      const updateData = { 
+        ...req.body,
+        newLocationId: req.body.newLocationId ? parseInt(req.body.newLocationId) : undefined
+      };
+
+      const updatedOverride = await storage.updateRecurringScheduleOverride(overrideId, organizationId, updateData);
+      if (!updatedOverride) {
+        return res.status(404).json({ message: "Recurring schedule override not found" });
+      }
+
+      console.log(`✅ Updated recurring schedule override ${overrideId}`);
+      res.json(updatedOverride);
+    } catch (error) {
+      console.error("Error updating recurring schedule override:", error);
+      res.status(500).json({ message: "Failed to update recurring schedule override", error: error.message });
+    }
+  });
+
+  app.delete("/api/recurring-schedules/overrides/:overrideId", requireAuth, async (req, res) => {
+    try {
+      const overrideId = parseInt(req.params.overrideId);
+      const organizationId = (req.session as any).organizationId;
+
+      const success = await storage.deleteRecurringScheduleOverride(overrideId, organizationId);
+      if (!success) {
+        return res.status(404).json({ message: "Recurring schedule override not found" });
+      }
+
+      console.log(`✅ Deleted recurring schedule override ${overrideId}`);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting recurring schedule override:", error);
+      res.status(500).json({ message: "Failed to delete recurring schedule override" });
+    }
+  });
+
   // Inventory Management API
   app.get("/api/inventory", requireAuth, async (req, res) => {
     try {

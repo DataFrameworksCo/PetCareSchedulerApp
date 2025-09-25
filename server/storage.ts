@@ -1,4 +1,4 @@
-import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, appointmentReminders, kennels, kennelAssignments, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment } from "@shared/schema";
+import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, recurringAppointmentOverrides, appointmentReminders, kennels, kennelAssignments, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type RecurringAppointmentOverride, type InsertRecurringAppointmentOverride, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, gte, lte, sql, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -220,6 +220,12 @@ export interface IStorage {
   stopRecurringSchedule(id: number, organizationId: number): Promise<boolean>;
   deleteFutureAppointmentsForSchedule(recurringScheduleId: number, organizationId: number): Promise<number>;
   processRecurringSchedules(organizationId?: number): Promise<{ created: number; updated: number }>;
+
+  // Recurring Appointment Overrides
+  getRecurringScheduleOverrides(recurringScheduleId: number, organizationId: number): Promise<RecurringAppointmentOverride[]>;
+  createRecurringScheduleOverride(data: InsertRecurringAppointmentOverride): Promise<RecurringAppointmentOverride>;
+  updateRecurringScheduleOverride(id: number, organizationId: number, data: Partial<InsertRecurringAppointmentOverride>): Promise<RecurringAppointmentOverride | undefined>;
+  deleteRecurringScheduleOverride(id: number, organizationId: number): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -3010,6 +3016,47 @@ export class DatabaseStorage implements IStorage {
     }
 
     return { created, updated };
+  }
+
+  // Recurring Appointment Overrides Implementation
+  async getRecurringScheduleOverrides(recurringScheduleId: number, organizationId: number): Promise<RecurringAppointmentOverride[]> {
+    return await db.select()
+      .from(recurringAppointmentOverrides)
+      .where(and(
+        eq(recurringAppointmentOverrides.recurringScheduleId, recurringScheduleId),
+        eq(recurringAppointmentOverrides.organizationId, organizationId)
+      ))
+      .orderBy(asc(recurringAppointmentOverrides.originalDate), asc(recurringAppointmentOverrides.originalTime));
+  }
+
+  async createRecurringScheduleOverride(data: InsertRecurringAppointmentOverride): Promise<RecurringAppointmentOverride> {
+    const [override] = await db.insert(recurringAppointmentOverrides).values(data).returning();
+    return override;
+  }
+
+  async updateRecurringScheduleOverride(id: number, organizationId: number, data: Partial<InsertRecurringAppointmentOverride>): Promise<RecurringAppointmentOverride | undefined> {
+    const [override] = await db.update(recurringAppointmentOverrides)
+      .set({ ...data, updatedAt: new Date() })
+      .where(and(
+        eq(recurringAppointmentOverrides.id, id),
+        eq(recurringAppointmentOverrides.organizationId, organizationId)
+      ))
+      .returning();
+    return override;
+  }
+
+  async deleteRecurringScheduleOverride(id: number, organizationId: number): Promise<boolean> {
+    try {
+      const result = await db.delete(recurringAppointmentOverrides)
+        .where(and(
+          eq(recurringAppointmentOverrides.id, id),
+          eq(recurringAppointmentOverrides.organizationId, organizationId)
+        ));
+      return true;
+    } catch (error) {
+      console.error("Error deleting recurring schedule override:", error);
+      return false;
+    }
   }
 
   private calculateNextBookingDate(schedule: any, fromDate: Date): Date | null {

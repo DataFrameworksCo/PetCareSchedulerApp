@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, timestamp, boolean, varchar, jsonb, index } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, timestamp, boolean, varchar, jsonb, index, unique } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -579,6 +579,24 @@ export const recurringAppointments = pgTable("recurring_appointments", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Recurring appointment overrides - for temporary changes to specific occurrences
+export const recurringAppointmentOverrides = pgTable("recurring_appointment_overrides", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  recurringScheduleId: integer("recurring_schedule_id").notNull().references(() => recurringAppointments.id, { onDelete: "cascade" }),
+  overrideType: text("override_type").notNull(), // "skip" | "reschedule"
+  originalDate: text("original_date").notNull(), // The date this override applies to
+  originalTime: text("original_time").notNull(), // The time this override applies to  
+  newDate: text("new_date"), // New date for reschedule (null for skip)
+  newTime: text("new_time"), // New time for reschedule (null for skip)
+  newLocationId: integer("new_location_id").references(() => locations.id), // New location for reschedule
+  notes: text("notes"), // Optional notes about the override
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  // Index to ensure efficient querying of overrides by schedule and date
+  index("idx_override_occurrence").on(table.recurringScheduleId, table.originalDate, table.originalTime)
+]);
 
 // Appointment Reminders Log
 export const appointmentReminders = pgTable("appointment_reminders", {
@@ -942,6 +960,12 @@ export const insertRecurringAppointmentSchema = createInsertSchema(recurringAppo
   createdAt: true,
 });
 
+export const insertRecurringAppointmentOverrideSchema = createInsertSchema(recurringAppointmentOverrides).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertAppointmentReminderSchema = createInsertSchema(appointmentReminders).omit({
   id: true,
   createdAt: true,
@@ -986,6 +1010,8 @@ export type InsertWaitlist = z.infer<typeof insertWaitlistSchema>;
 export type Waitlist = typeof waitlist.$inferSelect;
 export type InsertRecurringAppointment = z.infer<typeof insertRecurringAppointmentSchema>;
 export type RecurringAppointment = typeof recurringAppointments.$inferSelect;
+export type InsertRecurringAppointmentOverride = z.infer<typeof insertRecurringAppointmentOverrideSchema>;
+export type RecurringAppointmentOverride = typeof recurringAppointmentOverrides.$inferSelect;
 export type InsertAppointmentReminder = z.infer<typeof insertAppointmentReminderSchema>;
 export type AppointmentReminder = typeof appointmentReminders.$inferSelect;
 export type InsertTag = z.infer<typeof insertTagSchema>;
