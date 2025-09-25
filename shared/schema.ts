@@ -132,6 +132,7 @@ export const appointments = pgTable("appointments", {
   
   // Recurring appointment support
   recurringScheduleId: integer("recurring_schedule_id").references(() => recurringAppointments.id),
+  overrideId: integer("override_id").references(() => recurringAppointmentOverrides.id), // Link to override if this appointment was modified
   
   // Date range support for boarding
   endDate: text("end_date"), // For boarding services that span multiple days
@@ -576,7 +577,31 @@ export const recurringAppointments = pgTable("recurring_appointments", {
   nextScheduledDate: text("next_scheduled_date"),
   autoBook: boolean("auto_book").default(false), // Automatically create appointments
   lastBooked: timestamp("last_booked"),
+  // New fields for enhanced editing functionality
+  defaultDuration: text("default_duration").default("60"), // Default appointment duration in minutes
+  timezone: text("timezone").default("America/New_York"), // Timezone for proper scheduling
   createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Recurring Appointment Overrides - for temporary schedule changes
+export const recurringAppointmentOverrides = pgTable("recurring_appointment_overrides", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  recurringScheduleId: integer("recurring_schedule_id").notNull().references(() => recurringAppointments.id),
+  originalDate: text("original_date").notNull(), // The original date this was supposed to occur
+  overrideType: text("override_type").notNull(), // 'reschedule', 'skip', 'one_time'
+  // Override details (only for reschedule/one_time)
+  overrideDate: text("override_date"), // New date if rescheduled
+  overrideTime: text("override_time"), // New time if different
+  overrideDuration: text("override_duration"), // New duration if different
+  // Auto-revert settings
+  autoRevertDate: text("auto_revert_date"), // Date to automatically revert back to normal schedule
+  isActive: boolean("is_active").default(true),
+  notes: text("notes"), // Reason for override
+  createdBy: integer("created_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 // Appointment Reminders Log
@@ -1273,6 +1298,12 @@ export const insertRecurringScheduleSchema = createInsertSchema(recurringAppoint
   updatedAt: true,
 });
 
+export const insertRecurringAppointmentOverrideSchema = createInsertSchema(recurringAppointmentOverrides).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertPetHealthRecordSchema = createInsertSchema(petHealthRecords).omit({
   id: true,
   createdAt: true,
@@ -1330,6 +1361,9 @@ export const insertBusinessMetricSchema = createInsertSchema(businessMetrics).om
 // Type exports for new features
 export type InsertRecurringSchedule = z.infer<typeof insertRecurringScheduleSchema>;
 export type RecurringSchedule = typeof recurringAppointments.$inferSelect;
+
+export type InsertRecurringAppointmentOverride = z.infer<typeof insertRecurringAppointmentOverrideSchema>;
+export type RecurringAppointmentOverride = typeof recurringAppointmentOverrides.$inferSelect;
 
 export type InsertPetHealthRecord = z.infer<typeof insertPetHealthRecordSchema>;
 export type PetHealthRecord = typeof petHealthRecords.$inferSelect;
