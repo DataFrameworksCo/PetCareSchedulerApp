@@ -2908,8 +2908,7 @@ export class DatabaseStorage implements IStorage {
               // Update last booked date
               await db.update(recurringAppointments)
                 .set({ 
-                  lastBookedDate: this.formatDateForStorage(nextDate),
-                  updatedAt: new Date()
+                  lastBookedDate: this.formatDateForStorage(nextDate)
                 })
                 .where(eq(recurringAppointments.id, schedule.id));
               scheduleUpdated = true;
@@ -2923,8 +2922,7 @@ export class DatabaseStorage implements IStorage {
           if (scheduleUpdated && nextDate) {
             await db.update(recurringAppointments)
               .set({ 
-                nextBookingDate: this.formatDateForStorage(nextDate),
-                updatedAt: new Date()
+                nextBookingDate: this.formatDateForStorage(nextDate)
               })
               .where(eq(recurringAppointments.id, schedule.id));
             updated++;
