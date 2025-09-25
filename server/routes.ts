@@ -2980,6 +2980,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get a single recurring schedule for editing
+  app.get("/api/recurring-schedules/:id", requireAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
+      
+      const schedule = await storage.getRecurringScheduleById(id, organizationId);
+      if (!schedule) {
+        return res.status(404).json({ message: "Recurring schedule not found" });
+      }
+      
+      res.json(schedule);
+    } catch (error) {
+      console.error("Error fetching recurring schedule:", error);
+      res.status(500).json({ message: "Failed to fetch recurring schedule" });
+    }
+  });
+
+  // Update a recurring schedule with full edit capabilities
+  app.put("/api/recurring-schedules/:id", requireAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const organizationId = (req.session as any).organizationId;
+      
+      console.log(`🔄 Editing recurring schedule ${id} with data:`, req.body);
+      
+      // Validate required fields
+      if (!req.body.clientId || !req.body.petId) {
+        return res.status(400).json({ message: "Client ID and Pet ID are required" });
+      }
+      
+      const updateData = { 
+        ...req.body, 
+        // Ensure proper data types
+        clientId: parseInt(req.body.clientId),
+        petId: parseInt(req.body.petId),
+        dayOfWeek: req.body.dayOfWeek ? parseInt(req.body.dayOfWeek) : null
+      };
+      
+      const updatedSchedule = await storage.updateRecurringSchedule(id, organizationId, updateData);
+      if (!updatedSchedule) {
+        return res.status(404).json({ message: "Recurring schedule not found" });
+      }
+      
+      // Regenerate future appointments for this recurring schedule
+      console.log(`🔄 Regenerating appointments for updated recurring schedule ${id}...`);
+      const result = await storage.processRecurringSchedules(organizationId);
+      console.log(`✅ Regenerated ${result.created} new appointments from updated recurring schedule`);
+      
+      res.json(updatedSchedule);
+    } catch (error) {
+      console.error("Error updating recurring schedule:", error);
+      res.status(500).json({ message: "Failed to update recurring schedule", error: error.message });
+    }
+  });
+
   app.patch("/api/recurring-schedules/:id", requireAuth, async (req, res) => {
     try {
       const id = parseInt(req.params.id);

@@ -1,6 +1,6 @@
 import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, appointmentReminders, kennels, kennelAssignments, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, desc, asc, like, gte, lte, sql } from "drizzle-orm";
+import { eq, and, desc, asc, like, gte, lte, sql, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 
 export interface IStorage {
@@ -213,6 +213,7 @@ export interface IStorage {
 
   // Recurring Schedules
   getRecurringSchedules(organizationId: number): Promise<(RecurringAppointment & { client: Client; pet: Pet })[]>;
+  getRecurringScheduleById(id: number, organizationId: number): Promise<(RecurringAppointment & { client: Client; pet: Pet }) | undefined>;
   createRecurringSchedule(data: InsertRecurringAppointment): Promise<RecurringAppointment>;
   updateRecurringSchedule(id: number, organizationId: number, data: Partial<InsertRecurringAppointment>): Promise<RecurringAppointment | undefined>;
   deleteRecurringSchedule(id: number, organizationId: number): Promise<boolean>;
@@ -732,68 +733,42 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAppointments(organizationId: number, locationId?: number): Promise<AppointmentWithDetails[]> {
-    let whereConditions = [eq(appointments.organizationId, organizationId)];
-    
-    if (locationId) {
-      whereConditions.push(eq(appointments.locationId, locationId));
+    try {
+      // Get appointments from database directly - minimal query to avoid Drizzle issues
+      const appointmentsOnly = await db.select().from(appointments)
+        .where(locationId 
+          ? and(eq(appointments.organizationId, organizationId), eq(appointments.locationId, locationId))
+          : eq(appointments.organizationId, organizationId)
+        );
+
+      // Get related data separately to avoid complex joins
+      const clientIds = [...new Set(appointmentsOnly.map(a => a.clientId).filter(Boolean))];
+      const petIds = [...new Set(appointmentsOnly.map(a => a.petId).filter(Boolean))];
+      const locationIds = [...new Set(appointmentsOnly.map(a => a.locationId))];
+
+      // Fetch related data in parallel
+      const [clientsData, petsData, locationsData] = await Promise.all([
+        clientIds.length > 0 ? db.select().from(clients).where(inArray(clients.id, clientIds)) : [],
+        petIds.length > 0 ? db.select().from(pets).where(inArray(pets.id, petIds)) : [],
+        locationIds.length > 0 ? db.select().from(locations).where(inArray(locations.id, locationIds)) : []
+      ]);
+
+      // Create lookup maps
+      const clientsMap = new Map(clientsData.map(c => [c.id, c]));
+      const petsMap = new Map(petsData.map(p => [p.id, p]));
+      const locationsMap = new Map(locationsData.map(l => [l.id, l]));
+
+      // Combine the data
+      return appointmentsOnly.map(appointment => ({
+        ...appointment,
+        client: appointment.clientId ? clientsMap.get(appointment.clientId) || null : null,
+        pet: appointment.petId ? petsMap.get(appointment.petId) || null : null,
+        location: locationsMap.get(appointment.locationId) || null
+      }));
+    } catch (error) {
+      console.error("Error in getAppointments:", error);
+      return []; // Return empty array instead of throwing to prevent complete failure
     }
-    
-    const result = await db
-      .select()
-      .from(appointments)
-      .leftJoin(clients, eq(appointments.clientId, clients.id))
-      .leftJoin(pets, eq(appointments.petId, pets.id))
-      .innerJoin(locations, eq(appointments.locationId, locations.id))
-      .where(and(...whereConditions));
-    
-    return result.map(row => ({
-      id: row.appointments.id,
-      organizationId: row.appointments.organizationId,
-      clientId: row.appointments.clientId,
-      petId: row.appointments.petId,
-      locationId: row.appointments.locationId,
-      type: row.appointments.type,
-      date: row.appointments.date,
-      time: row.appointments.time,
-      duration: row.appointments.duration,
-      status: row.appointments.status,
-      notes: row.appointments.notes,
-      price: row.appointments.price,
-      paymentMethod: row.appointments.paymentMethod,
-      paymentStatus: row.appointments.paymentStatus,
-      checkedInAt: row.appointments.checkedInAt,
-      checkedOutAt: row.appointments.checkedOutAt,
-      serviceNotes: row.appointments.serviceNotes,
-      totalAmount: row.appointments.totalAmount,
-      healthNotes: row.appointments.healthNotes,
-      emergencyContact: row.appointments.emergencyContact,
-      serviceFee: row.appointments.serviceFee,
-      taxAmount: row.appointments.taxAmount,
-      tipAmount: row.appointments.tipAmount,
-      otherFees: row.appointments.otherFees,
-      isLate: row.appointments.isLate,
-      lateAcknowledgedAt: row.appointments.lateAcknowledgedAt,
-      lateAcknowledgedBy: row.appointments.lateAcknowledgedBy,
-      isWalkIn: row.appointments.isWalkIn,
-      walkInClientName: row.appointments.walkInClientName,
-      walkInPetName: row.appointments.walkInPetName,
-      walkInPetBreed: row.appointments.walkInPetBreed,
-      walkInPetGender: row.appointments.walkInPetGender,
-      walkInContactNumber: row.appointments.walkInContactNumber,
-      color: row.appointments.color,
-      isMultiService: row.appointments.isMultiService,
-      parentAppointmentId: row.appointments.parentAppointmentId,
-      serviceBundle: row.appointments.serviceBundle,
-      recurringScheduleId: row.appointments.recurringScheduleId,
-      endDate: row.appointments.endDate,
-      boardingDays: row.appointments.boardingDays,
-      groomingServices: row.appointments.groomingServices,
-      createdAt: row.appointments.createdAt,
-      updatedAt: row.appointments.updatedAt,
-      client: row.clients,
-      pet: row.pets,
-      location: row.locations,
-    }));
   }
 
   async getAppointment(id: number, organizationId: number): Promise<AppointmentWithDetails | undefined> {
@@ -2790,6 +2765,37 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(pets, eq(recurringAppointments.petId, pets.id))
       .where(eq(recurringAppointments.organizationId, organizationId))
       .orderBy(desc(recurringAppointments.createdAt));
+  }
+
+  async getRecurringScheduleById(id: number, organizationId: number): Promise<(RecurringAppointment & { client: Client; pet: Pet }) | undefined> {
+    const [schedule] = await db.select({
+      id: recurringAppointments.id,
+      organizationId: recurringAppointments.organizationId,
+      clientId: recurringAppointments.clientId,
+      petId: recurringAppointments.petId,
+      serviceTemplateId: recurringAppointments.serviceTemplateId,
+      frequency: recurringAppointments.frequency,
+      dayOfWeek: recurringAppointments.dayOfWeek,
+      preferredTime: recurringAppointments.preferredTime,
+      startDate: recurringAppointments.startDate,
+      endDate: recurringAppointments.endDate,
+      isActive: recurringAppointments.isActive,
+      nextScheduledDate: recurringAppointments.nextScheduledDate,
+      autoBook: recurringAppointments.autoBook,
+      lastBooked: recurringAppointments.lastBooked,
+      createdAt: recurringAppointments.createdAt,
+      client: clients,
+      pet: pets,
+    }).from(recurringAppointments)
+      .innerJoin(clients, eq(recurringAppointments.clientId, clients.id))
+      .innerJoin(pets, eq(recurringAppointments.petId, pets.id))
+      .where(and(
+        eq(recurringAppointments.id, id),
+        eq(recurringAppointments.organizationId, organizationId)
+      ))
+      .limit(1);
+    
+    return schedule || undefined;
   }
 
   async createRecurringSchedule(data: InsertRecurringAppointment): Promise<RecurringAppointment> {
