@@ -334,7 +334,33 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
   const createMutation = useMutation({
     mutationFn: async (data: FormData) => {
       // Remove checkInImmediately from the appointment data
-      const { checkInImmediately, ...appointmentData } = data;
+      const { checkInImmediately, makeRecurring, frequency, recurringEndDate, dayOfWeek, ...appointmentData } = data;
+      
+      if (makeRecurring) {
+        // Create recurring schedule instead of single appointment
+        if (!appointmentData.clientId || !appointmentData.petId) {
+          throw new Error("Please select both client and pet for recurring appointments");
+        }
+        
+        const recurringData = {
+          clientId: appointmentData.clientId,
+          petId: appointmentData.petId,
+          serviceTemplateId: null,
+          frequency: frequency,
+          dayOfWeek: dayOfWeek,
+          preferredTime: appointmentData.time,
+          startDate: appointmentData.date,
+          endDate: recurringEndDate || null,
+          isActive: true,
+          nextScheduledDate: appointmentData.date,
+          autoBook: false,
+          lastBooked: null,
+        };
+        
+        console.log("Creating recurring schedule with data:", recurringData);
+        const response: any = await apiRequest("POST", "/api/recurring-schedules", recurringData);
+        return response;
+      }
       
       // Calculate boarding days if this is a boarding appointment with endDate
       if (appointmentData.type === "boarding" && appointmentData.endDate && appointmentData.date) {
@@ -375,10 +401,18 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
     },
     onSuccess: (response, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"] });
       if (variables.locationId) {
         queryClient.invalidateQueries({ queryKey: ["/api/appointments", variables.locationId] });
       }
-      toast({ title: "Success", description: "Appointment created successfully" });
+      
+      const isRecurring = variables.makeRecurring;
+      toast({ 
+        title: "Success", 
+        description: isRecurring 
+          ? "Recurring schedule created successfully! Appointments will appear on the calendar."
+          : "Appointment created successfully" 
+      });
       onOpenChange(false);
       form.reset();
     },

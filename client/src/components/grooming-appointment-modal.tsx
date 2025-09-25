@@ -289,47 +289,92 @@ export default function GroomingAppointmentModal({
 
   const createMutation = useMutation({
     mutationFn: async (data: GroomingFormData) => {
-      // Transform the grooming form data to match appointment schema
-      const appointmentData = {
-        clientId: data.isWalkIn ? undefined : data.clientId,
-        petId: data.isWalkIn ? undefined : data.petId,
-        locationId: locations.length > 0 ? locations[0].id : 1,
-        type: "grooming",
-        date: data.date,
-        time: data.time,
-        duration: "60", // Default grooming duration
-        status: "scheduled",
-        notes: data.notes || "",
-        price: data.price || "0.00",
-        groomingServices: data.groomingServices,
-        color: data.color,
-        isWalkIn: data.isWalkIn,
-        walkInClientName: data.walkInClientName,
-        walkInPetName: data.walkInPetName,
-        walkInPetBreed: data.walkInPetBreed,
-        walkInPetGender: data.walkInPetGender,
-        walkInContactNumber: data.walkInContactNumber,
-      };
-      
       if (appointment) {
         // Update existing appointment
+        const appointmentData = {
+          clientId: data.isWalkIn ? undefined : data.clientId,
+          petId: data.isWalkIn ? undefined : data.petId,
+          locationId: locations.length > 0 ? locations[0].id : 1,
+          type: "grooming",
+          date: data.date,
+          time: data.time,
+          duration: "60", // Default grooming duration
+          status: "scheduled",
+          notes: data.notes || "",
+          price: data.price || "0.00",
+          groomingServices: data.groomingServices,
+          color: data.color,
+          isWalkIn: data.isWalkIn,
+          walkInClientName: data.walkInClientName,
+          walkInPetName: data.walkInPetName,
+          walkInPetBreed: data.walkInPetBreed,
+          walkInPetGender: data.walkInPetGender,
+          walkInContactNumber: data.walkInContactNumber,
+        };
         const response = await apiRequest("PUT", `/api/appointments/${appointment.id}`, appointmentData);
         return response.json();
+      } else if (data.makeRecurring) {
+        // Create recurring schedule
+        const recurringData = {
+          clientId: data.clientId,
+          petId: data.petId,
+          serviceTemplateId: null,
+          frequency: data.frequency,
+          dayOfWeek: data.dayOfWeek,
+          preferredTime: data.time,
+          startDate: data.date,
+          endDate: data.recurringEndDate || null,
+          isActive: true,
+          nextScheduledDate: data.date,
+          autoBook: false,
+          lastBooked: null,
+        };
+        
+        console.log("Creating recurring schedule with data:", recurringData);
+        const response = await apiRequest("POST", "/api/recurring-schedules", recurringData);
+        return response.json();
       } else {
-        // Create new appointment  
+        // Create single appointment  
+        const appointmentData = {
+          clientId: data.isWalkIn ? undefined : data.clientId,
+          petId: data.isWalkIn ? undefined : data.petId,
+          locationId: locations.length > 0 ? locations[0].id : 1,
+          type: "grooming",
+          date: data.date,
+          time: data.time,
+          duration: "60", // Default grooming duration
+          status: "scheduled",
+          notes: data.notes || "",
+          price: data.price || "0.00",
+          groomingServices: data.groomingServices,
+          color: data.color,
+          isWalkIn: data.isWalkIn,
+          walkInClientName: data.walkInClientName,
+          walkInPetName: data.walkInPetName,
+          walkInPetBreed: data.walkInPetBreed,
+          walkInPetGender: data.walkInPetGender,
+          walkInContactNumber: data.walkInContactNumber,
+        };
         const response = await apiRequest("POST", "/api/appointments", appointmentData);
         return response.json();
       }
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"] });
       // Also invalidate location-specific queries
       if (data.locationId) {
         queryClient.invalidateQueries({ queryKey: [`/api/appointments?locationId=${data.locationId}`] });
       }
+      
+      const isRecurring = form.getValues("makeRecurring");
       toast({ 
         title: "Success", 
-        description: appointment ? "Appointment updated successfully" : "Grooming appointment created successfully" 
+        description: appointment 
+          ? "Appointment updated successfully" 
+          : isRecurring 
+            ? "Recurring schedule created successfully! Appointments will appear on the calendar."
+            : "Grooming appointment created successfully" 
       });
       
       // Set client name for schedule more modal
@@ -341,8 +386,8 @@ export default function GroomingAppointmentModal({
       onOpenChange(false);
       form.reset();
       
-      // Show schedule more modal after successful creation (not for edits)
-      if (!appointment) {
+      // Show schedule more modal after successful creation (not for edits or recurring)
+      if (!appointment && !isRecurring) {
         setScheduleMoreModalOpen(true);
       }
     },
