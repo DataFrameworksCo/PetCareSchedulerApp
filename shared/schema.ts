@@ -130,6 +130,9 @@ export const appointments = pgTable("appointments", {
   parentAppointmentId: integer("parent_appointment_id").references(() => appointments.id),
   serviceBundle: jsonb("service_bundle"), // Array of services: [{type: 'grooming', date: '2024-01-01', time: '10:00', duration: '60'}, {type: 'boarding', startDate: '2024-01-01', endDate: '2024-01-03'}]
   
+  // Recurring appointment support
+  recurringScheduleId: integer("recurring_schedule_id").references(() => recurringAppointments.id),
+  
   // Date range support for boarding
   endDate: text("end_date"), // For boarding services that span multiple days
   boardingDays: integer("boarding_days"), // Number of days for boarding
