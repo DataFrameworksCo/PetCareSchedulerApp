@@ -2832,8 +2832,7 @@ export class DatabaseStorage implements IStorage {
       // Set isActive to false
       await db.update(recurringAppointments)
         .set({ 
-          isActive: false,
-          updatedAt: new Date()
+          isActive: false
         })
         .where(and(eq(recurringAppointments.id, id), eq(recurringAppointments.organizationId, organizationId)));
       
@@ -2882,7 +2881,23 @@ export class DatabaseStorage implements IStorage {
         ? and(eq(recurringAppointments.isActive, true), eq(recurringAppointments.organizationId, organizationId))
         : eq(recurringAppointments.isActive, true);
 
-      const schedules = await db.select().from(recurringAppointments)
+      const schedules = await db.select({
+        id: recurringAppointments.id,
+        organizationId: recurringAppointments.organizationId,
+        clientId: recurringAppointments.clientId,
+        petId: recurringAppointments.petId,
+        serviceTemplateId: recurringAppointments.serviceTemplateId,
+        frequency: recurringAppointments.frequency,
+        dayOfWeek: recurringAppointments.dayOfWeek,
+        preferredTime: recurringAppointments.preferredTime,
+        startDate: recurringAppointments.startDate,
+        endDate: recurringAppointments.endDate,
+        isActive: recurringAppointments.isActive,
+        nextScheduledDate: recurringAppointments.nextScheduledDate,
+        autoBook: recurringAppointments.autoBook,
+        lastBooked: recurringAppointments.lastBooked,
+        createdAt: recurringAppointments.createdAt,
+      }).from(recurringAppointments)
         .where(whereClause)
         .orderBy(recurringAppointments.startDate);
 
@@ -2896,12 +2911,12 @@ export class DatabaseStorage implements IStorage {
           // Determine starting date for appointments
           let nextDate: Date | null = null;
           
-          if (!schedule.lastBookedDate) {
+          if (!schedule.lastBooked) {
             // First time processing - start from the schedule's start date
             nextDate = new Date(schedule.startDate + 'T00:00:00');
           } else {
             // Resume from where we left off
-            const lastBookedDate = new Date(schedule.lastBookedDate + 'T00:00:00');
+            const lastBookedDate = new Date(schedule.lastBooked + 'T00:00:00');
             nextDate = this.calculateNextBookingDate(schedule, lastBookedDate);
           }
           
@@ -2915,7 +2930,9 @@ export class DatabaseStorage implements IStorage {
             }
 
             // Check if appointment already exists for this date
-            const existingAppointment = await db.select()
+            const existingAppointment = await db.select({
+              id: appointments.id,
+            })
               .from(appointments)
               .where(and(
                 eq(appointments.organizationId, schedule.organizationId),
@@ -2964,7 +2981,7 @@ export class DatabaseStorage implements IStorage {
               // Update last booked date
               await db.update(recurringAppointments)
                 .set({ 
-                  lastBookedDate: this.formatDateForStorage(nextDate)
+                  lastBooked: this.formatDateForStorage(nextDate)
                 })
                 .where(eq(recurringAppointments.id, schedule.id));
               scheduleUpdated = true;
@@ -2978,7 +2995,7 @@ export class DatabaseStorage implements IStorage {
           if (scheduleUpdated && nextDate) {
             await db.update(recurringAppointments)
               .set({ 
-                nextBookingDate: this.formatDateForStorage(nextDate)
+                nextScheduledDate: this.formatDateForStorage(nextDate)
               })
               .where(eq(recurringAppointments.id, schedule.id));
             updated++;
