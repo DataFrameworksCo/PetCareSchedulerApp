@@ -25,6 +25,7 @@ import BatchCheckInModal from "@/components/batch-checkin-modal";
 import MultiPetCheckinModal from "@/components/multi-pet-checkin-modal";
 import MultiPetCheckoutModal from "@/components/multi-pet-checkout-modal";
 import SearchResults from "@/components/search-results";
+import ConvertToClientModal from "@/components/convert-to-client-modal";
 
 
 export default function BoardingCalendar() {
@@ -49,6 +50,8 @@ export default function BoardingCalendar() {
   const [multiPetCheckoutModalOpen, setMultiPetCheckoutModalOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<any>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [convertToClientOpen, setConvertToClientOpen] = useState(false);
+  const [convertAppointment, setConvertAppointment] = useState<AppointmentWithDetails | null>(null);
   const { currentLocationId } = useCurrentLocation();
 
   const { data: appointments = [], isLoading: appointmentsLoading } = useQuery<AppointmentWithDetails[]>({
@@ -188,6 +191,12 @@ export default function BoardingCalendar() {
     setSelectedAppointment(appointment);
     setSelectedDate(new Date(appointment.date)); // Set selected date for consistency
     setBoardingModalOpen(true);
+  };
+
+  const handleConvertToClient = (appointment: AppointmentWithDetails) => {
+    setConvertAppointment(appointment);
+    setConvertToClientOpen(true);
+    setAppointmentDetailsModalOpen(false);
   };
 
   const { toast } = useToast();
@@ -992,7 +1001,7 @@ export default function BoardingCalendar() {
         onCheckOut={handleCheckOut}
         onEdit={handleEditAppointment}
         onDelete={handleDeleteAppointment}
-        onConvertToClient={() => {}}
+        onConvertToClient={handleConvertToClient}
       />
 
       <BatchCheckInModal
@@ -1027,6 +1036,12 @@ export default function BoardingCalendar() {
             queryClient.invalidateQueries({ queryKey: [`/api/kennels?locationId=${currentLocationId}`] });
           }
         }}
+      />
+
+      <ConvertToClientModal
+        appointment={convertAppointment}
+        open={convertToClientOpen}
+        onOpenChange={setConvertToClientOpen}
       />
       </div>
 
