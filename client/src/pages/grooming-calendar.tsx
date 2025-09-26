@@ -21,6 +21,7 @@ import BatchCheckInModal from "@/components/batch-checkin-modal";
 import MultiPetCheckinModal from "@/components/multi-pet-checkin-modal";
 import MultiPetCheckoutModal from "@/components/multi-pet-checkout-modal";
 import SearchResults from "@/components/search-results";
+import ConvertToClientModal from "@/components/convert-to-client-modal";
 
 export default function GroomingCalendar() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -39,6 +40,8 @@ export default function GroomingCalendar() {
   const [multiPetCheckoutModalOpen, setMultiPetCheckoutModalOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<any>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [convertToClientOpen, setConvertToClientOpen] = useState(false);
+  const [convertAppointment, setConvertAppointment] = useState<AppointmentWithDetails | null>(null);
   const { currentLocationId } = useCurrentLocation();
 
   const { data: appointments = [], isLoading: appointmentsLoading } = useQuery<AppointmentWithDetails[]>({
@@ -151,6 +154,12 @@ export default function GroomingCalendar() {
   const handleMultiPetCheckOut = (client: any) => {
     setSelectedClient(client);
     setMultiPetCheckoutModalOpen(true);
+  };
+
+  const handleConvertToClient = (appointment: AppointmentWithDetails) => {
+    setConvertAppointment(appointment);
+    setConvertToClientOpen(true);
+    setAppointmentDetailsModalOpen(false);
   };
 
   const { toast } = useToast();
@@ -812,7 +821,7 @@ export default function GroomingCalendar() {
         onCheckOut={handleCheckOut}
         onEdit={handleEditAppointment}
         onDelete={handleDeleteAppointment}
-        onConvertToClient={() => {}}
+        onConvertToClient={handleConvertToClient}
       />
 
       <CheckInModal
@@ -846,6 +855,12 @@ export default function GroomingCalendar() {
         onOpenChange={setMultiPetCheckoutModalOpen}
         client={selectedClient}
         onSuccess={() => queryClient.invalidateQueries({ queryKey: ["/api/appointments"] })}
+      />
+
+      <ConvertToClientModal
+        appointment={convertAppointment}
+        open={convertToClientOpen}
+        onOpenChange={setConvertToClientOpen}
       />
       </div>
 
@@ -1093,7 +1108,7 @@ export default function GroomingCalendar() {
           setCreateModalOpen(true);
         }}
         onDelete={handleDeleteAppointment}
-        onConvertToClient={() => {}}
+        onConvertToClient={handleConvertToClient}
       />
 
       <CheckInModal
