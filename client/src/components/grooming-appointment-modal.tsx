@@ -364,12 +364,14 @@ export default function GroomingAppointmentModal({
       }
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      // Invalidate all appointment-related queries
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          const key = query.queryKey[0];
+          return typeof key === 'string' && key.includes('/api/appointments');
+        }
+      });
       queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"] });
-      // Also invalidate location-specific queries
-      if (data.locationId) {
-        queryClient.invalidateQueries({ queryKey: [`/api/appointments?locationId=${data.locationId}`] });
-      }
       
       const isRecurring = form.getValues("makeRecurring");
       toast({ 

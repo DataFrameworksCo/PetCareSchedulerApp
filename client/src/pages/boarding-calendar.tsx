@@ -55,10 +55,10 @@ export default function BoardingCalendar() {
   const { currentLocationId } = useCurrentLocation();
 
   const { data: appointments = [], isLoading: appointmentsLoading } = useQuery<AppointmentWithDetails[]>({
-    queryKey: currentLocationId ? [`/api/appointments?locationId=${currentLocationId}`] : ["/api/appointments"],
+    queryKey: ["/api/appointments", currentLocationId || "all"],
     enabled: currentLocationId !== null,
-    staleTime: 0, // Always fetch fresh data
-    gcTime: 0, // Don't cache
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
   });
 
 

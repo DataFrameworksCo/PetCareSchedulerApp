@@ -252,12 +252,13 @@ export default function BoardingAppointmentModal({
       return results[0]; // Return main boarding appointment result
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
-      // Also invalidate location-specific queries
-      if (data.locationId) {
-        queryClient.invalidateQueries({ queryKey: [`/api/appointments?locationId=${data.locationId}`] });
-        queryClient.invalidateQueries({ queryKey: [`/api/kennels?locationId=${data.locationId}`] });
-      }
+      // Invalidate all appointment and kennel-related queries
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          const key = query.queryKey[0];
+          return typeof key === 'string' && (key.includes('/api/appointments') || key.includes('/api/kennels'));
+        }
+      });
       toast({ 
         title: "Success", 
         description: appointment ? "Appointment updated successfully" : "Boarding appointment created successfully" 
