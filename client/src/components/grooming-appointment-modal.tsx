@@ -91,6 +91,7 @@ const groomingSchema = z.object({
   petId: z.number().optional(),
   date: z.string().min(1, "Date is required"),
   time: z.string().min(1, "Time is required"),
+  locationId: z.number().min(1, "Please select a location"),
   groomingServices: z.array(z.string()).min(1, "Please select at least one service"),
   notes: z.string().optional(),
   price: z.string().optional(),
@@ -200,6 +201,8 @@ export default function GroomingAppointmentModal({
     queryKey: ["/api/locations"],
   });
 
+  const { currentLocationId } = useCurrentLocation();
+  
   const form = useForm<GroomingFormData>({
     resolver: zodResolver(groomingSchema),
     defaultValues: {
@@ -207,6 +210,7 @@ export default function GroomingAppointmentModal({
       petId: appointment?.petId || undefined,
       date: appointment ? formatLocalDate(appointment.date) : (selectedDate ? formatLocalDate(selectedDate) : ""),
       time: appointment?.time || "",
+      locationId: appointment?.locationId || currentLocationId || (locations.length > 0 ? locations[0].id : 0),
       groomingServices: appointment?.groomingServices || [],
       notes: appointment?.notes || "",
       price: appointment?.price || "",
@@ -240,6 +244,7 @@ export default function GroomingAppointmentModal({
         petId: appointment.petId || undefined,
         date: formatLocalDate(appointment.date),
         time: appointment.time || "",
+        locationId: appointment.locationId || currentLocationId || (locations.length > 0 ? locations[0].id : 0),
         groomingServices: appointment.groomingServices || [],
         notes: appointment.notes || "",
         price: appointment.price || "",
@@ -263,6 +268,7 @@ export default function GroomingAppointmentModal({
         petId: undefined,
         date: formatLocalDate(selectedDate),
         time: "",
+        locationId: currentLocationId || (locations.length > 0 ? locations[0].id : 0),
         groomingServices: [],
         notes: "",
         price: "",
@@ -294,7 +300,7 @@ export default function GroomingAppointmentModal({
         const appointmentData = {
           clientId: data.isWalkIn ? undefined : data.clientId,
           petId: data.isWalkIn ? undefined : data.petId,
-          locationId: locations.length > 0 ? locations[0].id : 1,
+          locationId: data.locationId,
           type: "grooming",
           date: data.date,
           time: data.time,
@@ -342,7 +348,7 @@ export default function GroomingAppointmentModal({
         const appointmentData = {
           clientId: data.isWalkIn ? undefined : data.clientId,
           petId: data.isWalkIn ? undefined : data.petId,
-          locationId: locations.length > 0 ? locations[0].id : 1,
+          locationId: data.locationId,
           type: "grooming",
           date: data.date,
           time: data.time,
@@ -685,6 +691,35 @@ export default function GroomingAppointmentModal({
                 />
               </div>
             )}
+
+            {/* Location Selection */}
+            <FormField
+              control={form.control}
+              name="locationId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Location *</FormLabel>
+                  <Select 
+                    onValueChange={(value) => field.onChange(parseInt(value))} 
+                    value={field.value?.toString()}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select location" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {locations.map((location: any) => (
+                        <SelectItem key={location.id} value={location.id.toString()}>
+                          {location.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             {/* Date and Time */}
             <div className="grid grid-cols-2 gap-4">

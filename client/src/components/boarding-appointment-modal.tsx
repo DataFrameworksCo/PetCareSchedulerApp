@@ -29,6 +29,7 @@ const boardingSchema = z.object({
   petId: z.number().min(1, "Please select a pet"),
   startDate: z.string().min(1, "Start date is required"),
   endDate: z.string().min(1, "End date is required"),
+  locationId: z.number().min(1, "Please select a location"),
   kennelId: z.number().optional(),
   notes: z.string().optional(),
   price: z.string().optional(),
@@ -94,6 +95,8 @@ export default function BoardingAppointmentModal({
     queryKey: ["/api/locations"],
   });
 
+  const { currentLocationId } = useCurrentLocation();
+
   const form = useForm<BoardingFormData>({
     resolver: zodResolver(boardingSchema),
     defaultValues: {
@@ -101,6 +104,7 @@ export default function BoardingAppointmentModal({
       petId: appointment?.petId || 0,
       startDate: appointment ? formatLocalDate(appointment.date) : (selectedDate ? formatLocalDate(selectedDate) : ""),
       endDate: appointment?.endDate ? formatLocalDate(appointment.endDate) : "",
+      locationId: appointment?.locationId || currentLocationId || (locations.length > 0 ? locations[0].id : 0),
       notes: appointment?.notes || "",
       price: appointment?.price || "",
       groomingServices: appointment?.groomingServices || [],
@@ -143,6 +147,7 @@ export default function BoardingAppointmentModal({
         petId: appointment.petId || 0,
         startDate: formatLocalDate(appointment.date),
         endDate: appointment.endDate ? formatLocalDate(appointment.endDate) : "",
+        locationId: appointment.locationId || currentLocationId || (locations.length > 0 ? locations[0].id : 0),
         notes: appointment.notes || "",
         price: appointment.price || "",
         groomingServices: appointment.groomingServices || [],
@@ -166,6 +171,7 @@ export default function BoardingAppointmentModal({
         petId: 0,
         startDate: formatLocalDate(selectedDate),
         endDate: formatLocalDate(nextDay), // Default to next day for boarding
+        locationId: currentLocationId || (locations.length > 0 ? locations[0].id : 0),
         notes: "",
         price: "",
         groomingServices: [],
@@ -176,7 +182,7 @@ export default function BoardingAppointmentModal({
       });
       setSelectedClient(null);
     }
-  }, [appointment, selectedDate, open, clients, form]);
+  }, [appointment, selectedDate, open, clients, form, locations, currentLocationId]);
 
   useEffect(() => {
     const client = clients.find(c => c.id === watchedClient);
@@ -194,7 +200,7 @@ export default function BoardingAppointmentModal({
       const appointmentData = {
         clientId: data.clientId,
         petId: data.petId,
-        locationId: locations.length > 0 ? locations[0].id : 1, // Use first available location
+        locationId: data.locationId,
         type: "boarding",
         date: data.startDate,
         endDate: data.endDate,
@@ -231,7 +237,7 @@ export default function BoardingAppointmentModal({
           const groomingAppointmentData = {
             clientId: data.clientId,
             petId: data.petId,
-            locationId: locations.length > 0 ? locations[0].id : 1,
+            locationId: data.locationId,
             type: "grooming",
             date: data.groomingDate, // Use the selected grooming date
             time: "10:00", // Default grooming time
@@ -396,6 +402,35 @@ export default function BoardingAppointmentModal({
                   />
                 </CardContent>
               </Card>
+
+              {/* Location Selection */}
+              <FormField
+                control={form.control}
+                name="locationId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Location *</FormLabel>
+                    <Select 
+                      onValueChange={(value) => field.onChange(parseInt(value))} 
+                      value={field.value?.toString()}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select location" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {locations.map((location: any) => (
+                          <SelectItem key={location.id} value={location.id.toString()}>
+                            {location.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
               {/* Boarding Dates */}
               <Card>
