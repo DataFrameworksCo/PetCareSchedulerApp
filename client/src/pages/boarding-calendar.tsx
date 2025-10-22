@@ -55,15 +55,7 @@ export default function BoardingCalendar() {
   const { currentLocationId } = useCurrentLocation();
 
   const { data: appointments = [], isLoading: appointmentsLoading } = useQuery<AppointmentWithDetails[]>({
-    queryKey: ["/api/appointments", currentLocationId],
-    queryFn: async () => {
-      const url = currentLocationId 
-        ? `/api/appointments?locationId=${currentLocationId}`
-        : '/api/appointments';
-      const response = await fetch(url);
-      if (!response.ok) throw new Error('Failed to fetch appointments');
-      return response.json();
-    },
+    queryKey: currentLocationId ? [`/api/appointments?locationId=${currentLocationId}`] : ["/api/appointments"],
     enabled: currentLocationId !== null,
     refetchOnMount: true,
     refetchOnWindowFocus: true,
