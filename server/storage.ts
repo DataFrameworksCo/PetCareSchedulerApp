@@ -85,6 +85,7 @@ export interface IStorage {
   createAppointment(appointment: InsertAppointment): Promise<AppointmentWithDetails>;
   updateAppointment(id: number, appointment: Partial<InsertAppointment>, organizationId: number): Promise<AppointmentWithDetails | undefined>;
   deleteAppointment(id: number, organizationId: number): Promise<boolean>;
+  deleteAppointmentsByRecurringScheduleId(recurringScheduleId: number, organizationId: number): Promise<number>;
   
   // Check-in/Check-out functionality
   checkInAppointment(id: number, checkInData?: {
@@ -948,6 +949,29 @@ export class DatabaseStorage implements IStorage {
     // Delete the appointment
     const result = await db.delete(appointments).where(and(eq(appointments.id, id), eq(appointments.organizationId, organizationId)));
     return (result.rowCount || 0) > 0;
+  }
+
+  async deleteAppointmentsByRecurringScheduleId(recurringScheduleId: number, organizationId: number): Promise<number> {
+    // Find all appointments that have this recurring schedule ID in their notes
+    const appointmentsToDelete = await db.select()
+      .from(appointments)
+      .where(and(
+        eq(appointments.organizationId, organizationId),
+        like(appointments.notes, `%Recurring Schedule ID: ${recurringScheduleId}%`)
+      ));
+    
+    if (appointmentsToDelete.length === 0) {
+      return 0;
+    }
+    
+    // Delete all matching appointments
+    const result = await db.delete(appointments)
+      .where(and(
+        eq(appointments.organizationId, organizationId),
+        like(appointments.notes, `%Recurring Schedule ID: ${recurringScheduleId}%`)
+      ));
+    
+    return result.rowCount || 0;
   }
 
   async checkInAppointment(id: number, checkInData?: {

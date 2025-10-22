@@ -3040,7 +3040,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const id = parseInt(req.params.id);
       const organizationId = (req.session as any).organizationId;
-      const { isActive } = req.body;
+      const { isActive, deleteAppointments } = req.body;
       
       console.log(`🔄 ${isActive ? 'Resuming' : 'Stopping'} recurring schedule ${id} for organization ${organizationId}`);
       
@@ -3051,6 +3051,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(404).json({ message: "Recurring schedule not found" });
         }
         console.log(`🛑 Successfully stopped recurring schedule ${id}`);
+        
+        // Delete associated appointments if requested
+        if (deleteAppointments === true) {
+          const deletedCount = await storage.deleteAppointmentsByRecurringScheduleId(id, organizationId);
+          console.log(`🗑️ Deleted ${deletedCount} appointments associated with recurring schedule ${id}`);
+        }
       } else if (isActive === true) {
         // Resume the recurring schedule
         const updatedSchedule = await storage.updateRecurringSchedule(id, organizationId, { isActive: true });
@@ -3073,7 +3079,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const id = parseInt(req.params.id);
       const organizationId = (req.session as any).organizationId;
+      const deleteAppointments = req.query.deleteAppointments === 'true';
+      
       console.log(`🗑️ Deleting recurring schedule ${id} for organization ${organizationId}`);
+      
+      // Delete associated appointments if requested
+      if (deleteAppointments) {
+        const deletedCount = await storage.deleteAppointmentsByRecurringScheduleId(id, organizationId);
+        console.log(`🗑️ Deleted ${deletedCount} appointments associated with recurring schedule ${id}`);
+      }
       
       const success = await storage.deleteRecurringSchedule(id, organizationId);
       if (!success) {
