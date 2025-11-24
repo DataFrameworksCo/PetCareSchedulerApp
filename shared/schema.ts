@@ -566,6 +566,7 @@ export const recurringAppointments = pgTable("recurring_appointments", {
   organizationId: integer("organization_id").notNull().references(() => organizations.id),
   clientId: integer("client_id").notNull().references(() => clients.id),
   petId: integer("pet_id").notNull().references(() => pets.id),
+  locationId: integer("location_id").notNull().references(() => locations.id),
   serviceTemplateId: integer("service_template_id").references(() => serviceTemplates.id),
   frequency: text("frequency").notNull(), // "weekly", "biweekly", "monthly", "6-weeks", "8-weeks"
   dayOfWeek: integer("day_of_week"), // 0-6 (Sunday-Saturday), null for specific date

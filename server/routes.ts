@@ -1849,6 +1849,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           organizationId,
           clientId: appointmentData.clientId,
           petId: appointmentData.petId,
+          locationId: appointmentData.locationId,
           frequency,
           dayOfWeek: dayOfWeek || null,
           preferredTime: appointmentData.time,
@@ -2959,6 +2960,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Ensure proper data types
         clientId: parseInt(req.body.clientId),
         petId: parseInt(req.body.petId),
+        locationId: parseInt(req.body.locationId),
         dayOfWeek: req.body.dayOfWeek ? parseInt(req.body.dayOfWeek) : null
       };
       
