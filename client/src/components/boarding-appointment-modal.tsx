@@ -91,7 +91,7 @@ export default function BoardingAppointmentModal({
     queryKey: ["/api/kennels"],
   });
 
-  const { data: locations = [] } = useQuery<any[]>({
+  const { data: locations = [], isLoading: locationsLoading } = useQuery<any[]>({
     queryKey: ["/api/locations"],
   });
 
@@ -104,7 +104,7 @@ export default function BoardingAppointmentModal({
       petId: appointment?.petId || 0,
       startDate: appointment ? formatLocalDate(appointment.date) : (selectedDate ? formatLocalDate(selectedDate) : ""),
       endDate: appointment?.endDate ? formatLocalDate(appointment.endDate) : "",
-      locationId: appointment?.locationId || currentLocationId || (locations.length > 0 ? locations[0].id : 0),
+      locationId: appointment?.locationId || currentLocationId || 1,
       notes: appointment?.notes || "",
       price: appointment?.price || "",
       groomingServices: appointment?.groomingServices || [],
@@ -147,7 +147,7 @@ export default function BoardingAppointmentModal({
         petId: appointment.petId || 0,
         startDate: formatLocalDate(appointment.date),
         endDate: appointment.endDate ? formatLocalDate(appointment.endDate) : "",
-        locationId: appointment.locationId || currentLocationId || (locations.length > 0 ? locations[0].id : 0),
+        locationId: appointment.locationId || currentLocationId || 1,
         notes: appointment.notes || "",
         price: appointment.price || "",
         groomingServices: appointment.groomingServices || [],
@@ -171,7 +171,7 @@ export default function BoardingAppointmentModal({
         petId: 0,
         startDate: formatLocalDate(selectedDate),
         endDate: formatLocalDate(nextDay), // Default to next day for boarding
-        locationId: currentLocationId || (locations.length > 0 ? locations[0].id : 0),
+        locationId: currentLocationId || 1,
         notes: "",
         price: "",
         groomingServices: [],

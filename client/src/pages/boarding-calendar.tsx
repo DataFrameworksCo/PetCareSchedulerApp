@@ -73,6 +73,7 @@ export default function BoardingCalendar() {
       const { clientId, petId, allowMultiPet, suggestedPets } = event.detail;
       // Set the client/pet data and open appointment modal
       setSelectedAppointment(null); // Clear selected appointment for new booking
+      setSelectedDate(new Date()); // Set to today for new appointments
       setBoardingModalOpen(true);
       // Pass enhanced multi-pet data to modal
       console.log('Boarding calendar received schedule event:', { clientId, petId, allowMultiPet, suggestedPets });
@@ -668,6 +669,7 @@ export default function BoardingCalendar() {
           </Select>
           <Button onClick={() => {
             setSelectedAppointment(null); // Clear any existing appointment for new creation
+            setSelectedDate(new Date()); // Set to today for new appointments
             setBoardingModalOpen(true);
           }}>
             <Plus className="h-4 w-4 mr-2" />
