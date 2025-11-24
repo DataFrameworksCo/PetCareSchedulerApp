@@ -188,6 +188,7 @@ export default function GroomingAppointmentModal({
   const [breedOpen, setBreedOpen] = useState(false);
   const [scheduleMoreModalOpen, setScheduleMoreModalOpen] = useState(false);
   const [lastCreatedClient, setLastCreatedClient] = useState<string>("");
+  const [lastCreatedClientId, setLastCreatedClientId] = useState<number | null>(null);
 
   const { data: clients = [] } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
@@ -389,12 +390,14 @@ export default function GroomingAppointmentModal({
             : "Grooming appointment created successfully" 
       });
       
-      // Set client name for schedule more modal
+      // Set client name and ID for schedule more modal
+      const clientId = form.getValues("clientId");
       const clientName = form.getValues("isWalkIn") 
         ? form.getValues("walkInClientName") || "Walk-in Client"
-        : clients.find(c => c.id === form.getValues("clientId"))?.name || "Client";
+        : clients.find(c => c.id === clientId)?.name || "Client";
       
       setLastCreatedClient(clientName);
+      setLastCreatedClientId(clientId || null);
       onOpenChange(false);
       form.reset();
       
@@ -997,8 +1000,12 @@ export default function GroomingAppointmentModal({
       onOpenChange={setScheduleMoreModalOpen}
       clientName={lastCreatedClient}
       onScheduleMore={() => {
-        // Re-open the appointment modal for the same client
-        // The parent component should handle this
+        // Re-open the appointment modal with the same client pre-selected
+        if (lastCreatedClientId) {
+          const client = clients.find(c => c.id === lastCreatedClientId);
+          setSelectedClient(client || null);
+          form.setValue("clientId", lastCreatedClientId);
+        }
         onOpenChange(true);
       }}
     />

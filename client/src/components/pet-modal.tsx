@@ -16,7 +16,8 @@ import { Check, ChevronsUpDown, Tag, X, Plus, Upload, Camera, MoreVertical, User
 import { cn } from "@/lib/utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { insertPetSchema, type Pet, type Tag as TagType } from "@shared/schema";
+import { insertPetSchema, type Pet, type Tag as TagType, type Client } from "@shared/schema";
+import { Switch } from "@/components/ui/switch";
 
 // Common pet colors
 const PET_COLORS = [
@@ -118,12 +119,17 @@ type FormData = typeof insertPetSchema._type;
 export default function PetModal({ open, onOpenChange, pet, clientId }: PetModalProps) {
   const { toast } = useToast();
   const [breedOpen, setBreedOpen] = useState(false);
+  const [clientOpen, setClientOpen] = useState(false);
   const [selectedTags, setSelectedTags] = useState<number[]>([]);
   const [showCreateTag, setShowCreateTag] = useState(false);
   const [newTagName, setNewTagName] = useState("");
   const [newTagColor, setNewTagColor] = useState("#3b82f6");
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+
+  const { data: clients = [] } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
+  });
 
   const { data: allTags = [] } = useQuery<TagType[]>({
     queryKey: ["/api/tags"],
@@ -147,6 +153,8 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
       birthDate: pet?.birthDate || undefined,
       weight: pet?.weight || "",
       specialNotes: pet?.specialNotes || "",
+      deceased: pet?.deceased || false,
+      deceasedDate: pet?.deceasedDate || undefined,
     },
   });
 
@@ -164,6 +172,8 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
         birthDate: pet.birthDate || undefined,
         weight: pet.weight || "",
         specialNotes: pet.specialNotes || "",
+        deceased: pet.deceased || false,
+        deceasedDate: pet.deceasedDate || undefined,
       });
     } else {
       form.reset({
@@ -177,6 +187,8 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
         birthDate: undefined,
         weight: "",
         specialNotes: "",
+        deceased: false,
+        deceasedDate: undefined,
       });
       setSelectedTags([]);
     }
@@ -470,6 +482,67 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
         
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="clientId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Pet Owner</FormLabel>
+                  <Popover open={clientOpen} onOpenChange={setClientOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          className={cn(
+                            "w-full justify-between",
+                            !field.value && "text-muted-foreground"
+                          )}
+                          data-testid="select-client"
+                        >
+                          {field.value
+                            ? clients.find(client => client.id === field.value)?.name
+                            : "Select owner"}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0">
+                      <Command>
+                        <CommandInput placeholder="Search clients..." />
+                        <CommandList>
+                          <CommandEmpty>No clients found.</CommandEmpty>
+                          <CommandGroup>
+                            {clients.map((client) => (
+                              <CommandItem
+                                value={client.name}
+                                key={client.id}
+                                onSelect={() => {
+                                  form.setValue("clientId", client.id);
+                                  setClientOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    client.id === field.value
+                                      ? "opacity-100"
+                                      : "opacity-0"
+                                  )}
+                                />
+                                {client.name}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
@@ -478,7 +551,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
                   <FormItem>
                     <FormLabel>Pet Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="Pet name" {...field} />
+                      <Input placeholder="Pet name" {...field} data-testid="input-pet-name" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -493,7 +566,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
                     <FormLabel>Gender</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value || ""}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger data-testid="select-gender">
                           <SelectValue placeholder="Select gender" />
                         </SelectTrigger>
                       </FormControl>
@@ -696,12 +769,62 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
                       rows={3}
                       {...field}
                       value={field.value || ""}
+                      data-testid="input-special-notes"
                     />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
+
+            {/* Deceased Status Section */}
+            <div className="space-y-4 border-t pt-4">
+              <FormField
+                control={form.control}
+                name="deceased"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                      <FormLabel className="text-base">Deceased</FormLabel>
+                      <div className="text-sm text-muted-foreground">
+                        Mark this pet as deceased
+                      </div>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={field.value || false}
+                        onCheckedChange={field.onChange}
+                        data-testid="switch-deceased"
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+
+              {form.watch("deceased") && (
+                <FormField
+                  control={form.control}
+                  name="deceasedDate"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Date of Passing (Optional)</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="date" 
+                          value={field.value ? new Date(field.value).toISOString().split('T')[0] : ""}
+                          onChange={(e) => field.onChange(e.target.value ? new Date(e.target.value) : null)}
+                          onBlur={field.onBlur}
+                          name={field.name}
+                          ref={field.ref}
+                          data-testid="input-deceased-date"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+            </div>
 
             {/* Image Upload Section */}
             <div>

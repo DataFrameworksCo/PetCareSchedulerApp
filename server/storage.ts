@@ -2883,11 +2883,12 @@ export class DatabaseStorage implements IStorage {
       const today = new Date().toISOString().split('T')[0]; // Get today's date in YYYY-MM-DD format
       
       // Delete future appointments that belong to this recurring schedule
+      // Use recurringScheduleId column for deterministic targeting
       const result = await db.delete(appointments)
         .where(and(
-          eq(appointments.recurringScheduleId, recurringScheduleId),
           eq(appointments.organizationId, organizationId),
-          sql`${appointments.date} >= ${today}` // Only delete future appointments
+          eq(appointments.recurringScheduleId, recurringScheduleId),
+          sql`${appointments.date} IS NOT NULL AND ${appointments.date} >= ${today}` // Only delete future appointments with valid dates
         ));
       
       const deletedCount = result.rowCount || 0;

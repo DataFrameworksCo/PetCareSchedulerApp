@@ -110,6 +110,129 @@ export default function MultiPetCheckinModal({
     }
   }, [activePets, selectedClient, form]);
 
+  // Generate multi-pet check-in receipt
+  const generateMultiPetReceipt = (appointments: any[]) => {
+    const organizationName = 'Purrfectlea Pampered Pets';
+    const currentTime = new Date().toLocaleDateString() + ' at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+    
+    const clientName = selectedClient?.name || 'Unknown Client';
+    const phoneNumber = selectedClient?.phone || 'Not provided';
+
+    const appointmentRows = appointments.map((apt, index) => {
+      // Use pet data from appointment response (AppointmentWithDetails includes pet)
+      const pet = apt.pet;
+      const petName = pet?.name || 'Unknown Pet';
+      const checkInTime = apt.checkedInAt ? new Date(apt.checkedInAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : currentTime;
+      
+      return `
+        <tr>
+          <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">${index + 1}</td>
+          <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;"><strong>${petName}</strong></td>
+          <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">${pet?.breed || 'Unknown'}</td>
+          <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">${checkInTime}</td>
+          <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">${apt.healthNotes || 'None'}</td>
+        </tr>
+      `;
+    }).join('');
+
+    return `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Multi-Pet Check-In Receipt</title>
+          <style>
+            @page { margin: 0.5in; size: letter; }
+            body {
+              font-family: 'Segoe UI', Arial, sans-serif;
+              font-size: 12px;
+              line-height: 1.4;
+              color: #333;
+              margin: 0;
+              padding: 20px;
+            }
+            .header {
+              text-align: center;
+              margin-bottom: 20px;
+              padding-bottom: 15px;
+              border-bottom: 2px solid #2563eb;
+            }
+            .header h1 {
+              margin: 0 0 5px 0;
+              font-size: 24px;
+              color: #2563eb;
+              font-weight: bold;
+            }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-top: 15px;
+            }
+            th {
+              background-color: #f3f4f6;
+              padding: 10px;
+              text-align: left;
+              border-bottom: 2px solid #2563eb;
+              font-weight: bold;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>${organizationName}</h1>
+            <p style="margin: 0; font-size: 14px;">Multi-Pet Check-In Receipt</p>
+            <p style="margin: 5px 0 0 0; font-size: 11px; color: #666;">Generated on ${currentTime}</p>
+          </div>
+          
+          <div style="margin-bottom: 20px;">
+            <p style="margin: 5px 0;"><strong>Client:</strong> ${clientName}</p>
+            <p style="margin: 5px 0;"><strong>Phone:</strong> ${phoneNumber}</p>
+            <p style="margin: 5px 0;"><strong>Total Pets Checked In:</strong> ${appointments.length}</p>
+          </div>
+          
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Pet Name</th>
+                <th>Breed</th>
+                <th>Check-In Time</th>
+                <th>Health Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${appointmentRows}
+            </tbody>
+          </table>
+          
+          <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e5e7eb; text-align: center; font-size: 11px; color: #666;">
+            <p>Thank you for choosing ${organizationName}!</p>
+          </div>
+        </body>
+      </html>
+    `;
+  };
+
+  const showPrintReceipt = (appointments: any[]) => {
+    const content = generateMultiPetReceipt(appointments);
+    const newWindow = window.open('', '_blank', 'width=800,height=600');
+    if (newWindow) {
+      newWindow.document.write(content);
+      newWindow.document.close();
+      
+      // Focus the window and trigger print dialog
+      setTimeout(() => {
+        newWindow.focus();
+        newWindow.print();
+      }, 500);
+    } else {
+      toast({
+        title: "Print Window Blocked",
+        description: "Unable to open print window. Please check your browser's popup blocker settings.",
+        variant: "destructive"
+      });
+    }
+  };
+
   const checkInMutation = useMutation({
     mutationFn: async (data: CheckInFormData) => {
       const selectedPetData = data.pets.filter(pet => pet.selected);
@@ -137,7 +260,7 @@ export default function MultiPetCheckinModal({
 
           const appointment = await appointmentResponse.json();
 
-          // Check in the appointment
+          // Check in the appointment - returns AppointmentWithDetails including pet data
           const checkInResponse = await apiRequest("POST", `/api/appointments/${appointment.id}/check-in`, {
             notes: petData.notes || data.globalNotes || "",
             healthNotes: petData.healthNotes || data.globalHealthNotes || "",
@@ -150,8 +273,15 @@ export default function MultiPetCheckinModal({
 
       return appointments;
     },
-    onSuccess: (appointments) => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      
+      // Extract appointments array from response (handles both wrapped and unwrapped structures)
+      const appointments = (data as any).appointments || (Array.isArray(data) ? data : []);
+      
+      // Show print receipt with appointment details (includes pet data from AppointmentWithDetails)
+      showPrintReceipt(appointments);
+      
       toast({ 
         title: "Success", 
         description: `Successfully checked in ${appointments.length} pet${appointments.length > 1 ? 's' : ''}` 
