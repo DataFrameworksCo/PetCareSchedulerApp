@@ -3508,6 +3508,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get approved time off for calendar display
+  app.get("/api/calendar/time-off", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const { locationId, startDate, endDate } = req.query;
+      
+      // Get all approved time off requests
+      const approvedTimeOff = await storage.getStaffTimeOffRequests(organizationId, undefined, "approved");
+      
+      // Get basic staff info (lightweight query)
+      const staffMembers = await storage.getStaffMembers(organizationId);
+      
+      // Filter by location if specified (staff members can be assigned to locations)
+      let filteredTimeOff = approvedTimeOff;
+      if (locationId) {
+        const locationIdNum = parseInt(locationId as string);
+        // Get staff assigned to this location
+        const locationStaffIds = staffMembers
+          .filter(s => !s.assignedLocationIds || s.assignedLocationIds.length === 0 || s.assignedLocationIds.includes(locationIdNum))
+          .map(s => s.id);
+        filteredTimeOff = approvedTimeOff.filter(request => locationStaffIds.includes(request.staffId));
+      }
+      
+      // Filter by date range if specified (time off overlaps with calendar view)
+      if (startDate && endDate) {
+        const start = new Date(startDate as string);
+        const end = new Date(endDate as string);
+        filteredTimeOff = filteredTimeOff.filter(request => {
+          const reqStart = new Date(request.startDate);
+          const reqEnd = new Date(request.endDate);
+          // Check if time off period overlaps with the calendar view range
+          return reqStart <= end && reqEnd >= start;
+        });
+      }
+      
+      // Enrich with staff names
+      const enrichedTimeOff = filteredTimeOff.map(request => {
+        const staffMember = staffMembers.find(s => s.id === request.staffId);
+        return {
+          ...request,
+          staffName: staffMember ? `${staffMember.firstName} ${staffMember.lastName}` : `Staff #${request.staffId}`,
+        };
+      });
+      
+      res.json(enrichedTimeOff);
+    } catch (error) {
+      console.error("Error fetching calendar time off:", error);
+      res.status(500).json({ message: "Failed to fetch calendar time off" });
+    }
+  });
+
   // Time Clock API Endpoints
   
   // Get time clock entries for the current user

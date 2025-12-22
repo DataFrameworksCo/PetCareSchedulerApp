@@ -7,12 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, Plus, Scissors, Calendar as CalendarIcon, Clock, Printer, Trash2, Search, X, Repeat } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Scissors, Calendar as CalendarIcon, Clock, Printer, Trash2, Search, X, Repeat, UserX } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { formatDate, formatTime } from "@/lib/utils";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, isSameMonth, addMonths, subMonths } from "date-fns";
 import { formatLocalDate } from "@/lib/date-utils";
-import { AppointmentWithDetails } from "@shared/schema";
+import { AppointmentWithDetails, StaffTimeOffRequest } from "@shared/schema";
 import GroomingAppointmentModal from "../components/grooming-appointment-modal";
 import AppointmentDetailsModal from "@/components/appointment-details-modal";
 import CheckInModal from "@/components/check-in-modal";
@@ -51,6 +51,27 @@ export default function GroomingCalendar() {
     refetchOnWindowFocus: true,
   });
 
+  // Fetch approved time off for calendar display (filtered by location and date range)
+  type TimeOffWithStaff = StaffTimeOffRequest & { staffName: string };
+  const timeOffMonthStart = startOfMonth(currentMonth);
+  const timeOffMonthEnd = endOfMonth(currentMonth);
+  const timeOffStartDate = format(timeOffMonthStart, 'yyyy-MM-dd');
+  const timeOffEndDate = format(timeOffMonthEnd, 'yyyy-MM-dd');
+  
+  const { data: approvedTimeOff = [] } = useQuery<TimeOffWithStaff[]>({
+    queryKey: ['/api/calendar/time-off', currentLocationId, timeOffStartDate, timeOffEndDate],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (currentLocationId) params.append('locationId', currentLocationId.toString());
+      params.append('startDate', timeOffStartDate);
+      params.append('endDate', timeOffEndDate);
+      const response = await fetch(`/api/calendar/time-off?${params.toString()}`, { credentials: 'include' });
+      if (!response.ok) throw new Error('Failed to fetch time off');
+      return response.json();
+    },
+    enabled: currentLocationId !== null,
+  });
+
 
   // Listen for schedule appointment events from check-in/checkout modals
   useEffect(() => {
@@ -75,6 +96,17 @@ export default function GroomingCalendar() {
     appointment.type === "grooming" || 
     (appointment.type === "boarding" && appointment.groomingServices && (appointment.groomingServices as string[]).length > 0)
   );
+
+  // Get approved time off for a specific date
+  const getTimeOffForDate = (date: Date): TimeOffWithStaff[] => {
+    const dateStr = formatLocalDate(date);
+    return approvedTimeOff.filter(timeOff => {
+      const startDate = new Date(timeOff.startDate);
+      const endDate = new Date(timeOff.endDate);
+      const checkDate = new Date(dateStr);
+      return checkDate >= startDate && checkDate <= endDate;
+    });
+  };
 
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
@@ -796,6 +828,29 @@ export default function GroomingCalendar() {
                           +{dayAppointments.length - 3} more
                         </div>
                       )}
+                      
+                      {/* Approved Time Off Display */}
+                      {getTimeOffForDate(day).length > 0 && (
+                        <div className="mt-1 space-y-0.5">
+                          {getTimeOffForDate(day).slice(0, 2).map((timeOff) => (
+                            <div
+                              key={timeOff.id}
+                              className="text-xs p-1 rounded bg-orange-100 text-orange-800 border border-orange-200"
+                              title={`${timeOff.staffName} - Time Off (${timeOff.reason})`}
+                            >
+                              <div className="flex items-center gap-1 truncate">
+                                <UserX className="h-3 w-3 flex-shrink-0" />
+                                <span className="truncate">{timeOff.staffName}</span>
+                              </div>
+                            </div>
+                          ))}
+                          {getTimeOffForDate(day).length > 2 && (
+                            <div className="text-xs text-orange-600 font-medium">
+                              +{getTimeOffForDate(day).length - 2} more off
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -919,6 +974,27 @@ export default function GroomingCalendar() {
                     Multi-Pet Check Out
                   </Button>
                 )}
+              </div>
+            )}
+
+            {/* Time Off Section */}
+            {selectedDate && getTimeOffForDate(selectedDate).length > 0 && (
+              <div className="mb-4 p-3 bg-orange-50 border border-orange-200 rounded-lg">
+                <h4 className="font-medium text-sm text-orange-800 flex items-center gap-2 mb-2">
+                  <UserX className="h-4 w-4" />
+                  Staff Time Off ({getTimeOffForDate(selectedDate).length})
+                </h4>
+                <div className="space-y-2">
+                  {getTimeOffForDate(selectedDate).map((timeOff) => (
+                    <div key={timeOff.id} className="text-sm text-orange-700">
+                      <span className="font-medium">{timeOff.staffName}</span>
+                      <span className="text-orange-600"> - {timeOff.reason}</span>
+                      {timeOff.notes && (
+                        <p className="text-xs text-orange-500 mt-0.5">{timeOff.notes}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
 
