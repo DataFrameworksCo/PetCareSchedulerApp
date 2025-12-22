@@ -3486,6 +3486,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const organizationId = (req.session as any).organizationId;
       const requestId = parseInt(req.params.id);
+      const userId = (req.session as any).userId;
       const { status, adminNotes } = req.body;
 
       const validStatuses = ["pending", "approved", "denied"];
@@ -3493,11 +3494,179 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid status value" });
       }
 
-      const updatedRequest = await storage.updateStaffTimeOffRequest(requestId, { status, adminNotes }, organizationId);
+      const updateData: any = { status, adminNotes };
+      if (status === "approved" || status === "denied") {
+        updateData.approvedBy = userId;
+        updateData.approvedAt = new Date();
+      }
+
+      const updatedRequest = await storage.updateStaffTimeOffRequest(requestId, updateData, organizationId);
       res.json(updatedRequest);
     } catch (error) {
       console.error("Error updating time off request:", error);
       res.status(500).json({ message: "Failed to update time off request" });
+    }
+  });
+
+  // Time Clock API Endpoints
+  
+  // Get time clock entries for the current user
+  app.get("/api/time-clock", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const userId = (req.session as any).userId;
+      const { startDate, endDate } = req.query;
+      
+      const start = startDate ? new Date(startDate as string) : undefined;
+      const end = endDate ? new Date(endDate as string) : undefined;
+      
+      const entries = await storage.getTimeClockEntries(organizationId, userId, start, end);
+      res.json(entries);
+    } catch (error) {
+      console.error("Error fetching time clock entries:", error);
+      res.status(500).json({ message: "Failed to fetch time clock entries" });
+    }
+  });
+
+  // Get all time clock entries (admin)
+  app.get("/api/time-clock/all", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const { userId, startDate, endDate } = req.query;
+      
+      const requestedUserId = userId ? parseInt(userId as string) : undefined;
+      const start = startDate ? new Date(startDate as string) : undefined;
+      const end = endDate ? new Date(endDate as string) : undefined;
+      
+      const entries = await storage.getTimeClockEntries(organizationId, requestedUserId, start, end);
+      res.json(entries);
+    } catch (error) {
+      console.error("Error fetching all time clock entries:", error);
+      res.status(500).json({ message: "Failed to fetch time clock entries" });
+    }
+  });
+
+  // Get current clock-in status
+  app.get("/api/time-clock/status", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const userId = (req.session as any).userId;
+      
+      const activeEntry = await storage.getActiveTimeClockEntry(organizationId, userId);
+      res.json({ 
+        isClockedIn: !!activeEntry, 
+        activeEntry 
+      });
+    } catch (error) {
+      console.error("Error fetching clock status:", error);
+      res.status(500).json({ message: "Failed to fetch clock status" });
+    }
+  });
+
+  // Clock in
+  app.post("/api/time-clock/clock-in", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const userId = (req.session as any).userId;
+      const { locationId, notes } = req.body;
+      
+      // Check if already clocked in
+      const existingEntry = await storage.getActiveTimeClockEntry(organizationId, userId);
+      if (existingEntry) {
+        return res.status(400).json({ message: "You are already clocked in. Please clock out first." });
+      }
+      
+      const entry = await storage.createTimeClockEntry({
+        organizationId,
+        userId,
+        clockInTime: new Date(),
+        clockInLocationId: locationId || null,
+        notes: notes || null,
+        status: "active",
+      });
+      
+      res.status(201).json(entry);
+    } catch (error) {
+      console.error("Error clocking in:", error);
+      res.status(500).json({ message: "Failed to clock in" });
+    }
+  });
+
+  // Clock out
+  app.post("/api/time-clock/clock-out", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const userId = (req.session as any).userId;
+      const { locationId, breakMinutes, notes } = req.body;
+      
+      // Find active clock entry
+      const activeEntry = await storage.getActiveTimeClockEntry(organizationId, userId);
+      if (!activeEntry) {
+        return res.status(400).json({ message: "You are not clocked in." });
+      }
+      
+      const updatedEntry = await storage.updateTimeClockEntry(activeEntry.id, {
+        clockOutTime: new Date(),
+        clockOutLocationId: locationId || null,
+        breakMinutes: breakMinutes || 0,
+        notes: notes ? (activeEntry.notes ? `${activeEntry.notes}\n${notes}` : notes) : activeEntry.notes,
+        status: "completed",
+      }, organizationId);
+      
+      res.json(updatedEntry);
+    } catch (error) {
+      console.error("Error clocking out:", error);
+      res.status(500).json({ message: "Failed to clock out" });
+    }
+  });
+
+  // User's own time off requests
+  app.get("/api/my-time-off", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const userId = (req.session as any).userId;
+      
+      const requests = await storage.getUserTimeOffRequests(organizationId, userId);
+      res.json(requests);
+    } catch (error) {
+      console.error("Error fetching user time off requests:", error);
+      res.status(500).json({ message: "Failed to fetch time off requests" });
+    }
+  });
+
+  // User request their own time off
+  app.post("/api/my-time-off", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const userId = (req.session as any).userId;
+      const { startDate, endDate, reason, notes } = req.body;
+      
+      if (!startDate || !endDate || !reason) {
+        return res.status(400).json({ message: "Start date, end date, and reason are required" });
+      }
+
+      if (new Date(endDate) < new Date(startDate)) {
+        return res.status(400).json({ message: "End date must be on or after start date" });
+      }
+
+      const validReasons = ["vacation", "sick", "personal", "other"];
+      if (!validReasons.includes(reason)) {
+        return res.status(400).json({ message: "Invalid reason type" });
+      }
+      
+      const request = await storage.createUserTimeOffRequest({
+        organizationId,
+        userId,
+        startDate,
+        endDate,
+        reason,
+        notes,
+      });
+      
+      res.status(201).json(request);
+    } catch (error) {
+      console.error("Error creating time off request:", error);
+      res.status(500).json({ message: "Failed to create time off request" });
     }
   });
 
