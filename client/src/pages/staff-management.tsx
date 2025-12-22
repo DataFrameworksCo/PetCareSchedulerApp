@@ -16,7 +16,11 @@ import {
   Target,
   BarChart3,
   Edit,
-  Settings
+  Settings,
+  CheckCircle,
+  XCircle,
+  AlertCircle,
+  CalendarX
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -74,6 +78,27 @@ export default function StaffManagementPage() {
     },
   });
 
+  const updateTimeOffMutation = useMutation({
+    mutationFn: async ({ id, status, adminNotes }: { id: number; status: string; adminNotes?: string }) => {
+      const response = await apiRequest("PATCH", `/api/staff/time-off/${id}`, { status, adminNotes });
+      return response.json();
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/staff/time-off"] });
+      toast({
+        title: variables.status === "approved" ? "Time Off Approved" : "Time Off Denied",
+        description: `The time off request has been ${variables.status}.`,
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error updating request",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
@@ -95,6 +120,35 @@ export default function StaffManagementPage() {
     if (revenue >= 1000) return 10; // 10% standard rate
     return 8; // 8% for new staff
   };
+
+  const getReasonLabel = (reason: string) => {
+    const labels: Record<string, string> = {
+      vacation: "Vacation",
+      sick: "Sick Leave",
+      personal: "Personal",
+      other: "Other",
+    };
+    return labels[reason] || reason;
+  };
+
+  const getStatusBadge = (status: string | null) => {
+    switch (status) {
+      case "approved":
+        return <Badge className="bg-green-100 text-green-800"><CheckCircle className="h-3 w-3 mr-1" />Approved</Badge>;
+      case "denied":
+        return <Badge className="bg-red-100 text-red-800"><XCircle className="h-3 w-3 mr-1" />Denied</Badge>;
+      case "pending":
+      default:
+        return <Badge className="bg-yellow-100 text-yellow-800"><AlertCircle className="h-3 w-3 mr-1" />Pending</Badge>;
+    }
+  };
+
+  const getStaffNameById = (staffId: number) => {
+    const member = staff?.find(s => s.id === staffId);
+    return member ? `${member.firstName} ${member.lastName}` : `Staff #${staffId}`;
+  };
+
+  const pendingTimeOffRequests = timeOffRequests?.filter(r => r.status === "pending") || [];
 
   if (isLoading) {
     return (
@@ -192,6 +246,100 @@ export default function StaffManagementPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Time Off Approval Section */}
+      {pendingTimeOffRequests.length > 0 && (
+        <Card className="border-yellow-200 bg-yellow-50/30">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-yellow-800">
+              <CalendarX className="h-5 w-5" />
+              Pending Time Off Requests ({pendingTimeOffRequests.length})
+            </CardTitle>
+            <CardDescription>Review and approve or deny staff time off requests</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {pendingTimeOffRequests.map((request) => (
+                <div 
+                  key={request.id} 
+                  className="flex items-center justify-between p-4 bg-white rounded-lg border shadow-sm"
+                  data-testid={`timeoff-request-${request.id}`}
+                >
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <p className="font-semibold">{getStaffNameById(request.staffId)}</p>
+                      <Badge variant="outline">{getReasonLabel(request.reason)}</Badge>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {new Date(request.startDate).toLocaleDateString()} - {new Date(request.endDate).toLocaleDateString()}
+                    </p>
+                    {request.notes && (
+                      <p className="text-sm text-gray-600 mt-1 italic">"{request.notes}"</p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      onClick={() => updateTimeOffMutation.mutate({ id: request.id, status: "denied" })}
+                      disabled={updateTimeOffMutation.isPending}
+                      data-testid={`button-deny-${request.id}`}
+                    >
+                      <XCircle className="h-4 w-4 mr-1" />
+                      Deny
+                    </Button>
+                    <Button
+                      size="sm"
+                      className="bg-green-600 hover:bg-green-700"
+                      onClick={() => updateTimeOffMutation.mutate({ id: request.id, status: "approved" })}
+                      disabled={updateTimeOffMutation.isPending}
+                      data-testid={`button-approve-${request.id}`}
+                    >
+                      <CheckCircle className="h-4 w-4 mr-1" />
+                      Approve
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* All Time Off Requests */}
+      {timeOffRequests && timeOffRequests.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Calendar className="h-5 w-5" />
+              All Time Off Requests
+            </CardTitle>
+            <CardDescription>History of all time off requests</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              {timeOffRequests.slice(0, 10).map((request) => (
+                <div 
+                  key={request.id} 
+                  className="flex items-center justify-between p-3 bg-slate-50 rounded-lg"
+                  data-testid={`timeoff-history-${request.id}`}
+                >
+                  <div>
+                    <p className="font-medium">{getStaffNameById(request.staffId)}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {new Date(request.startDate).toLocaleDateString()} - {new Date(request.endDate).toLocaleDateString()} • {getReasonLabel(request.reason)}
+                    </p>
+                  </div>
+                  <div>
+                    {getStatusBadge(request.status)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Staff Members */}
       {staff?.length === 0 ? (
