@@ -3,23 +3,32 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, Clock, Plus, Settings, Trash2, Play, Pause, User, Heart, RefreshCw } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Calendar, Clock, Plus, Settings, Trash2, Play, Pause, User, Heart, RefreshCw, MapPin, Archive, Eye } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { RecurringAppointment, Client, Pet as PetType } from "@shared/schema";
+import { RecurringAppointment, Client, Pet as PetType, Location } from "@shared/schema";
 import CreateRecurringScheduleModal from "@/components/create-recurring-schedule-modal";
 
 type RecurringScheduleWithDetails = RecurringAppointment & {
   client: Client;
   pet: PetType;
+  location?: Location;
 };
 
 export default function RecurringSchedulesPage() {
   const { toast } = useToast();
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [scheduleToDelete, setScheduleToDelete] = useState<RecurringScheduleWithDetails | null>(null);
+  const [deleteWithAppointments, setDeleteWithAppointments] = useState(false);
 
   const { data: schedules, isLoading } = useQuery<RecurringScheduleWithDetails[]>({
     queryKey: ["/api/recurring-schedules"],
+  });
+
+  const { data: locations = [] } = useQuery<Location[]>({
+    queryKey: ["/api/locations"],
   });
 
   const toggleScheduleMutation = useMutation({
@@ -44,11 +53,17 @@ export default function RecurringSchedulesPage() {
   });
 
   const deleteScheduleMutation = useMutation({
-    mutationFn: async (id: number) => {
-      await apiRequest("DELETE", `/api/recurring-schedules/${id}`);
+    mutationFn: async ({ id, deleteAppointments }: { id: number; deleteAppointments: boolean }) => {
+      const url = deleteAppointments 
+        ? `/api/recurring-schedules/${id}?deleteAppointments=true`
+        : `/api/recurring-schedules/${id}`;
+      await apiRequest("DELETE", url);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      setDeleteDialogOpen(false);
+      setScheduleToDelete(null);
       toast({
         title: "Schedule deleted",
         description: "Recurring schedule deleted successfully.",
@@ -62,6 +77,48 @@ export default function RecurringSchedulesPage() {
       });
     },
   });
+
+  const archiveScheduleMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const response = await apiRequest("PATCH", `/api/recurring-schedules/${id}`, { isActive: false, archived: true });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"] });
+      toast({
+        title: "Schedule archived",
+        description: "Recurring schedule has been archived.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error archiving schedule",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteClick = (schedule: RecurringScheduleWithDetails) => {
+    setScheduleToDelete(schedule);
+    setDeleteWithAppointments(false);
+    setDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = () => {
+    if (scheduleToDelete) {
+      deleteScheduleMutation.mutate({ 
+        id: scheduleToDelete.id, 
+        deleteAppointments: deleteWithAppointments 
+      });
+    }
+  };
+
+  const getLocationName = (locationId: number | null) => {
+    if (!locationId) return "No location";
+    const location = locations.find(l => l.id === locationId);
+    return location?.name || "Unknown location";
+  };
 
   const processSchedulesMutation = useMutation({
     mutationFn: async () => {
@@ -189,7 +246,11 @@ export default function RecurringSchedulesPage() {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+                  <div className="flex items-center gap-2">
+                    <MapPin className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm">{getLocationName(schedule.locationId)}</span>
+                  </div>
                   <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4 text-muted-foreground" />
                     <span className="text-sm">
@@ -206,11 +267,11 @@ export default function RecurringSchedulesPage() {
                   </div>
                 </div>
 
-                {schedule.nextBookingDate && (
+                {schedule.nextScheduledDate && (
                   <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
                     <p className="text-sm font-medium text-blue-900">Next Booking</p>
                     <p className="text-sm text-blue-700">
-                      {new Date(schedule.nextBookingDate).toLocaleDateString('en-US', {
+                      {new Date(schedule.nextScheduledDate).toLocaleDateString('en-US', {
                         weekday: 'long',
                         year: 'numeric',
                         month: 'long',
@@ -220,18 +281,11 @@ export default function RecurringSchedulesPage() {
                   </div>
                 )}
 
-                {schedule.notes && (
-                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 mb-4">
-                    <p className="text-sm font-medium text-gray-900">Notes</p>
-                    <p className="text-sm text-gray-700">{schedule.notes}</p>
-                  </div>
-                )}
-
                 <div className="flex items-center justify-between pt-4 border-t">
                   <div className="text-sm text-muted-foreground">
                     Started: {schedule.startDate}
-                    {schedule.lastBookedDate && (
-                      <span> • Last booked: {new Date(schedule.lastBookedDate).toLocaleDateString()}</span>
+                    {schedule.lastBooked && (
+                      <span> • Last booked: {new Date(schedule.lastBooked).toLocaleDateString()}</span>
                     )}
                   </div>
                   <div className="flex items-center gap-2">
@@ -259,12 +313,9 @@ export default function RecurringSchedulesPage() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => {
-                        if (window.confirm("Are you sure you want to delete this recurring schedule? This will permanently remove the schedule and all future appointments.")) {
-                          deleteScheduleMutation.mutate(schedule.id);
-                        }
-                      }}
+                      onClick={() => handleDeleteClick(schedule)}
                       disabled={deleteScheduleMutation.isPending}
+                      data-testid={`button-delete-schedule-${schedule.id}`}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -281,6 +332,44 @@ export default function RecurringSchedulesPage() {
         open={showCreateModal}
         onOpenChange={setShowCreateModal}
       />
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure you want to delete this recurring schedule?</AlertDialogTitle>
+            <AlertDialogDescription className="space-y-3">
+              <p>
+                This will permanently remove the recurring schedule for{" "}
+                <strong>{scheduleToDelete?.client?.name}</strong>'s pet{" "}
+                <strong>{scheduleToDelete?.pet?.name}</strong>.
+              </p>
+              <div className="flex items-center space-x-2 mt-4">
+                <input
+                  type="checkbox"
+                  id="deleteAppointments"
+                  checked={deleteWithAppointments}
+                  onChange={(e) => setDeleteWithAppointments(e.target.checked)}
+                  className="h-4 w-4 rounded border-gray-300"
+                />
+                <label htmlFor="deleteAppointments" className="text-sm text-gray-700">
+                  Also delete all future appointments created from this schedule
+                </label>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmDelete}
+              className="bg-red-600 hover:bg-red-700"
+              data-testid="button-confirm-delete"
+            >
+              {deleteScheduleMutation.isPending ? "Deleting..." : "Delete Schedule"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

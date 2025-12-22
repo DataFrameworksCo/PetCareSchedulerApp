@@ -3,7 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Plus, Calendar, Clock, User, Heart, Check, ChevronsUpDown } from "lucide-react";
+import { Plus, Calendar, Clock, User, Heart, Check, ChevronsUpDown, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -14,12 +14,13 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Client, Pet as PetType } from "@shared/schema";
+import { Client, Pet as PetType, Location } from "@shared/schema";
 import { cn } from "@/lib/utils";
 
 const recurringScheduleSchema = z.object({
   clientId: z.number().min(1, "Please select a client"),
   petId: z.number().min(1, "Please select a pet"),
+  locationId: z.number().min(1, "Please select a location"),
   serviceType: z.string().default("grooming"),
   duration: z.string().default("60"),
   price: z.string().optional(),
@@ -56,6 +57,10 @@ export default function CreateRecurringScheduleModal({
     queryKey: ["/api/pets"],
   });
 
+  const { data: locations = [] } = useQuery<Location[]>({
+    queryKey: ["/api/locations"],
+  });
+
   // Filter pets by selected client
   const clientPets = pets.filter(pet => pet.clientId === watchedClient);
 
@@ -64,6 +69,7 @@ export default function CreateRecurringScheduleModal({
     defaultValues: {
       clientId: 0,
       petId: 0,
+      locationId: 0,
       serviceType: "grooming",
       duration: "60",
       frequency: "weekly",
@@ -241,6 +247,41 @@ export default function CreateRecurringScheduleModal({
                 )}
               />
             </div>
+
+            {/* Location Selection */}
+            <FormField
+              control={form.control}
+              name="locationId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="flex items-center gap-2">
+                    <MapPin className="h-4 w-4" />
+                    Location (Calendar)
+                  </FormLabel>
+                  <Select 
+                    onValueChange={(value) => field.onChange(parseInt(value, 10))}
+                  >
+                    <FormControl>
+                      <SelectTrigger data-testid="select-location">
+                        <SelectValue placeholder="Select location" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {locations.map((location) => (
+                        <SelectItem 
+                          key={location.id} 
+                          value={location.id.toString()}
+                          data-testid={`option-location-${location.id}`}
+                        >
+                          {location.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             {/* Schedule Details */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
