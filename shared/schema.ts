@@ -533,6 +533,24 @@ export const staffTimeOffRequests = pgTable("staff_time_off_requests", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Time clock entries for staff clock in/out
+export const timeClockEntries = pgTable("time_clock_entries", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  clockInTime: timestamp("clock_in_time").notNull(),
+  clockOutTime: timestamp("clock_out_time"),
+  clockInLocationId: integer("clock_in_location_id").references(() => locations.id),
+  clockOutLocationId: integer("clock_out_location_id").references(() => locations.id),
+  breakMinutes: integer("break_minutes").default(0),
+  notes: text("notes"),
+  status: text("status").default("active"), // 'active', 'completed', 'edited'
+  editedBy: integer("edited_by").references(() => users.id),
+  editReason: text("edit_reason"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Client referral tracking
 export const clientReferrals = pgTable("client_referrals", {
   id: serial("id").primaryKey(),
@@ -1321,6 +1339,12 @@ export const insertStaffTimeOffRequestSchema = createInsertSchema(staffTimeOffRe
   updatedAt: true,
 });
 
+export const insertTimeClockEntrySchema = createInsertSchema(timeClockEntries).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertClientReferralSchema = createInsertSchema(clientReferrals).omit({
   id: true,
   createdAt: true,
@@ -1370,6 +1394,9 @@ export type Staff = typeof staff.$inferSelect;
 
 export type InsertStaffTimeOffRequest = z.infer<typeof insertStaffTimeOffRequestSchema>;
 export type StaffTimeOffRequest = typeof staffTimeOffRequests.$inferSelect;
+
+export type InsertTimeClockEntry = z.infer<typeof insertTimeClockEntrySchema>;
+export type TimeClockEntry = typeof timeClockEntries.$inferSelect;
 
 export type InsertClientReferral = z.infer<typeof insertClientReferralSchema>;
 export type ClientReferral = typeof clientReferrals.$inferSelect;
