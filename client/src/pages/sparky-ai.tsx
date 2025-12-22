@@ -31,6 +31,7 @@ export default function SparkyAI() {
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingContent, setStreamingContent] = useState("");
+  const [pendingUserMessage, setPendingUserMessage] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const { data: conversations = [], isLoading: isLoadingConversations } = useQuery<SparkyConversation[]>({
@@ -80,6 +81,7 @@ export default function SparkyAI() {
     setInput("");
     setIsStreaming(true);
     setStreamingContent("");
+    setPendingUserMessage(userMessage);
 
     try {
       const response = await fetch(`/api/sparky/conversations/${selectedConversationId}/messages`, {
@@ -112,9 +114,11 @@ export default function SparkyAI() {
                   setStreamingContent(content);
                 }
                 if (data.done) {
-                  queryClient.invalidateQueries({ 
+                  await queryClient.invalidateQueries({ 
                     queryKey: ["/api/sparky/conversations", selectedConversationId] 
                   });
+                  setPendingUserMessage(null);
+                  setStreamingContent("");
                 }
               } catch (e) {
               }
@@ -124,9 +128,9 @@ export default function SparkyAI() {
       }
     } catch (error) {
       console.error("Error sending message:", error);
+      setPendingUserMessage(null);
     } finally {
       setIsStreaming(false);
-      setStreamingContent("");
     }
   };
 
@@ -262,7 +266,7 @@ export default function SparkyAI() {
                     <div className="flex items-center justify-center py-8">
                       <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                     </div>
-                  ) : activeConversation?.messages?.length === 0 && !streamingContent ? (
+                  ) : activeConversation?.messages?.length === 0 && !streamingContent && !pendingUserMessage ? (
                     <div className="text-center py-8">
                       <Bot className="h-12 w-12 mx-auto mb-3 text-amber-400" />
                       <p className="text-muted-foreground">
@@ -303,13 +307,25 @@ export default function SparkyAI() {
                           </div>
                         </div>
                       ))}
-                      {streamingContent && (
+                      {pendingUserMessage && (
+                        <div className="flex gap-3 justify-end">
+                          <div className="max-w-[70%] rounded-2xl px-4 py-2.5 bg-primary text-primary-foreground">
+                            <p className="text-sm whitespace-pre-wrap">{pendingUserMessage}</p>
+                            <p className="text-[10px] mt-1 opacity-60 text-right">Sending...</p>
+                          </div>
+                        </div>
+                      )}
+                      {(streamingContent || isStreaming) && (
                         <div className="flex gap-3 justify-start">
                           <div className="w-8 h-8 bg-gradient-to-br from-amber-400 to-orange-400 rounded-full flex items-center justify-center shrink-0">
                             <Dog className="h-4 w-4 text-white" />
                           </div>
                           <div className="max-w-[70%] rounded-2xl px-4 py-2.5 bg-slate-100 text-slate-800">
-                            <p className="text-sm whitespace-pre-wrap">{streamingContent}</p>
+                            {streamingContent ? (
+                              <p className="text-sm whitespace-pre-wrap">{streamingContent}</p>
+                            ) : (
+                              <p className="text-sm text-muted-foreground">Thinking...</p>
+                            )}
                             <Loader2 className="h-3 w-3 animate-spin mt-2 text-amber-500" />
                           </div>
                         </div>
