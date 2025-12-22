@@ -255,11 +255,11 @@ export default function StaffManagementPage() {
                     </div>
                     <div>
                       <p className="text-sm font-medium text-muted-foreground">Avg Rating</p>
-                      <p className="text-lg font-semibold">{member.averageRating.toFixed(1)} ⭐</p>
+                      <p className="text-lg font-semibold">{(member.averageRating ?? 0).toFixed(1)} ⭐</p>
                     </div>
                     <div>
                       <p className="text-sm font-medium text-muted-foreground">Rebooking Rate</p>
-                      <p className="text-lg font-semibold">{member.rebookingRate.toFixed(1)}%</p>
+                      <p className="text-lg font-semibold">{(member.rebookingRate ?? 0).toFixed(1)}%</p>
                     </div>
                   </div>
 
