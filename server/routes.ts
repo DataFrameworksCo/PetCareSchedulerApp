@@ -3828,7 +3828,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Send message and get AI response (streaming)
+  // Send message and get AI response (streaming with function calling)
   app.post("/api/sparky/conversations/:id/messages", requireAuth, async (req, res) => {
     try {
       const OpenAI = (await import("openai")).default;
@@ -3854,26 +3854,199 @@ export async function registerRoutes(app: Express): Promise<Server> {
         content,
       });
 
-      // Get conversation history for context
+      // Define tools for Sparky
+      const sparkyTools = [
+        {
+          type: "function" as const,
+          function: {
+            name: "get_todays_appointments",
+            description: "Get all appointments scheduled for today",
+            parameters: { type: "object", properties: { locationId: { type: "number", description: "Optional location ID" } } }
+          }
+        },
+        {
+          type: "function" as const,
+          function: {
+            name: "get_appointments_by_date",
+            description: "Get appointments for a specific date",
+            parameters: { type: "object", properties: { date: { type: "string", description: "Date in YYYY-MM-DD format" }, locationId: { type: "number" } }, required: ["date"] }
+          }
+        },
+        {
+          type: "function" as const,
+          function: {
+            name: "search_clients",
+            description: "Search for clients by name, phone, or email",
+            parameters: { type: "object", properties: { searchTerm: { type: "string", description: "Search term" } }, required: ["searchTerm"] }
+          }
+        },
+        {
+          type: "function" as const,
+          function: {
+            name: "search_pets",
+            description: "Search for pets by name or breed",
+            parameters: { type: "object", properties: { searchTerm: { type: "string", description: "Search term" } }, required: ["searchTerm"] }
+          }
+        },
+        {
+          type: "function" as const,
+          function: {
+            name: "get_staff_members",
+            description: "Get list of all staff members",
+            parameters: { type: "object", properties: {} }
+          }
+        },
+        {
+          type: "function" as const,
+          function: {
+            name: "get_locations",
+            description: "Get list of all business locations",
+            parameters: { type: "object", properties: {} }
+          }
+        },
+        {
+          type: "function" as const,
+          function: {
+            name: "create_appointment",
+            description: "Create a new appointment",
+            parameters: {
+              type: "object",
+              properties: {
+                clientId: { type: "number" }, petId: { type: "number" },
+                date: { type: "string", description: "YYYY-MM-DD" }, time: { type: "string", description: "HH:MM" },
+                duration: { type: "number" }, type: { type: "string", enum: ["grooming", "boarding"] },
+                locationId: { type: "number" }, notes: { type: "string" }
+              },
+              required: ["clientId", "petId", "date", "time", "type", "locationId"]
+            }
+          }
+        },
+        {
+          type: "function" as const,
+          function: {
+            name: "cancel_appointment",
+            description: "Cancel an appointment by ID",
+            parameters: { type: "object", properties: { appointmentId: { type: "number" } }, required: ["appointmentId"] }
+          }
+        },
+        {
+          type: "function" as const,
+          function: {
+            name: "create_time_off_request",
+            description: "Create a time off request for a staff member",
+            parameters: {
+              type: "object",
+              properties: { staffId: { type: "number" }, startDate: { type: "string" }, endDate: { type: "string" }, reason: { type: "string" } },
+              required: ["staffId", "startDate", "endDate"]
+            }
+          }
+        }
+      ];
+
+      // Execute tool calls
+      async function executeToolCall(toolName: string, args: any): Promise<string> {
+        const today = new Date().toISOString().split('T')[0];
+        
+        switch (toolName) {
+          case "get_todays_appointments": {
+            const appts = await storage.getAppointments(organizationId, args.locationId);
+            const todaysAppts = appts.filter(a => a.date === today);
+            if (todaysAppts.length === 0) return "No appointments scheduled for today.";
+            return `Today's appointments (${todaysAppts.length} total):\n` + 
+              todaysAppts.map(a => `- [ID: ${a.id}] ${a.time}: ${(a as any).client?.name || 'Unknown'} with ${(a as any).pet?.name || 'Unknown'} (${a.type}, ${a.status})`).join('\n');
+          }
+          case "get_appointments_by_date": {
+            const appts = await storage.getAppointments(organizationId, args.locationId);
+            const dateAppts = appts.filter(a => a.date === args.date);
+            if (dateAppts.length === 0) return `No appointments for ${args.date}.`;
+            return `Appointments for ${args.date} (${dateAppts.length}):\n` + 
+              dateAppts.map(a => `- [ID: ${a.id}] ${a.time}: ${(a as any).client?.name || 'Unknown'} with ${(a as any).pet?.name || 'Unknown'} (${a.type}, ${a.status})`).join('\n');
+          }
+          case "search_clients": {
+            const clients = await storage.getClients(organizationId);
+            const term = args.searchTerm.toLowerCase();
+            const matches = clients.filter(c => c.name.toLowerCase().includes(term) || c.phone?.includes(term) || c.email?.toLowerCase().includes(term)).slice(0, 10);
+            if (matches.length === 0) return `No clients found matching "${args.searchTerm}".`;
+            return `Found ${matches.length} client(s):\n` + matches.map(c => `- ${c.name} (ID: ${c.id}) - Phone: ${c.phone || 'N/A'}`).join('\n');
+          }
+          case "search_pets": {
+            const pets = await storage.getPets(organizationId);
+            const term = args.searchTerm.toLowerCase();
+            const matches = pets.filter(p => p.name.toLowerCase().includes(term) || p.breed?.toLowerCase().includes(term)).slice(0, 10);
+            if (matches.length === 0) return `No pets found matching "${args.searchTerm}".`;
+            return `Found ${matches.length} pet(s):\n` + matches.map(p => `- ${p.name} (ID: ${p.id}) - ${p.breed || 'Unknown breed'}, Owner ID: ${p.clientId}`).join('\n');
+          }
+          case "get_staff_members": {
+            const staff = await storage.getStaffMembers(organizationId);
+            if (staff.length === 0) return "No staff members found.";
+            return `Staff (${staff.length}):\n` + staff.map(s => `- ${s.name} (ID: ${s.id}) - ${s.role || 'Staff'}`).join('\n');
+          }
+          case "get_locations": {
+            const locs = await storage.getLocations(organizationId);
+            if (locs.length === 0) return "No locations found.";
+            return `Locations (${locs.length}):\n` + locs.map(l => `- ${l.name} (ID: ${l.id})`).join('\n');
+          }
+          case "create_appointment": {
+            try {
+              const newAppt = await storage.createAppointment({
+                organizationId, clientId: args.clientId, petId: args.petId,
+                date: args.date, time: args.time, duration: String(args.duration || 60),
+                type: args.type, locationId: args.locationId, status: "scheduled",
+                notes: args.notes || "", price: "0.00", paymentStatus: "pending"
+              });
+              return `Created appointment #${newAppt.id} for ${args.date} at ${args.time}.`;
+            } catch (e) { return `Failed: ${(e as Error).message}`; }
+          }
+          case "cancel_appointment": {
+            try {
+              await storage.updateAppointment(args.appointmentId, { status: "cancelled" });
+              return `Cancelled appointment #${args.appointmentId}.`;
+            } catch (e) { return `Failed: ${(e as Error).message}`; }
+          }
+          case "create_time_off_request": {
+            try {
+              const req = await storage.createTimeOffRequest({
+                organizationId, staffId: args.staffId, startDate: args.startDate,
+                endDate: args.endDate, reason: args.reason || "", status: "pending"
+              });
+              return `Created time off request #${req.id} for staff #${args.staffId}.`;
+            } catch (e) { return `Failed: ${(e as Error).message}`; }
+          }
+          default: return `Unknown tool: ${toolName}`;
+        }
+      }
+
+      // Get conversation history
       const messages = await storage.getSparkyMessages(conversationId);
-      const chatMessages = [
+      const chatMessages: any[] = [
         {
           role: "system" as const,
-          content: `You are Sparky, a friendly and helpful AI assistant for Pet Scheduler Pro - a pet grooming business management platform. 
-          
-You help users with:
-- Understanding how to use the scheduling system
-- Tips for managing appointments and clients
-- Best practices for pet grooming businesses
-- General questions about running a pet care business
+          content: `You are Sparky, a friendly AI assistant for Pet Scheduler Pro - a pet grooming management app.
 
-Be friendly, use occasional dog/pet-related expressions, and keep responses helpful and concise. 
-Remember: You're an experimental feature that may not be permanent, so focus on being as helpful as possible while you can!`
+IMPORTANT: You have tools to access real data. ALWAYS use them instead of making things up!
+
+Your tools:
+- get_todays_appointments: View today's schedule
+- get_appointments_by_date: View appointments for any date
+- search_clients: Find clients by name/phone/email
+- search_pets: Find pets by name/breed
+- get_staff_members: List all staff
+- get_locations: List all locations
+- create_appointment: Create new appointments (needs client ID, pet ID, date, time, type, location ID)
+- cancel_appointment: Cancel by appointment ID
+- create_time_off_request: Request time off (needs staff ID, dates)
+
+WORKFLOW TIPS:
+1. When creating appointments: FIRST search for the client, then search for their pet to get the IDs
+2. When canceling: FIRST show the schedule so user can identify which appointment
+3. When requesting time off: FIRST list staff members so user can choose
+4. Always confirm with the user before taking actions that change data
+
+If you don't have required information (like client name or pet name), ASK the user for it, then use search tools to find the IDs.
+
+Be friendly, helpful, and concise. Use dog-related expressions occasionally! 🐕`
         },
-        ...messages.map((m) => ({
-          role: m.role as "user" | "assistant",
-          content: m.content,
-        })),
+        ...messages.map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
       ];
 
       // Set up SSE
@@ -3881,32 +4054,42 @@ Remember: You're an experimental feature that may not be permanent, so focus on 
       res.setHeader("Cache-Control", "no-cache");
       res.setHeader("Connection", "keep-alive");
 
-      // Stream response from OpenAI
-      const stream = await openai.chat.completions.create({
-        model: "gpt-4o-mini",
-        messages: chatMessages,
-        stream: true,
-        max_tokens: 1024,
+      // First API call
+      let response = await openai.chat.completions.create({
+        model: "gpt-4o-mini", messages: chatMessages, tools: sparkyTools, tool_choice: "auto", max_tokens: 1024,
       });
 
-      let fullResponse = "";
-
-      for await (const chunk of stream) {
-        const content = chunk.choices[0]?.delta?.content || "";
-        if (content) {
-          fullResponse += content;
-          res.write(`data: ${JSON.stringify({ content })}\n\n`);
+      let assistantMessage = response.choices[0].message;
+      
+      // Handle tool calls
+      while (assistantMessage.tool_calls && assistantMessage.tool_calls.length > 0) {
+        chatMessages.push(assistantMessage);
+        
+        for (const toolCall of assistantMessage.tool_calls) {
+          const args = JSON.parse(toolCall.function.arguments);
+          const result = await executeToolCall(toolCall.function.name, args);
+          chatMessages.push({ role: "tool", tool_call_id: toolCall.id, content: result });
         }
+        
+        response = await openai.chat.completions.create({
+          model: "gpt-4o-mini", messages: chatMessages, tools: sparkyTools, tool_choice: "auto", max_tokens: 1024,
+        });
+        assistantMessage = response.choices[0].message;
+      }
+
+      // Stream final response
+      const finalContent = assistantMessage.content || "";
+      const words = finalContent.split(' ');
+      for (let i = 0; i < words.length; i++) {
+        const word = words[i] + (i < words.length - 1 ? ' ' : '');
+        res.write(`data: ${JSON.stringify({ content: word })}\n\n`);
+        await new Promise(resolve => setTimeout(resolve, 15));
       }
 
       // Save assistant message
-      await storage.createSparkyMessage({
-        conversationId,
-        role: "assistant",
-        content: fullResponse,
-      });
+      await storage.createSparkyMessage({ conversationId, role: "assistant", content: finalContent });
 
-      // Update conversation title if it's the first message
+      // Update title if first message
       if (messages.length === 1) {
         const newTitle = content.slice(0, 50) + (content.length > 50 ? "..." : "");
         await storage.updateSparkyConversationTitle(conversationId, newTitle);
