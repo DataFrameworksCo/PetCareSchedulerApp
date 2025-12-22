@@ -1,4 +1,4 @@
-import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, recurringAppointmentOverrides, appointmentReminders, kennels, kennelAssignments, staff, staffTimeOffRequests, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type RecurringAppointmentOverride, type InsertRecurringAppointmentOverride, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment, type Staff, type InsertStaff, type StaffTimeOffRequest, type InsertStaffTimeOffRequest } from "@shared/schema";
+import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, recurringAppointmentOverrides, appointmentReminders, kennels, kennelAssignments, staff, staffTimeOffRequests, sparkyConversations, sparkyMessages, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type RecurringAppointmentOverride, type InsertRecurringAppointmentOverride, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment, type Staff, type InsertStaff, type StaffTimeOffRequest, type InsertStaffTimeOffRequest, type SparkyConversation, type InsertSparkyConversation, type SparkyMessage, type InsertSparkyMessage } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, gte, lte, sql, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -239,6 +239,15 @@ export interface IStorage {
   getStaffTimeOffRequests(organizationId: number, staffId?: number, status?: string): Promise<StaffTimeOffRequest[]>;
   createStaffTimeOffRequest(data: InsertStaffTimeOffRequest): Promise<StaffTimeOffRequest>;
   updateStaffTimeOffRequest(id: number, data: Partial<InsertStaffTimeOffRequest>, organizationId: number): Promise<StaffTimeOffRequest | undefined>;
+
+  // Sparky AI Assistant
+  getSparkyConversations(organizationId: number, userId: number): Promise<SparkyConversation[]>;
+  getSparkyConversation(id: number, organizationId: number): Promise<SparkyConversation | undefined>;
+  createSparkyConversation(data: InsertSparkyConversation): Promise<SparkyConversation>;
+  updateSparkyConversationTitle(id: number, title: string): Promise<SparkyConversation | undefined>;
+  deleteSparkyConversation(id: number, organizationId: number): Promise<boolean>;
+  getSparkyMessages(conversationId: number): Promise<SparkyMessage[]>;
+  createSparkyMessage(data: InsertSparkyMessage): Promise<SparkyMessage>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -3199,7 +3208,72 @@ export class DatabaseStorage implements IStorage {
     return request;
   }
 
+  // Sparky AI Assistant Implementation
+  async getSparkyConversations(organizationId: number, userId: number): Promise<SparkyConversation[]> {
+    return await db.select()
+      .from(sparkyConversations)
+      .where(and(
+        eq(sparkyConversations.organizationId, organizationId),
+        eq(sparkyConversations.userId, userId)
+      ))
+      .orderBy(desc(sparkyConversations.updatedAt));
+  }
 
+  async getSparkyConversation(id: number, organizationId: number): Promise<SparkyConversation | undefined> {
+    const [conversation] = await db.select()
+      .from(sparkyConversations)
+      .where(and(
+        eq(sparkyConversations.id, id),
+        eq(sparkyConversations.organizationId, organizationId)
+      ));
+    return conversation;
+  }
+
+  async createSparkyConversation(data: InsertSparkyConversation): Promise<SparkyConversation> {
+    const [conversation] = await db.insert(sparkyConversations)
+      .values(data)
+      .returning();
+    return conversation;
+  }
+
+  async updateSparkyConversationTitle(id: number, title: string): Promise<SparkyConversation | undefined> {
+    const [conversation] = await db.update(sparkyConversations)
+      .set({ title, updatedAt: new Date() })
+      .where(eq(sparkyConversations.id, id))
+      .returning();
+    return conversation;
+  }
+
+  async deleteSparkyConversation(id: number, organizationId: number): Promise<boolean> {
+    await db.delete(sparkyMessages)
+      .where(eq(sparkyMessages.conversationId, id));
+    await db.delete(sparkyConversations)
+      .where(and(
+        eq(sparkyConversations.id, id),
+        eq(sparkyConversations.organizationId, organizationId)
+      ));
+    return true;
+  }
+
+  async getSparkyMessages(conversationId: number): Promise<SparkyMessage[]> {
+    return await db.select()
+      .from(sparkyMessages)
+      .where(eq(sparkyMessages.conversationId, conversationId))
+      .orderBy(asc(sparkyMessages.createdAt));
+  }
+
+  async createSparkyMessage(data: InsertSparkyMessage): Promise<SparkyMessage> {
+    const [message] = await db.insert(sparkyMessages)
+      .values(data)
+      .returning();
+    
+    // Update conversation's updatedAt timestamp
+    await db.update(sparkyConversations)
+      .set({ updatedAt: new Date() })
+      .where(eq(sparkyConversations.id, data.conversationId));
+    
+    return message;
+  }
 }
 
 export const storage = new DatabaseStorage();

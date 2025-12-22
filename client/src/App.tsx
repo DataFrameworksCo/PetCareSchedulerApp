@@ -28,6 +28,7 @@ import MarketingTools from "@/pages/marketing-tools";
 import StaffManagement from "@/pages/staff-management";
 import BoardingCalendar from "@/pages/boarding-calendar";
 import CheckInSheetsPage from "@/pages/check-in-sheets";
+import SparkyAI from "@/pages/sparky-ai";
 import NotFound from "@/pages/not-found";
 import SuperAdminLogin from "@/pages/super-admin-login";
 import SuperAdminPage from "@/pages/super-admin";
@@ -61,7 +62,8 @@ import {
   UserCheck,
   Scissors,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Sparkles
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { 
@@ -83,6 +85,7 @@ const mainNavigationItems = [
 
 // Additional items for sidebar
 const otherNavigationItems = [
+  { path: "/sparky", label: "Sparky AI", icon: Sparkles },
   { path: "/accounting", label: "Accounting", icon: DollarSign },
   { path: "/reports", label: "Reports", icon: ChartBar },
   { path: "/user-management", label: "Users", icon: Users },
@@ -323,6 +326,7 @@ function Router() {
             <Route path="/boarding-calendar" component={BoardingCalendar} />
             <Route path="/clients" component={Clients} />
             <Route path="/check-in-sheets" component={CheckInSheetsPage} />
+            <Route path="/sparky" component={SparkyAI} />
             <Route path="/accounting" component={Accounting} />
             <Route path="/reports" component={Reports} />
             <Route path="/user-management" component={UserManagement} />

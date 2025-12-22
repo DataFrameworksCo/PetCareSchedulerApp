@@ -3765,6 +3765,166 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== SPARKY AI ASSISTANT ROUTES =====
+  
+  // Get all conversations for user
+  app.get("/api/sparky/conversations", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const userId = (req.session as any).userId;
+      const conversations = await storage.getSparkyConversations(organizationId, userId);
+      res.json(conversations);
+    } catch (error) {
+      console.error("Get sparky conversations error:", error);
+      res.status(500).json({ message: "Failed to fetch conversations" });
+    }
+  });
+
+  // Get single conversation with messages
+  app.get("/api/sparky/conversations/:id", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const id = parseInt(req.params.id);
+      const conversation = await storage.getSparkyConversation(id, organizationId);
+      if (!conversation) {
+        return res.status(404).json({ message: "Conversation not found" });
+      }
+      const messages = await storage.getSparkyMessages(id);
+      res.json({ ...conversation, messages });
+    } catch (error) {
+      console.error("Get sparky conversation error:", error);
+      res.status(500).json({ message: "Failed to fetch conversation" });
+    }
+  });
+
+  // Create new conversation
+  app.post("/api/sparky/conversations", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const userId = (req.session as any).userId;
+      const { title } = req.body;
+      const conversation = await storage.createSparkyConversation({
+        organizationId,
+        userId,
+        title: title || "New Chat",
+      });
+      res.status(201).json(conversation);
+    } catch (error) {
+      console.error("Create sparky conversation error:", error);
+      res.status(500).json({ message: "Failed to create conversation" });
+    }
+  });
+
+  // Delete conversation
+  app.delete("/api/sparky/conversations/:id", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const id = parseInt(req.params.id);
+      await storage.deleteSparkyConversation(id, organizationId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Delete sparky conversation error:", error);
+      res.status(500).json({ message: "Failed to delete conversation" });
+    }
+  });
+
+  // Send message and get AI response (streaming)
+  app.post("/api/sparky/conversations/:id/messages", requireAuth, async (req, res) => {
+    try {
+      const OpenAI = (await import("openai")).default;
+      const openai = new OpenAI({
+        apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+        baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+      });
+
+      const organizationId = (req.session as any).organizationId;
+      const conversationId = parseInt(req.params.id);
+      const { content } = req.body;
+
+      // Verify conversation exists and belongs to organization
+      const conversation = await storage.getSparkyConversation(conversationId, organizationId);
+      if (!conversation) {
+        return res.status(404).json({ message: "Conversation not found" });
+      }
+
+      // Save user message
+      await storage.createSparkyMessage({
+        conversationId,
+        role: "user",
+        content,
+      });
+
+      // Get conversation history for context
+      const messages = await storage.getSparkyMessages(conversationId);
+      const chatMessages = [
+        {
+          role: "system" as const,
+          content: `You are Sparky, a friendly and helpful AI assistant for Pet Scheduler Pro - a pet grooming business management platform. 
+          
+You help users with:
+- Understanding how to use the scheduling system
+- Tips for managing appointments and clients
+- Best practices for pet grooming businesses
+- General questions about running a pet care business
+
+Be friendly, use occasional dog/pet-related expressions, and keep responses helpful and concise. 
+Remember: You're an experimental feature that may not be permanent, so focus on being as helpful as possible while you can!`
+        },
+        ...messages.map((m) => ({
+          role: m.role as "user" | "assistant",
+          content: m.content,
+        })),
+      ];
+
+      // Set up SSE
+      res.setHeader("Content-Type", "text/event-stream");
+      res.setHeader("Cache-Control", "no-cache");
+      res.setHeader("Connection", "keep-alive");
+
+      // Stream response from OpenAI
+      const stream = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: chatMessages,
+        stream: true,
+        max_tokens: 1024,
+      });
+
+      let fullResponse = "";
+
+      for await (const chunk of stream) {
+        const content = chunk.choices[0]?.delta?.content || "";
+        if (content) {
+          fullResponse += content;
+          res.write(`data: ${JSON.stringify({ content })}\n\n`);
+        }
+      }
+
+      // Save assistant message
+      await storage.createSparkyMessage({
+        conversationId,
+        role: "assistant",
+        content: fullResponse,
+      });
+
+      // Update conversation title if it's the first message
+      if (messages.length === 1) {
+        const newTitle = content.slice(0, 50) + (content.length > 50 ? "..." : "");
+        await storage.updateSparkyConversationTitle(conversationId, newTitle);
+      }
+
+      res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+      res.end();
+    } catch (error) {
+      console.error("Sparky message error:", error);
+      if (res.headersSent) {
+        res.write(`data: ${JSON.stringify({ error: "Failed to get response" })}\n\n`);
+        res.end();
+      } else {
+        res.status(500).json({ message: "Failed to send message" });
+      }
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

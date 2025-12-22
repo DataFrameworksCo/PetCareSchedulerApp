@@ -1382,3 +1382,37 @@ export type ClientReview = typeof clientReviews.$inferSelect;
 
 export type InsertBusinessMetric = z.infer<typeof insertBusinessMetricSchema>;
 export type BusinessMetric = typeof businessMetrics.$inferSelect;
+
+// Sparky AI Conversations for organization-scoped AI assistant
+export const sparkyConversations = pgTable("sparky_conversations", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  title: text("title").notNull().default("New Chat"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const sparkyMessages = pgTable("sparky_messages", {
+  id: serial("id").primaryKey(),
+  conversationId: integer("conversation_id").notNull().references(() => sparkyConversations.id, { onDelete: "cascade" }),
+  role: text("role").notNull(), // 'user' or 'assistant'
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertSparkyConversationSchema = createInsertSchema(sparkyConversations).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertSparkyMessageSchema = createInsertSchema(sparkyMessages).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertSparkyConversation = z.infer<typeof insertSparkyConversationSchema>;
+export type SparkyConversation = typeof sparkyConversations.$inferSelect;
+export type InsertSparkyMessage = z.infer<typeof insertSparkyMessageSchema>;
+export type SparkyMessage = typeof sparkyMessages.$inferSelect;
