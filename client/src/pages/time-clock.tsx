@@ -1,0 +1,531 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { 
+  Clock, 
+  LogIn, 
+  LogOut, 
+  Calendar,
+  Timer,
+  History,
+  CalendarX,
+  Plus,
+  CheckCircle,
+  XCircle,
+  AlertCircle
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { TimeClockEntry, StaffTimeOffRequest, Location } from "@shared/schema";
+import { format, differenceInMinutes, differenceInHours, startOfWeek, endOfWeek, parseISO } from "date-fns";
+
+export default function TimeClockPage() {
+  const { toast } = useToast();
+  const [timeOffModalOpen, setTimeOffModalOpen] = useState(false);
+  const [clockNotes, setClockNotes] = useState("");
+  const [selectedLocation, setSelectedLocation] = useState<string>("");
+  const [breakMinutes, setBreakMinutes] = useState<number>(0);
+  const [timeOffData, setTimeOffData] = useState({
+    startDate: "",
+    endDate: "",
+    reason: "vacation" as string,
+    notes: "",
+  });
+
+  const { data: clockStatus, isLoading: isLoadingStatus } = useQuery<{ isClockedIn: boolean; activeEntry?: TimeClockEntry }>({
+    queryKey: ["/api/time-clock/status"],
+    refetchInterval: 30000,
+  });
+
+  const { data: timeClockEntries } = useQuery<TimeClockEntry[]>({
+    queryKey: ["/api/time-clock"],
+  });
+
+  const { data: myTimeOffRequests } = useQuery<StaffTimeOffRequest[]>({
+    queryKey: ["/api/my-time-off"],
+  });
+
+  const { data: locations } = useQuery<Location[]>({
+    queryKey: ["/api/locations"],
+  });
+
+  const clockInMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/time-clock/clock-in", {
+        locationId: selectedLocation ? parseInt(selectedLocation) : null,
+        notes: clockNotes || null,
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/time-clock/status"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/time-clock"] });
+      setClockNotes("");
+      toast({
+        title: "Clocked In",
+        description: "You have successfully clocked in.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Clock In Failed",
+        description: error.message || "Failed to clock in",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const clockOutMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/time-clock/clock-out", {
+        locationId: selectedLocation ? parseInt(selectedLocation) : null,
+        breakMinutes: breakMinutes || 0,
+        notes: clockNotes || null,
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/time-clock/status"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/time-clock"] });
+      setClockNotes("");
+      setBreakMinutes(0);
+      toast({
+        title: "Clocked Out",
+        description: "You have successfully clocked out.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Clock Out Failed",
+        description: error.message || "Failed to clock out",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const requestTimeOffMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/my-time-off", timeOffData);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/my-time-off"] });
+      setTimeOffModalOpen(false);
+      setTimeOffData({ startDate: "", endDate: "", reason: "vacation", notes: "" });
+      toast({
+        title: "Time Off Requested",
+        description: "Your time off request has been submitted for approval.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Request Failed",
+        description: error.message || "Failed to submit time off request",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const formatDuration = (clockIn: Date, clockOut: Date | null, breakMins: number = 0) => {
+    const end = clockOut || new Date();
+    const totalMinutes = differenceInMinutes(end, clockIn) - breakMins;
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return `${hours}h ${minutes}m`;
+  };
+
+  const getWeeklyHours = () => {
+    if (!timeClockEntries) return 0;
+    const now = new Date();
+    const weekStart = startOfWeek(now, { weekStartsOn: 0 });
+    const weekEnd = endOfWeek(now, { weekStartsOn: 0 });
+    
+    let totalMinutes = 0;
+    timeClockEntries.forEach(entry => {
+      const clockIn = new Date(entry.clockInTime);
+      if (clockIn >= weekStart && clockIn <= weekEnd) {
+        const clockOut = entry.clockOutTime ? new Date(entry.clockOutTime) : new Date();
+        totalMinutes += differenceInMinutes(clockOut, clockIn) - (entry.breakMinutes || 0);
+      }
+    });
+    
+    return Math.round(totalMinutes / 60 * 10) / 10;
+  };
+
+  const getStatusBadge = (status: string | null) => {
+    switch (status) {
+      case "approved":
+        return <Badge className="bg-green-100 text-green-800"><CheckCircle className="h-3 w-3 mr-1" />Approved</Badge>;
+      case "denied":
+        return <Badge className="bg-red-100 text-red-800"><XCircle className="h-3 w-3 mr-1" />Denied</Badge>;
+      case "pending":
+      default:
+        return <Badge className="bg-yellow-100 text-yellow-800"><AlertCircle className="h-3 w-3 mr-1" />Pending</Badge>;
+    }
+  };
+
+  const getReasonLabel = (reason: string) => {
+    const labels: Record<string, string> = {
+      vacation: "Vacation",
+      sick: "Sick Leave",
+      personal: "Personal",
+      other: "Other",
+    };
+    return labels[reason] || reason;
+  };
+
+  if (isLoadingStatus) {
+    return (
+      <div className="p-6">
+        <div className="animate-pulse space-y-4">
+          <div className="h-8 bg-gray-200 rounded w-1/4"></div>
+          <div className="h-48 bg-gray-200 rounded"></div>
+        </div>
+      </div>
+    );
+  }
+
+  const weeklyHours = getWeeklyHours();
+  const currentShiftDuration = clockStatus?.activeEntry 
+    ? formatDuration(new Date(clockStatus.activeEntry.clockInTime), null, 0)
+    : "0h 0m";
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Time Clock</h1>
+          <p className="text-muted-foreground">
+            Clock in/out and manage your time off requests
+          </p>
+        </div>
+        <Button onClick={() => setTimeOffModalOpen(true)} data-testid="button-request-time-off">
+          <CalendarX className="h-4 w-4 mr-2" />
+          Request Time Off
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card className={clockStatus?.isClockedIn ? "border-green-500 border-2" : ""}>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Clock className="h-5 w-5" />
+              Current Status
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-center py-4">
+              {clockStatus?.isClockedIn ? (
+                <>
+                  <div className="inline-flex items-center gap-2 bg-green-100 text-green-800 px-4 py-2 rounded-full text-lg font-semibold mb-3">
+                    <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+                    Clocked In
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Since {format(new Date(clockStatus.activeEntry!.clockInTime), "h:mm a")}
+                  </p>
+                  <p className="text-2xl font-bold mt-2">{currentShiftDuration}</p>
+                </>
+              ) : (
+                <div className="inline-flex items-center gap-2 bg-gray-100 text-gray-600 px-4 py-2 rounded-full text-lg font-semibold">
+                  <div className="w-3 h-3 bg-gray-400 rounded-full"></div>
+                  Clocked Out
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Timer className="h-5 w-5" />
+              This Week
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-center py-4">
+              <p className="text-4xl font-bold">{weeklyHours}</p>
+              <p className="text-sm text-muted-foreground">hours worked</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Calendar className="h-5 w-5" />
+              Time Off Requests
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-center py-4">
+              <p className="text-4xl font-bold">{myTimeOffRequests?.filter(r => r.status === "pending").length || 0}</p>
+              <p className="text-sm text-muted-foreground">pending requests</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Clock In / Out</CardTitle>
+          <CardDescription>
+            {clockStatus?.isClockedIn 
+              ? "You are currently clocked in. Clock out when you're done."
+              : "Clock in to start tracking your work time."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Location (optional)</Label>
+              <Select value={selectedLocation} onValueChange={setSelectedLocation}>
+                <SelectTrigger data-testid="select-location">
+                  <SelectValue placeholder="Select a location" />
+                </SelectTrigger>
+                <SelectContent>
+                  {locations?.map((loc) => (
+                    <SelectItem key={loc.id} value={loc.id.toString()}>
+                      {loc.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {clockStatus?.isClockedIn && (
+              <div className="space-y-2">
+                <Label>Break Time (minutes)</Label>
+                <Select value={breakMinutes.toString()} onValueChange={(v) => setBreakMinutes(parseInt(v))}>
+                  <SelectTrigger data-testid="select-break">
+                    <SelectValue placeholder="No break" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="0">No break</SelectItem>
+                    <SelectItem value="15">15 minutes</SelectItem>
+                    <SelectItem value="30">30 minutes</SelectItem>
+                    <SelectItem value="45">45 minutes</SelectItem>
+                    <SelectItem value="60">1 hour</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </div>
+          <div className="space-y-2">
+            <Label>Notes (optional)</Label>
+            <Textarea 
+              placeholder="Add any notes about this clock entry..."
+              value={clockNotes}
+              onChange={(e) => setClockNotes(e.target.value)}
+              data-testid="input-notes"
+            />
+          </div>
+          <div className="flex gap-4">
+            {clockStatus?.isClockedIn ? (
+              <Button 
+                onClick={() => clockOutMutation.mutate()} 
+                disabled={clockOutMutation.isPending}
+                className="bg-red-600 hover:bg-red-700"
+                data-testid="button-clock-out"
+              >
+                <LogOut className="h-4 w-4 mr-2" />
+                {clockOutMutation.isPending ? "Clocking Out..." : "Clock Out"}
+              </Button>
+            ) : (
+              <Button 
+                onClick={() => clockInMutation.mutate()} 
+                disabled={clockInMutation.isPending}
+                className="bg-green-600 hover:bg-green-700"
+                data-testid="button-clock-in"
+              >
+                <LogIn className="h-4 w-4 mr-2" />
+                {clockInMutation.isPending ? "Clocking In..." : "Clock In"}
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Tabs defaultValue="history" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="history" data-testid="tab-history">
+            <History className="h-4 w-4 mr-2" />
+            Time Clock History
+          </TabsTrigger>
+          <TabsTrigger value="timeoff" data-testid="tab-timeoff">
+            <CalendarX className="h-4 w-4 mr-2" />
+            Time Off Requests
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="history">
+          <Card>
+            <CardHeader>
+              <CardTitle>Recent Time Clock Entries</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {timeClockEntries && timeClockEntries.length > 0 ? (
+                <div className="space-y-3">
+                  {timeClockEntries.slice(0, 10).map((entry) => (
+                    <div 
+                      key={entry.id} 
+                      className="flex items-center justify-between p-3 bg-slate-50 rounded-lg"
+                      data-testid={`entry-${entry.id}`}
+                    >
+                      <div>
+                        <p className="font-medium">
+                          {format(new Date(entry.clockInTime), "EEEE, MMM d, yyyy")}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {format(new Date(entry.clockInTime), "h:mm a")} - {" "}
+                          {entry.clockOutTime 
+                            ? format(new Date(entry.clockOutTime), "h:mm a")
+                            : "In progress"}
+                        </p>
+                        {entry.notes && (
+                          <p className="text-xs text-muted-foreground mt-1">{entry.notes}</p>
+                        )}
+                      </div>
+                      <div className="text-right">
+                        <p className="font-semibold">
+                          {formatDuration(new Date(entry.clockInTime), entry.clockOutTime ? new Date(entry.clockOutTime) : null, entry.breakMinutes || 0)}
+                        </p>
+                        {entry.breakMinutes ? (
+                          <p className="text-xs text-muted-foreground">{entry.breakMinutes}m break</p>
+                        ) : null}
+                        <Badge variant={entry.status === "active" ? "default" : "secondary"}>
+                          {entry.status}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-center text-muted-foreground py-8">No time clock entries yet.</p>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="timeoff">
+          <Card>
+            <CardHeader>
+              <CardTitle>Your Time Off Requests</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {myTimeOffRequests && myTimeOffRequests.length > 0 ? (
+                <div className="space-y-3">
+                  {myTimeOffRequests.map((request) => (
+                    <div 
+                      key={request.id} 
+                      className="flex items-center justify-between p-3 bg-slate-50 rounded-lg"
+                      data-testid={`timeoff-${request.id}`}
+                    >
+                      <div>
+                        <p className="font-medium">
+                          {format(parseISO(request.startDate), "MMM d")} - {format(parseISO(request.endDate), "MMM d, yyyy")}
+                        </p>
+                        <p className="text-sm text-muted-foreground">{getReasonLabel(request.reason)}</p>
+                        {request.notes && (
+                          <p className="text-xs text-muted-foreground mt-1">{request.notes}</p>
+                        )}
+                        {request.adminNotes && (
+                          <p className="text-xs text-blue-600 mt-1">Admin: {request.adminNotes}</p>
+                        )}
+                      </div>
+                      <div className="text-right">
+                        {getStatusBadge(request.status)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-center text-muted-foreground py-8">No time off requests yet.</p>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      <Dialog open={timeOffModalOpen} onOpenChange={setTimeOffModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Request Time Off</DialogTitle>
+            <DialogDescription>
+              Submit a request for time off. Your request will be reviewed by an administrator.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Start Date</Label>
+                <input 
+                  type="date" 
+                  value={timeOffData.startDate}
+                  onChange={(e) => setTimeOffData({ ...timeOffData, startDate: e.target.value })}
+                  className="w-full px-3 py-2 border rounded-md"
+                  data-testid="input-start-date"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>End Date</Label>
+                <input 
+                  type="date" 
+                  value={timeOffData.endDate}
+                  onChange={(e) => setTimeOffData({ ...timeOffData, endDate: e.target.value })}
+                  className="w-full px-3 py-2 border rounded-md"
+                  data-testid="input-end-date"
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Reason</Label>
+              <Select 
+                value={timeOffData.reason} 
+                onValueChange={(v) => setTimeOffData({ ...timeOffData, reason: v })}
+              >
+                <SelectTrigger data-testid="select-reason">
+                  <SelectValue placeholder="Select reason" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="vacation">Vacation</SelectItem>
+                  <SelectItem value="sick">Sick Leave</SelectItem>
+                  <SelectItem value="personal">Personal</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Notes (optional)</Label>
+              <Textarea 
+                placeholder="Add any additional notes..."
+                value={timeOffData.notes}
+                onChange={(e) => setTimeOffData({ ...timeOffData, notes: e.target.value })}
+                data-testid="input-timeoff-notes"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setTimeOffModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => requestTimeOffMutation.mutate()} 
+              disabled={requestTimeOffMutation.isPending || !timeOffData.startDate || !timeOffData.endDate}
+              data-testid="button-submit-timeoff"
+            >
+              {requestTimeOffMutation.isPending ? "Submitting..." : "Submit Request"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

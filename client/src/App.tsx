@@ -28,6 +28,7 @@ import MarketingTools from "@/pages/marketing-tools";
 import StaffManagement from "@/pages/staff-management";
 import BoardingCalendar from "@/pages/boarding-calendar";
 import CheckInSheetsPage from "@/pages/check-in-sheets";
+import TimeClock from "@/pages/time-clock";
 import { SparkyButton } from "@/components/sparky-button";
 import NotFound from "@/pages/not-found";
 import SuperAdminLogin from "@/pages/super-admin-login";
@@ -80,6 +81,7 @@ const mainNavigationItems = [
   { path: "/boarding-calendar", label: "Boarding", icon: PawPrint },
   { path: "/clients", label: "Clients", icon: Users },
   { path: "/check-in-sheets", label: "Check-In Sheets", icon: FileText },
+  { path: "/time-clock", label: "Time Clock", icon: Clock },
 ];
 
 // Additional items for sidebar
@@ -336,6 +338,7 @@ function Router() {
             <Route path="/pet-health" component={PetHealthTracking} />
             <Route path="/marketing" component={MarketingTools} />
             <Route path="/staff" component={StaffManagement} />
+            <Route path="/time-clock" component={TimeClock} />
             <Route path="/support" component={SupportPage} />
             <Route path="/help" component={HelpPage} />
             <Route component={NotFound} />
