@@ -3325,6 +3325,7 @@ export class DatabaseStorage implements IStorage {
     
     const [request] = await db.insert(staffTimeOffRequests)
       .values({
+        userId: data.userId,
         organizationId: data.organizationId,
         staffId: staffMember.id,
         startDate: data.startDate,

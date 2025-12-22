@@ -519,8 +519,9 @@ export const staff = pgTable("staff", {
 // Staff time off requests
 export const staffTimeOffRequests = pgTable("staff_time_off_requests", {
   id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
   organizationId: integer("organization_id").notNull().references(() => organizations.id),
-  staffId: integer("staff_id").notNull().references(() => staff.id),
+  staffId: integer("staff_id").references(() => staff.id),
   startDate: text("start_date").notNull(), // YYYY-MM-DD
   endDate: text("end_date").notNull(), // YYYY-MM-DD
   reason: text("reason").notNull(), // 'vacation', 'sick', 'personal', 'other'
