@@ -189,6 +189,13 @@ export const users = pgTable("users", {
   lastName: varchar("last_name", { length: 100 }),
   isActive: boolean("is_active").default(true),
   themePreference: text("theme_preference").default("light"), // User's preferred theme
+  // Staff management fields
+  positionTitle: varchar("position_title", { length: 100 }), // e.g., "Groomer", "Receptionist", "Manager"
+  employmentType: varchar("employment_type", { length: 50 }), // 'full-time', 'part-time', 'contract'
+  wageType: varchar("wage_type", { length: 20 }), // 'hourly', 'salary', 'commission'
+  wageAmount: text("wage_amount"), // Hourly rate or salary amount
+  commissionRate: text("commission_rate"), // Optional commission percentage
+  hireDate: text("hire_date"), // YYYY-MM-DD format
   // 2FA fields
   twoFactorSecret: text("two_factor_secret"),
   twoFactorEnabled: boolean("two_factor_enabled").default(false),
@@ -486,6 +493,22 @@ export const staffSchedules = pgTable("staff_schedules", {
   notes: text("notes"),
   scheduleType: text("schedule_type").default("regular"), // 'regular', 'vacation', 'sick', 'training'
   createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Staff time off requests
+export const staffTimeOffRequests = pgTable("staff_time_off_requests", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  startDate: text("start_date").notNull(), // YYYY-MM-DD
+  endDate: text("end_date").notNull(), // YYYY-MM-DD
+  reason: text("reason").notNull(), // 'vacation', 'sick', 'personal', 'other'
+  notes: text("notes"),
+  status: text("status").default("pending"), // 'pending', 'approved', 'denied'
+  approvedBy: integer("approved_by").references(() => users.id),
+  approvedAt: timestamp("approved_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 // Client referral tracking
@@ -1264,6 +1287,12 @@ export const insertStaffScheduleSchema = createInsertSchema(staffSchedules).omit
   createdAt: true,
 });
 
+export const insertStaffTimeOffRequestSchema = createInsertSchema(staffTimeOffRequests).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertClientReferralSchema = createInsertSchema(clientReferrals).omit({
   id: true,
   createdAt: true,
@@ -1307,6 +1336,9 @@ export type StaffPerformance = typeof staffPerformance.$inferSelect;
 
 export type InsertStaffSchedule = z.infer<typeof insertStaffScheduleSchema>;
 export type StaffSchedule = typeof staffSchedules.$inferSelect;
+
+export type InsertStaffTimeOffRequest = z.infer<typeof insertStaffTimeOffRequestSchema>;
+export type StaffTimeOffRequest = typeof staffTimeOffRequests.$inferSelect;
 
 export type InsertClientReferral = z.infer<typeof insertClientReferralSchema>;
 export type ClientReferral = typeof clientReferrals.$inferSelect;

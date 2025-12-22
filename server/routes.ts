@@ -3356,6 +3356,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/staff", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const { username, email, firstName, lastName, password, positionTitle, employmentType, wageType, wageAmount, commissionRate, hireDate, phoneNumber } = req.body;
+      
+      if (!username || !firstName || !lastName || !password) {
+        return res.status(400).json({ message: "Username, first name, last name, and password are required" });
+      }
+
+      const existingUser = await storage.getUserByUsername(username);
+      if (existingUser) {
+        return res.status(400).json({ message: "Username already exists" });
+      }
+
+      const bcrypt = await import("bcryptjs");
+      const hashedPassword = await bcrypt.hash(password, 10);
+
+      const newStaff = await storage.createUser({
+        username,
+        email: email || null,
+        firstName,
+        lastName,
+        password: hashedPassword,
+        organizationId,
+        isAdmin: false,
+        isActive: true,
+        positionTitle: positionTitle || null,
+        employmentType: employmentType || null,
+        wageType: wageType || null,
+        wageAmount: wageAmount ? wageAmount : null,
+        commissionRate: commissionRate ? commissionRate : null,
+        hireDate: hireDate || null,
+        phoneNumber: phoneNumber || null,
+      });
+
+      res.status(201).json(newStaff);
+    } catch (error) {
+      console.error("Error creating staff member:", error);
+      res.status(500).json({ message: "Failed to create staff member" });
+    }
+  });
+
   // Advanced Features API Endpoints
 
   // Service Templates API
