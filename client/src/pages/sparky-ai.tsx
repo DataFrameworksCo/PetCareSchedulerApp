@@ -40,6 +40,13 @@ export default function SparkyAI() {
 
   const { data: activeConversation, isLoading: isLoadingMessages } = useQuery<ConversationWithMessages>({
     queryKey: ["/api/sparky/conversations", selectedConversationId],
+    queryFn: async () => {
+      const res = await fetch(`/api/sparky/conversations/${selectedConversationId}`, {
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Failed to fetch conversation");
+      return res.json();
+    },
     enabled: !!selectedConversationId,
   });
 
