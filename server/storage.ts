@@ -1,4 +1,4 @@
-import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, recurringAppointmentOverrides, appointmentReminders, kennels, kennelAssignments, staffTimeOffRequests, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type RecurringAppointmentOverride, type InsertRecurringAppointmentOverride, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment, type StaffTimeOffRequest, type InsertStaffTimeOffRequest } from "@shared/schema";
+import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, recurringAppointmentOverrides, appointmentReminders, kennels, kennelAssignments, staff, staffTimeOffRequests, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type RecurringAppointmentOverride, type InsertRecurringAppointmentOverride, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment, type Staff, type InsertStaff, type StaffTimeOffRequest, type InsertStaffTimeOffRequest } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, gte, lte, sql, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -228,8 +228,15 @@ export interface IStorage {
   updateRecurringScheduleOverride(id: number, organizationId: number, data: Partial<InsertRecurringAppointmentOverride>): Promise<RecurringAppointmentOverride | undefined>;
   deleteRecurringScheduleOverride(id: number, organizationId: number): Promise<boolean>;
 
+  // Staff Management (separate from user accounts)
+  getStaffMembers(organizationId: number): Promise<Staff[]>;
+  getStaffMemberById(id: number, organizationId: number): Promise<Staff | undefined>;
+  createStaffMember(data: InsertStaff): Promise<Staff>;
+  updateStaffMember(id: number, data: Partial<InsertStaff>, organizationId: number): Promise<Staff | undefined>;
+  deleteStaffMember(id: number, organizationId: number): Promise<boolean>;
+
   // Staff Time Off Requests
-  getStaffTimeOffRequests(organizationId: number, userId?: number, status?: string): Promise<StaffTimeOffRequest[]>;
+  getStaffTimeOffRequests(organizationId: number, staffId?: number, status?: string): Promise<StaffTimeOffRequest[]>;
   createStaffTimeOffRequest(data: InsertStaffTimeOffRequest): Promise<StaffTimeOffRequest>;
   updateStaffTimeOffRequest(id: number, data: Partial<InsertStaffTimeOffRequest>, organizationId: number): Promise<StaffTimeOffRequest | undefined>;
 }
@@ -3126,12 +3133,46 @@ export class DatabaseStorage implements IStorage {
     return `${year}-${month}-${day}`;
   }
 
+  // Staff Management Implementation
+  async getStaffMembers(organizationId: number): Promise<Staff[]> {
+    return await db.select()
+      .from(staff)
+      .where(eq(staff.organizationId, organizationId))
+      .orderBy(asc(staff.lastName), asc(staff.firstName));
+  }
+
+  async getStaffMemberById(id: number, organizationId: number): Promise<Staff | undefined> {
+    const [member] = await db.select()
+      .from(staff)
+      .where(and(eq(staff.id, id), eq(staff.organizationId, organizationId)));
+    return member;
+  }
+
+  async createStaffMember(data: InsertStaff): Promise<Staff> {
+    const [member] = await db.insert(staff).values(data).returning();
+    return member;
+  }
+
+  async updateStaffMember(id: number, data: Partial<InsertStaff>, organizationId: number): Promise<Staff | undefined> {
+    const [member] = await db.update(staff)
+      .set({ ...data, updatedAt: new Date() })
+      .where(and(eq(staff.id, id), eq(staff.organizationId, organizationId)))
+      .returning();
+    return member;
+  }
+
+  async deleteStaffMember(id: number, organizationId: number): Promise<boolean> {
+    const result = await db.delete(staff)
+      .where(and(eq(staff.id, id), eq(staff.organizationId, organizationId)));
+    return true;
+  }
+
   // Staff Time Off Requests Implementation
-  async getStaffTimeOffRequests(organizationId: number, userId?: number, status?: string): Promise<StaffTimeOffRequest[]> {
+  async getStaffTimeOffRequests(organizationId: number, staffId?: number, status?: string): Promise<StaffTimeOffRequest[]> {
     const conditions = [eq(staffTimeOffRequests.organizationId, organizationId)];
     
-    if (userId) {
-      conditions.push(eq(staffTimeOffRequests.userId, userId));
+    if (staffId) {
+      conditions.push(eq(staffTimeOffRequests.staffId, staffId));
     }
     
     if (status) {

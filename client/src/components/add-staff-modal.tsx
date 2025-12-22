@@ -14,18 +14,17 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 const addStaffSchema = z.object({
-  username: z.string().min(3, "Username must be at least 3 characters"),
   email: z.string().email("Please enter a valid email").optional().or(z.literal("")),
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-  positionTitle: z.string().min(1, "Position is required"),
-  employmentType: z.string().min(1, "Employment type is required"),
-  wageType: z.string().min(1, "Wage type is required"),
+  phone: z.string().optional(),
+  positionTitle: z.string().optional(),
+  employmentType: z.string().optional(),
+  wageType: z.string().optional(),
   wageAmount: z.string().optional(),
   commissionRate: z.string().optional(),
   hireDate: z.string().optional(),
-  phoneNumber: z.string().optional(),
+  notes: z.string().optional(),
 });
 
 type AddStaffFormData = z.infer<typeof addStaffSchema>;
@@ -66,18 +65,17 @@ export default function AddStaffModal({ open, onOpenChange }: AddStaffModalProps
   const form = useForm<AddStaffFormData>({
     resolver: zodResolver(addStaffSchema),
     defaultValues: {
-      username: "",
       email: "",
       firstName: "",
       lastName: "",
-      password: "",
+      phone: "",
       positionTitle: "",
       employmentType: "",
       wageType: "",
       wageAmount: "",
       commissionRate: "",
       hireDate: new Date().toISOString().split('T')[0],
-      phoneNumber: "",
+      notes: "",
     },
   });
 
@@ -175,7 +173,7 @@ export default function AddStaffModal({ open, onOpenChange }: AddStaffModalProps
 
                   <FormField
                     control={form.control}
-                    name="phoneNumber"
+                    name="phone"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Phone Number (optional)</FormLabel>
@@ -193,38 +191,10 @@ export default function AddStaffModal({ open, onOpenChange }: AddStaffModalProps
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base flex items-center gap-2">
                     <Briefcase className="h-4 w-4" />
-                    Account & Position
+                    Position & Employment
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="username"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Username</FormLabel>
-                        <FormControl>
-                          <Input placeholder="johndoe" data-testid="input-username" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="password"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Password</FormLabel>
-                        <FormControl>
-                          <Input type="password" placeholder="••••••••" data-testid="input-password" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
                   <FormField
                     control={form.control}
                     name="positionTitle"

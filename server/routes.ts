@@ -3320,13 +3320,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Staff Management API
+  // Staff Management API (separate from user accounts)
   app.get("/api/staff", requireAuth, async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
-      const { timeRange = '30' } = req.query;
-      const staff = await storage.getStaffWithPerformance(organizationId, timeRange as string);
-      res.json(staff);
+      const staffMembers = await storage.getStaffMembers(organizationId);
+      res.json(staffMembers);
     } catch (error) {
       console.error("Error fetching staff data:", error);
       res.status(500).json({ message: "Failed to fetch staff data" });
@@ -3344,6 +3343,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/staff/:id", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const staffId = parseInt(req.params.id);
+      const staffMember = await storage.getStaffMemberById(staffId, organizationId);
+      if (!staffMember) {
+        return res.status(404).json({ message: "Staff member not found" });
+      }
+      res.json(staffMember);
+    } catch (error) {
+      console.error("Error fetching staff member:", error);
+      res.status(500).json({ message: "Failed to fetch staff member" });
+    }
+  });
+
   app.patch("/api/staff/:id", requireAuth, async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
@@ -3356,43 +3370,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete("/api/staff/:id", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const staffId = parseInt(req.params.id);
+      await storage.deleteStaffMember(staffId, organizationId);
+      res.json({ message: "Staff member deleted" });
+    } catch (error) {
+      console.error("Error deleting staff member:", error);
+      res.status(500).json({ message: "Failed to delete staff member" });
+    }
+  });
+
   app.post("/api/staff", requireAuth, async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
-      const { username, email, firstName, lastName, password, positionTitle, employmentType, wageType, wageAmount, commissionRate, hireDate, phoneNumber } = req.body;
+      const { email, firstName, lastName, phone, positionTitle, employmentType, wageType, wageAmount, commissionRate, hireDate, notes } = req.body;
       
-      if (!username || !firstName || !lastName || !password) {
-        return res.status(400).json({ message: "Username, first name, last name, and password are required" });
+      if (!firstName || !lastName) {
+        return res.status(400).json({ message: "First name and last name are required" });
       }
 
-      if (password.length < 8) {
-        return res.status(400).json({ message: "Password must be at least 8 characters" });
-      }
-
-      const existingUser = await storage.getUserByUsername(username);
-      if (existingUser && existingUser.organizationId === organizationId) {
-        return res.status(400).json({ message: "Username already exists in this organization" });
-      }
-
-      const bcrypt = await import("bcryptjs");
-      const hashedPassword = await bcrypt.hash(password, 10);
-
-      const newStaff = await storage.createUser({
-        username,
-        email: email || null,
+      const newStaff = await storage.createStaffMember({
         firstName,
         lastName,
-        password: hashedPassword,
+        email: email || null,
+        phone: phone || null,
         organizationId,
-        isAdmin: false,
         isActive: true,
         positionTitle: positionTitle || null,
         employmentType: employmentType || null,
         wageType: wageType || null,
-        wageAmount: wageAmount ? wageAmount : null,
-        commissionRate: commissionRate ? commissionRate : null,
+        wageAmount: wageAmount || null,
+        commissionRate: commissionRate || null,
         hireDate: hireDate || null,
-        phoneNumber: phoneNumber || null,
+        notes: notes || null,
       });
 
       res.status(201).json(newStaff);
@@ -3406,19 +3418,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/staff/time-off", requireAuth, async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
-      const currentUserId = (req.session as any).userId;
-      const { userId, status } = req.query;
+      const { staffId, status } = req.query;
       
-      const currentUser = await storage.getUser(currentUserId);
-      const requestedUserId = userId ? parseInt(userId as string) : undefined;
-      
-      if (!currentUser?.isAdmin) {
-        const timeOffRequests = await storage.getStaffTimeOffRequests(organizationId, currentUserId, status as string | undefined);
-        res.json(timeOffRequests);
-      } else {
-        const timeOffRequests = await storage.getStaffTimeOffRequests(organizationId, requestedUserId, status as string | undefined);
-        res.json(timeOffRequests);
-      }
+      const requestedStaffId = staffId ? parseInt(staffId as string) : undefined;
+      const timeOffRequests = await storage.getStaffTimeOffRequests(organizationId, requestedStaffId, status as string | undefined);
+      res.json(timeOffRequests);
     } catch (error) {
       console.error("Error fetching time off requests:", error);
       res.status(500).json({ message: "Failed to fetch time off requests" });
@@ -3428,11 +3432,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/staff/time-off", requireAuth, async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
-      const currentUserId = (req.session as any).userId;
-      const { userId, startDate, endDate, reason, notes } = req.body;
+      const { staffId, startDate, endDate, reason, notes } = req.body;
       
-      if (!startDate || !endDate || !reason) {
-        return res.status(400).json({ message: "Start date, end date, and reason are required" });
+      if (!staffId || !startDate || !endDate || !reason) {
+        return res.status(400).json({ message: "Staff member, start date, end date, and reason are required" });
       }
 
       if (new Date(endDate) < new Date(startDate)) {
@@ -3444,16 +3447,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid reason type" });
       }
 
-      const targetUserId = userId || currentUserId;
-      if (userId && userId !== currentUserId) {
-        const currentUser = await storage.getUser(currentUserId);
-        if (!currentUser?.isAdmin) {
-          return res.status(403).json({ message: "Only admins can create time off requests for other users" });
-        }
+      const staffMember = await storage.getStaffMemberById(staffId, organizationId);
+      if (!staffMember) {
+        return res.status(404).json({ message: "Staff member not found" });
       }
 
       const timeOffRequest = await storage.createStaffTimeOffRequest({
-        userId: targetUserId,
+        staffId,
         organizationId,
         startDate,
         endDate,
@@ -3472,14 +3472,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/staff/time-off/:id", requireAuth, async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
-      const currentUserId = (req.session as any).userId;
       const requestId = parseInt(req.params.id);
       const { status, adminNotes } = req.body;
-      
-      const currentUser = await storage.getUser(currentUserId);
-      if (!currentUser?.isAdmin) {
-        return res.status(403).json({ message: "Only admins can approve or deny time off requests" });
-      }
 
       const validStatuses = ["pending", "approved", "denied"];
       if (status && !validStatuses.includes(status)) {

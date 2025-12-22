@@ -495,16 +495,38 @@ export const staffSchedules = pgTable("staff_schedules", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Staff members (separate from user accounts - for tracking employees)
+export const staff = pgTable("staff", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  firstName: varchar("first_name", { length: 100 }).notNull(),
+  lastName: varchar("last_name", { length: 100 }).notNull(),
+  email: varchar("email", { length: 255 }),
+  phone: varchar("phone", { length: 20 }),
+  positionTitle: varchar("position_title", { length: 100 }), // e.g., "Groomer", "Receptionist", "Manager"
+  employmentType: varchar("employment_type", { length: 50 }), // 'full-time', 'part-time', 'contract'
+  wageType: varchar("wage_type", { length: 20 }), // 'hourly', 'salary', 'commission'
+  wageAmount: text("wage_amount"), // Hourly rate or salary amount
+  commissionRate: text("commission_rate"), // Optional commission percentage
+  hireDate: text("hire_date"), // YYYY-MM-DD format
+  isActive: boolean("is_active").default(true),
+  notes: text("notes"),
+  userId: integer("user_id").references(() => users.id), // Optional link to user account
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Staff time off requests
 export const staffTimeOffRequests = pgTable("staff_time_off_requests", {
   id: serial("id").primaryKey(),
   organizationId: integer("organization_id").notNull().references(() => organizations.id),
-  userId: integer("user_id").notNull().references(() => users.id),
+  staffId: integer("staff_id").notNull().references(() => staff.id),
   startDate: text("start_date").notNull(), // YYYY-MM-DD
   endDate: text("end_date").notNull(), // YYYY-MM-DD
   reason: text("reason").notNull(), // 'vacation', 'sick', 'personal', 'other'
   notes: text("notes"),
   status: text("status").default("pending"), // 'pending', 'approved', 'denied'
+  adminNotes: text("admin_notes"),
   approvedBy: integer("approved_by").references(() => users.id),
   approvedAt: timestamp("approved_at"),
   createdAt: timestamp("created_at").defaultNow(),
@@ -1287,6 +1309,12 @@ export const insertStaffScheduleSchema = createInsertSchema(staffSchedules).omit
   createdAt: true,
 });
 
+export const insertStaffSchema = createInsertSchema(staff).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertStaffTimeOffRequestSchema = createInsertSchema(staffTimeOffRequests).omit({
   id: true,
   createdAt: true,
@@ -1336,6 +1364,9 @@ export type StaffPerformance = typeof staffPerformance.$inferSelect;
 
 export type InsertStaffSchedule = z.infer<typeof insertStaffScheduleSchema>;
 export type StaffSchedule = typeof staffSchedules.$inferSelect;
+
+export type InsertStaff = z.infer<typeof insertStaffSchema>;
+export type Staff = typeof staff.$inferSelect;
 
 export type InsertStaffTimeOffRequest = z.infer<typeof insertStaffTimeOffRequestSchema>;
 export type StaffTimeOffRequest = typeof staffTimeOffRequests.$inferSelect;

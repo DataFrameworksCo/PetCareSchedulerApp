@@ -57,7 +57,7 @@ export default function TimeOffRequestModal({ open, onOpenChange, staffId }: Tim
     mutationFn: async (data: TimeOffFormData) => {
       const payload = {
         ...data,
-        userId: staffId,
+        staffId: staffId,
       };
       const response = await apiRequest("POST", "/api/staff/time-off", payload);
       return response.json();
