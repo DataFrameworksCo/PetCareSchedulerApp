@@ -1,4 +1,4 @@
-import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, recurringAppointmentOverrides, appointmentReminders, kennels, kennelAssignments, staff, staffTimeOffRequests, sparkyConversations, sparkyMessages, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type RecurringAppointmentOverride, type InsertRecurringAppointmentOverride, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment, type Staff, type InsertStaff, type StaffTimeOffRequest, type InsertStaffTimeOffRequest, type SparkyConversation, type InsertSparkyConversation, type SparkyMessage, type InsertSparkyMessage } from "@shared/schema";
+import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, recurringAppointmentOverrides, appointmentReminders, kennels, kennelAssignments, staff, staffTimeOffRequests, timeClockEntries, sparkyConversations, sparkyMessages, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type RecurringAppointmentOverride, type InsertRecurringAppointmentOverride, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment, type Staff, type InsertStaff, type StaffTimeOffRequest, type InsertStaffTimeOffRequest, type TimeClockEntry, type InsertTimeClockEntry, type SparkyConversation, type InsertSparkyConversation, type SparkyMessage, type InsertSparkyMessage } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, gte, lte, sql, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -239,6 +239,16 @@ export interface IStorage {
   getStaffTimeOffRequests(organizationId: number, staffId?: number, status?: string): Promise<StaffTimeOffRequest[]>;
   createStaffTimeOffRequest(data: InsertStaffTimeOffRequest): Promise<StaffTimeOffRequest>;
   updateStaffTimeOffRequest(id: number, data: Partial<InsertStaffTimeOffRequest>, organizationId: number): Promise<StaffTimeOffRequest | undefined>;
+
+  // Time Clock
+  getTimeClockEntries(organizationId: number, userId?: number, startDate?: Date, endDate?: Date): Promise<TimeClockEntry[]>;
+  getActiveTimeClockEntry(organizationId: number, userId: number): Promise<TimeClockEntry | undefined>;
+  createTimeClockEntry(data: InsertTimeClockEntry): Promise<TimeClockEntry>;
+  updateTimeClockEntry(id: number, data: Partial<InsertTimeClockEntry>, organizationId: number): Promise<TimeClockEntry | undefined>;
+  
+  // User Time Off Requests (for users to request their own time off)
+  getUserTimeOffRequests(organizationId: number, userId: number): Promise<StaffTimeOffRequest[]>;
+  createUserTimeOffRequest(data: { organizationId: number; userId: number; startDate: string; endDate: string; reason: string; notes?: string }): Promise<StaffTimeOffRequest>;
 
   // Sparky AI Assistant
   getSparkyConversations(organizationId: number, userId: number): Promise<SparkyConversation[]>;
@@ -3205,6 +3215,126 @@ export class DatabaseStorage implements IStorage {
         eq(staffTimeOffRequests.organizationId, organizationId)
       ))
       .returning();
+    return request;
+  }
+
+  // Time Clock Implementation
+  async getTimeClockEntries(organizationId: number, userId?: number, startDate?: Date, endDate?: Date): Promise<TimeClockEntry[]> {
+    const conditions = [eq(timeClockEntries.organizationId, organizationId)];
+    
+    if (userId) {
+      conditions.push(eq(timeClockEntries.userId, userId));
+    }
+    
+    if (startDate) {
+      conditions.push(gte(timeClockEntries.clockInTime, startDate));
+    }
+    
+    if (endDate) {
+      conditions.push(lte(timeClockEntries.clockInTime, endDate));
+    }
+
+    return await db.select()
+      .from(timeClockEntries)
+      .where(and(...conditions))
+      .orderBy(desc(timeClockEntries.clockInTime));
+  }
+
+  async getActiveTimeClockEntry(organizationId: number, userId: number): Promise<TimeClockEntry | undefined> {
+    const [entry] = await db.select()
+      .from(timeClockEntries)
+      .where(and(
+        eq(timeClockEntries.organizationId, organizationId),
+        eq(timeClockEntries.userId, userId),
+        eq(timeClockEntries.status, "active")
+      ))
+      .orderBy(desc(timeClockEntries.clockInTime))
+      .limit(1);
+    return entry;
+  }
+
+  async createTimeClockEntry(data: InsertTimeClockEntry): Promise<TimeClockEntry> {
+    const [entry] = await db.insert(timeClockEntries).values(data).returning();
+    return entry;
+  }
+
+  async updateTimeClockEntry(id: number, data: Partial<InsertTimeClockEntry>, organizationId: number): Promise<TimeClockEntry | undefined> {
+    const [entry] = await db.update(timeClockEntries)
+      .set({ ...data, updatedAt: new Date() })
+      .where(and(
+        eq(timeClockEntries.id, id),
+        eq(timeClockEntries.organizationId, organizationId)
+      ))
+      .returning();
+    return entry;
+  }
+
+  // User Time Off Requests Implementation (uses staff time off table but links via userId)
+  async getUserTimeOffRequests(organizationId: number, userId: number): Promise<StaffTimeOffRequest[]> {
+    // Find the staff record linked to this user
+    const [staffMember] = await db.select()
+      .from(staff)
+      .where(and(
+        eq(staff.organizationId, organizationId),
+        eq(staff.userId, userId)
+      ));
+    
+    if (!staffMember) {
+      return [];
+    }
+    
+    return await db.select()
+      .from(staffTimeOffRequests)
+      .where(and(
+        eq(staffTimeOffRequests.organizationId, organizationId),
+        eq(staffTimeOffRequests.staffId, staffMember.id)
+      ))
+      .orderBy(desc(staffTimeOffRequests.createdAt));
+  }
+
+  async createUserTimeOffRequest(data: { organizationId: number; userId: number; startDate: string; endDate: string; reason: string; notes?: string }): Promise<StaffTimeOffRequest> {
+    // Find the staff record linked to this user
+    let [staffMember] = await db.select()
+      .from(staff)
+      .where(and(
+        eq(staff.organizationId, data.organizationId),
+        eq(staff.userId, data.userId)
+      ));
+    
+    // If no staff record exists, create one from the user profile
+    if (!staffMember) {
+      const [user] = await db.select()
+        .from(users)
+        .where(eq(users.id, data.userId));
+      
+      if (!user) {
+        throw new Error("User not found");
+      }
+      
+      [staffMember] = await db.insert(staff)
+        .values({
+          organizationId: data.organizationId,
+          firstName: user.firstName || user.username,
+          lastName: user.lastName || "",
+          email: user.email,
+          userId: data.userId,
+          isActive: true,
+        })
+        .returning();
+    }
+    
+    const [request] = await db.insert(staffTimeOffRequests)
+      .values({
+        organizationId: data.organizationId,
+        staffId: staffMember.id,
+        startDate: data.startDate,
+        endDate: data.endDate,
+        reason: data.reason,
+        notes: data.notes,
+        status: "pending",
+      })
+      .returning();
+    
     return request;
   }
 
