@@ -20,6 +20,7 @@ import { PrintAppointmentInfo } from "@/components/print-appointment-info";
 import { formatDate, formatTime, getTodayDate } from "@/lib/utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useCurrentLocation } from "@/components/location-context";
 import { AppointmentWithDetails } from "@shared/schema";
 
 export default function Appointments() {
