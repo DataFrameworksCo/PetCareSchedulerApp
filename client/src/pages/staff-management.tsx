@@ -20,11 +20,11 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { User, StaffPerformance, StaffSchedule, StaffTimeOffRequest } from "@shared/schema";
+import { Staff, StaffPerformance, StaffSchedule, StaffTimeOffRequest } from "@shared/schema";
 import AddStaffModal from "@/components/add-staff-modal";
 import TimeOffRequestModal from "@/components/time-off-request-modal";
 
-type StaffMemberWithDetails = User & {
+type StaffMemberWithDetails = Staff & {
   performance: StaffPerformance[];
   schedules: StaffSchedule[];
   totalRevenue: number;
@@ -32,7 +32,6 @@ type StaffMemberWithDetails = User & {
   appointmentsCompleted: number;
   averageRating: number;
   rebookingRate: number;
-  positionTitle?: string;
 };
 
 export default function StaffManagementPage() {

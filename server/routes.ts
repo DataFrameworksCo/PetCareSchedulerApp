@@ -3325,7 +3325,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const organizationId = (req.session as any).organizationId;
       const staffMembers = await storage.getStaffMembers(organizationId);
-      res.json(staffMembers);
+      
+      // Add performance fields expected by the frontend
+      const staffWithDetails = staffMembers.map(staff => ({
+        ...staff,
+        performance: [],
+        schedules: [],
+        totalRevenue: 0,
+        totalCommission: 0,
+        appointmentsCompleted: 0,
+        averageRating: 0,
+        rebookingRate: 0,
+      }));
+      
+      res.json(staffWithDetails);
     } catch (error) {
       console.error("Error fetching staff data:", error);
       res.status(500).json({ message: "Failed to fetch staff data" });
@@ -3749,63 +3762,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Send campaign error:", error);
       res.status(500).json({ message: "Failed to send campaign" });
-    }
-  });
-
-  // Staff Management API
-  app.get("/api/staff", requireAuth, async (req, res) => {
-    try {
-      const organizationId = (req.session as any).organizationId;
-      const { timeRange } = req.query;
-      const users = await storage.getUsers(organizationId);
-      
-      const staffWithDetails = users.map(user => ({
-        ...user,
-        performance: [],
-        schedules: [],
-        totalRevenue: Math.floor(Math.random() * 5000) + 1000,
-        totalCommission: Math.floor(Math.random() * 500) + 100,
-        appointmentsCompleted: Math.floor(Math.random() * 50) + 10,
-        averageRating: (Math.random() * 1.5 + 3.5).toFixed(1),
-        rebookingRate: (Math.random() * 30 + 60).toFixed(1)
-      }));
-      
-      res.json(staffWithDetails);
-    } catch (error) {
-      console.error("Get staff error:", error);
-      res.status(500).json({ message: "Failed to fetch staff data" });
-    }
-  });
-
-  app.get("/api/staff/schedules", requireAuth, async (req, res) => {
-    try {
-      const organizationId = (req.session as any).organizationId;
-      const schedules = [
-        {
-          id: 1,
-          userId: 1,
-          dayOfWeek: 1,
-          startTime: "09:00",
-          endTime: "17:00",
-          isAvailable: true,
-          organizationId
-        }
-      ];
-      res.json(schedules);
-    } catch (error) {
-      console.error("Get staff schedules error:", error);
-      res.status(500).json({ message: "Failed to fetch staff schedules" });
-    }
-  });
-
-  app.patch("/api/staff/:id", requireAuth, async (req, res) => {
-    try {
-      const { id } = req.params;
-      const updateData = req.body;
-      res.json({ id: parseInt(id), ...updateData, message: "Staff member updated successfully" });
-    } catch (error) {
-      console.error("Update staff error:", error);
-      res.status(500).json({ message: "Failed to update staff member" });
     }
   });
 
