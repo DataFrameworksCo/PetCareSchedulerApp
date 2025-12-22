@@ -20,8 +20,9 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { User, StaffPerformance, StaffSchedule } from "@shared/schema";
+import { User, StaffPerformance, StaffSchedule, StaffTimeOffRequest } from "@shared/schema";
 import AddStaffModal from "@/components/add-staff-modal";
+import TimeOffRequestModal from "@/components/time-off-request-modal";
 
 type StaffMemberWithDetails = User & {
   performance: StaffPerformance[];
@@ -39,6 +40,11 @@ export default function StaffManagementPage() {
   const [timeRange, setTimeRange] = useState("30");
   const [selectedStaff, setSelectedStaff] = useState<number | null>(null);
   const [addStaffModalOpen, setAddStaffModalOpen] = useState(false);
+  const [timeOffModalOpen, setTimeOffModalOpen] = useState(false);
+
+  const { data: timeOffRequests } = useQuery<StaffTimeOffRequest[]>({
+    queryKey: ["/api/staff/time-off"],
+  });
 
   const { data: staff, isLoading } = useQuery<StaffMemberWithDetails[]>({
     queryKey: ["/api/staff", timeRange],
@@ -131,6 +137,10 @@ export default function StaffManagementPage() {
               <SelectItem value="90">Last 90 days</SelectItem>
             </SelectContent>
           </Select>
+          <Button variant="outline" onClick={() => setTimeOffModalOpen(true)} data-testid="button-time-off">
+            <Calendar className="h-4 w-4 mr-2" />
+            Request Time Off
+          </Button>
           <Button onClick={() => setAddStaffModalOpen(true)} data-testid="button-add-staff">
             <Plus className="h-4 w-4 mr-2" />
             Add Staff
@@ -139,6 +149,7 @@ export default function StaffManagementPage() {
       </div>
 
       <AddStaffModal open={addStaffModalOpen} onOpenChange={setAddStaffModalOpen} />
+      <TimeOffRequestModal open={timeOffModalOpen} onOpenChange={setTimeOffModalOpen} />
 
       {/* Staff Overview Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">

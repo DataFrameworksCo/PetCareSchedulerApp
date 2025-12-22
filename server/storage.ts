@@ -1,4 +1,4 @@
-import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, recurringAppointmentOverrides, appointmentReminders, kennels, kennelAssignments, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type RecurringAppointmentOverride, type InsertRecurringAppointmentOverride, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment } from "@shared/schema";
+import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, recurringAppointmentOverrides, appointmentReminders, kennels, kennelAssignments, staffTimeOffRequests, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type RecurringAppointmentOverride, type InsertRecurringAppointmentOverride, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment, type StaffTimeOffRequest, type InsertStaffTimeOffRequest } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, gte, lte, sql, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -227,6 +227,11 @@ export interface IStorage {
   createRecurringScheduleOverride(data: InsertRecurringAppointmentOverride): Promise<RecurringAppointmentOverride>;
   updateRecurringScheduleOverride(id: number, organizationId: number, data: Partial<InsertRecurringAppointmentOverride>): Promise<RecurringAppointmentOverride | undefined>;
   deleteRecurringScheduleOverride(id: number, organizationId: number): Promise<boolean>;
+
+  // Staff Time Off Requests
+  getStaffTimeOffRequests(organizationId: number, userId?: number, status?: string): Promise<StaffTimeOffRequest[]>;
+  createStaffTimeOffRequest(data: InsertStaffTimeOffRequest): Promise<StaffTimeOffRequest>;
+  updateStaffTimeOffRequest(id: number, data: Partial<InsertStaffTimeOffRequest>, organizationId: number): Promise<StaffTimeOffRequest | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -3119,6 +3124,40 @@ export class DatabaseStorage implements IStorage {
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
+  }
+
+  // Staff Time Off Requests Implementation
+  async getStaffTimeOffRequests(organizationId: number, userId?: number, status?: string): Promise<StaffTimeOffRequest[]> {
+    const conditions = [eq(staffTimeOffRequests.organizationId, organizationId)];
+    
+    if (userId) {
+      conditions.push(eq(staffTimeOffRequests.userId, userId));
+    }
+    
+    if (status) {
+      conditions.push(eq(staffTimeOffRequests.status, status));
+    }
+
+    return await db.select()
+      .from(staffTimeOffRequests)
+      .where(and(...conditions))
+      .orderBy(desc(staffTimeOffRequests.createdAt));
+  }
+
+  async createStaffTimeOffRequest(data: InsertStaffTimeOffRequest): Promise<StaffTimeOffRequest> {
+    const [request] = await db.insert(staffTimeOffRequests).values(data).returning();
+    return request;
+  }
+
+  async updateStaffTimeOffRequest(id: number, data: Partial<InsertStaffTimeOffRequest>, organizationId: number): Promise<StaffTimeOffRequest | undefined> {
+    const [request] = await db.update(staffTimeOffRequests)
+      .set({ ...data, updatedAt: new Date() })
+      .where(and(
+        eq(staffTimeOffRequests.id, id),
+        eq(staffTimeOffRequests.organizationId, organizationId)
+      ))
+      .returning();
+    return request;
   }
 
 

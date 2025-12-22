@@ -3365,9 +3365,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Username, first name, last name, and password are required" });
       }
 
+      if (password.length < 8) {
+        return res.status(400).json({ message: "Password must be at least 8 characters" });
+      }
+
       const existingUser = await storage.getUserByUsername(username);
-      if (existingUser) {
-        return res.status(400).json({ message: "Username already exists" });
+      if (existingUser && existingUser.organizationId === organizationId) {
+        return res.status(400).json({ message: "Username already exists in this organization" });
       }
 
       const bcrypt = await import("bcryptjs");
@@ -3395,6 +3399,98 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error creating staff member:", error);
       res.status(500).json({ message: "Failed to create staff member" });
+    }
+  });
+
+  // Staff Time Off Requests API
+  app.get("/api/staff/time-off", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const currentUserId = (req.session as any).userId;
+      const { userId, status } = req.query;
+      
+      const currentUser = await storage.getUser(currentUserId);
+      const requestedUserId = userId ? parseInt(userId as string) : undefined;
+      
+      if (!currentUser?.isAdmin) {
+        const timeOffRequests = await storage.getStaffTimeOffRequests(organizationId, currentUserId, status as string | undefined);
+        res.json(timeOffRequests);
+      } else {
+        const timeOffRequests = await storage.getStaffTimeOffRequests(organizationId, requestedUserId, status as string | undefined);
+        res.json(timeOffRequests);
+      }
+    } catch (error) {
+      console.error("Error fetching time off requests:", error);
+      res.status(500).json({ message: "Failed to fetch time off requests" });
+    }
+  });
+
+  app.post("/api/staff/time-off", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const currentUserId = (req.session as any).userId;
+      const { userId, startDate, endDate, reason, notes } = req.body;
+      
+      if (!startDate || !endDate || !reason) {
+        return res.status(400).json({ message: "Start date, end date, and reason are required" });
+      }
+
+      if (new Date(endDate) < new Date(startDate)) {
+        return res.status(400).json({ message: "End date must be on or after start date" });
+      }
+
+      const validReasons = ["vacation", "sick", "personal", "other"];
+      if (!validReasons.includes(reason)) {
+        return res.status(400).json({ message: "Invalid reason type" });
+      }
+
+      const targetUserId = userId || currentUserId;
+      if (userId && userId !== currentUserId) {
+        const currentUser = await storage.getUser(currentUserId);
+        if (!currentUser?.isAdmin) {
+          return res.status(403).json({ message: "Only admins can create time off requests for other users" });
+        }
+      }
+
+      const timeOffRequest = await storage.createStaffTimeOffRequest({
+        userId: targetUserId,
+        organizationId,
+        startDate,
+        endDate,
+        reason,
+        notes: notes || null,
+        status: "pending",
+      });
+
+      res.status(201).json(timeOffRequest);
+    } catch (error) {
+      console.error("Error creating time off request:", error);
+      res.status(500).json({ message: "Failed to create time off request" });
+    }
+  });
+
+  app.patch("/api/staff/time-off/:id", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const currentUserId = (req.session as any).userId;
+      const requestId = parseInt(req.params.id);
+      const { status, adminNotes } = req.body;
+      
+      const currentUser = await storage.getUser(currentUserId);
+      if (!currentUser?.isAdmin) {
+        return res.status(403).json({ message: "Only admins can approve or deny time off requests" });
+      }
+
+      const validStatuses = ["pending", "approved", "denied"];
+      if (status && !validStatuses.includes(status)) {
+        return res.status(400).json({ message: "Invalid status value" });
+      }
+
+      const updatedRequest = await storage.updateStaffTimeOffRequest(requestId, { status, adminNotes }, organizationId);
+      res.json(updatedRequest);
+    } catch (error) {
+      console.error("Error updating time off request:", error);
+      res.status(500).json({ message: "Failed to update time off request" });
     }
   });
 
