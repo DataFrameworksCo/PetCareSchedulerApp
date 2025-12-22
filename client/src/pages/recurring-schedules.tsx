@@ -353,7 +353,7 @@ export default function RecurringSchedulesPage() {
                   className="h-4 w-4 rounded border-gray-300"
                 />
                 <label htmlFor="deleteAppointments" className="text-sm text-gray-700">
-                  Also delete all future appointments created from this schedule
+                  Also remove all instances of this appointment from calendars (past, present, and future)
                 </label>
               </div>
             </AlertDialogDescription>

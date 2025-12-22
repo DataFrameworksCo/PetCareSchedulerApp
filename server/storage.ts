@@ -964,26 +964,24 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteAppointmentsByRecurringScheduleId(recurringScheduleId: number, organizationId: number): Promise<number> {
-    // Find all appointments that have this recurring schedule ID in their notes
-    const appointmentsToDelete = await db.select()
-      .from(appointments)
+    // Delete appointments by recurringScheduleId column first
+    const resultByColumn = await db.delete(appointments)
+      .where(and(
+        eq(appointments.organizationId, organizationId),
+        eq(appointments.recurringScheduleId, recurringScheduleId)
+      ));
+    
+    // Also delete appointments that have the recurring schedule ID in notes (for backwards compatibility)
+    const resultByNotes = await db.delete(appointments)
       .where(and(
         eq(appointments.organizationId, organizationId),
         like(appointments.notes, `%Recurring Schedule ID: ${recurringScheduleId}%`)
       ));
     
-    if (appointmentsToDelete.length === 0) {
-      return 0;
-    }
+    const totalDeleted = (resultByColumn.rowCount || 0) + (resultByNotes.rowCount || 0);
+    console.log(`Deleted ${totalDeleted} appointments for recurring schedule ${recurringScheduleId} (${resultByColumn.rowCount || 0} by column, ${resultByNotes.rowCount || 0} by notes)`);
     
-    // Delete all matching appointments
-    const result = await db.delete(appointments)
-      .where(and(
-        eq(appointments.organizationId, organizationId),
-        like(appointments.notes, `%Recurring Schedule ID: ${recurringScheduleId}%`)
-      ));
-    
-    return result.rowCount || 0;
+    return totalDeleted;
   }
 
   async checkInAppointment(id: number, checkInData?: {
