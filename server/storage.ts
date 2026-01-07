@@ -2991,17 +2991,15 @@ export class DatabaseStorage implements IStorage {
               break;
             }
 
-            // Check if appointment already exists for this date
+            // Check if appointment already exists for this date using recurringScheduleId column
             const existingAppointment = await db.select({
               id: appointments.id,
             })
               .from(appointments)
               .where(and(
                 eq(appointments.organizationId, schedule.organizationId),
-                eq(appointments.clientId, schedule.clientId),
-                eq(appointments.petId, schedule.petId),
-                eq(appointments.date, this.formatDateForStorage(nextDate)),
-                like(appointments.notes, `%Recurring Schedule ID: ${schedule.id}%`)
+                eq(appointments.recurringScheduleId, schedule.id),
+                eq(appointments.date, this.formatDateForStorage(nextDate))
               ))
               .limit(1);
 
@@ -3012,18 +3010,19 @@ export class DatabaseStorage implements IStorage {
                 continue;
               }
 
-              // Create new appointment
+              // Create new appointment with proper recurringScheduleId link
               const appointmentData = {
                 organizationId: schedule.organizationId,
                 clientId: schedule.clientId,
                 petId: schedule.petId,
                 locationId: schedule.locationId,
+                recurringScheduleId: schedule.id, // Properly link to recurring schedule
                 type: "grooming", // Default type - should be improved
                 date: this.formatDateForStorage(nextDate),
                 time: schedule.preferredTime || "10:00",
                 duration: "60",
                 status: "scheduled",
-                notes: `🔄 Recurring appointment - ${schedule.frequency}\nRecurring Schedule ID: ${schedule.id}`,
+                notes: `🔄 Recurring appointment - ${schedule.frequency}`,
                 price: "0.00",
                 paymentMethod: null,
                 paymentStatus: "pending",

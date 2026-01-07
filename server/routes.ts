@@ -2933,6 +2933,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // ===== NEW ADVANCED FEATURES API ENDPOINTS =====
 
   // Recurring Schedules API
+  
+  // Process recurring schedules for current organization (authenticated)
+  app.post("/api/recurring-schedules/process", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      console.log(`🔄 Processing recurring schedules for organization ${organizationId}...`);
+      const result = await storage.processRecurringSchedules(organizationId);
+      console.log(`✅ Recurring processing complete: ${result.created} created, ${result.updated} updated`);
+      res.json({ 
+        success: true, 
+        message: `Successfully processed recurring schedules`,
+        created: result.created,
+        updated: result.updated 
+      });
+    } catch (error) {
+      console.error("Error processing recurring schedules:", error);
+      res.status(500).json({ message: "Failed to process recurring schedules" });
+    }
+  });
+  
   app.get("/api/recurring-schedules", requireAuth, async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
@@ -3021,7 +3041,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         dayOfWeek: req.body.dayOfWeek ? parseInt(req.body.dayOfWeek) : null
       };
       
-      const updatedSchedule = await storage.updateRecurringSchedule(id, organizationId, updateData);
+      // Clear existing future appointments before regenerating (schedule details may have changed)
+      console.log(`🗑️ Clearing future appointments for recurring schedule ${id}...`);
+      const deletedCount = await storage.deleteFutureAppointmentsForSchedule(id, organizationId);
+      console.log(`🗑️ Deleted ${deletedCount} future appointments`);
+      
+      // Reset lastBooked so appointments regenerate from today
+      const updatedSchedule = await storage.updateRecurringSchedule(id, organizationId, {
+        ...updateData,
+        lastBooked: null // Reset to regenerate from schedule start date or today
+      });
       if (!updatedSchedule) {
         return res.status(404).json({ message: "Recurring schedule not found" });
       }
@@ -3060,12 +3089,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.log(`🗑️ Deleted ${deletedCount} appointments associated with recurring schedule ${id}`);
         }
       } else if (isActive === true) {
-        // Resume the recurring schedule
-        const updatedSchedule = await storage.updateRecurringSchedule(id, organizationId, { isActive: true });
+        // Resume the recurring schedule - reset lastBooked so it regenerates from today
+        const updatedSchedule = await storage.updateRecurringSchedule(id, organizationId, { 
+          isActive: true,
+          lastBooked: null // Reset to regenerate from today
+        });
         if (!updatedSchedule) {
           return res.status(404).json({ message: "Recurring schedule not found" });
         }
         console.log(`▶️ Successfully resumed recurring schedule ${id}`);
+        
+        // Regenerate future appointments for this schedule
+        console.log(`🔄 Regenerating appointments for resumed schedule ${id}...`);
+        const result = await storage.processRecurringSchedules(organizationId);
+        console.log(`✅ Generated ${result.created} appointments from resumed schedule`);
       } else {
         return res.status(400).json({ message: "isActive field is required" });
       }

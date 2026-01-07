@@ -89,9 +89,16 @@ export default function CreateRecurringScheduleModal({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"] });
+      // Invalidate all appointment-related queries using predicate
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          const key = query.queryKey[0];
+          return typeof key === 'string' && key.includes('/api/appointments');
+        }
+      });
       toast({
         title: "Recurring schedule created",
-        description: "The recurring schedule has been created successfully.",
+        description: "The recurring schedule has been created and appointments have been generated.",
       });
       onOpenChange(false);
       form.reset();

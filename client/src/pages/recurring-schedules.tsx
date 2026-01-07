@@ -36,11 +36,20 @@ export default function RecurringSchedulesPage() {
       const response = await apiRequest("PATCH", `/api/recurring-schedules/${id}`, { isActive });
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"] });
+      // Invalidate all appointment-related queries using predicate
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          const key = query.queryKey[0];
+          return typeof key === 'string' && key.includes('/api/appointments');
+        }
+      });
       toast({
-        title: "Schedule updated",
-        description: "Recurring schedule status changed successfully.",
+        title: variables.isActive ? "Schedule resumed" : "Schedule paused",
+        description: variables.isActive 
+          ? "Recurring schedule resumed and appointments have been generated." 
+          : "Recurring schedule paused and future appointments removed.",
       });
     },
     onError: (error) => {
@@ -61,7 +70,13 @@ export default function RecurringSchedulesPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      // Invalidate all appointment-related queries using predicate
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          const key = query.queryKey[0];
+          return typeof key === 'string' && key.includes('/api/appointments');
+        }
+      });
       setDeleteDialogOpen(false);
       setScheduleToDelete(null);
       toast({
@@ -85,9 +100,16 @@ export default function RecurringSchedulesPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"] });
+      // Invalidate all appointment-related queries using predicate
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          const key = query.queryKey[0];
+          return typeof key === 'string' && key.includes('/api/appointments');
+        }
+      });
       toast({
         title: "Schedule archived",
-        description: "Recurring schedule has been archived.",
+        description: "Recurring schedule has been archived and future appointments removed.",
       });
     },
     onError: (error) => {
@@ -126,7 +148,13 @@ export default function RecurringSchedulesPage() {
       return response.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      // Invalidate all appointment-related queries using predicate
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          const key = query.queryKey[0];
+          return typeof key === 'string' && key.includes('/api/appointments');
+        }
+      });
       queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"] });
       toast({
         title: "Schedules processed successfully",
