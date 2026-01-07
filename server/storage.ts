@@ -1356,10 +1356,11 @@ export class DatabaseStorage implements IStorage {
   async getUserPermissions(userId: number): Promise<Permissions> {
     const userWithRoles = await this.getUserWithRoles(userId);
     
+    // All authenticated users get calendar, appointments, clients, and pets access by default
     const defaultPermissions: Permissions = {
-      clients: { view: false, create: false, edit: false, delete: false },
-      pets: { view: false, create: false, edit: false, delete: false },
-      appointments: { view: false, create: false, edit: false, delete: false },
+      clients: { view: true, create: true, edit: true, delete: false },
+      pets: { view: true, create: true, edit: true, delete: false },
+      appointments: { view: true, create: true, edit: true, delete: true },
       reports: { view: false, create: false, edit: false, delete: false },
       users: { view: false, create: false, edit: false, delete: false },
       settings: { view: false, edit: false }

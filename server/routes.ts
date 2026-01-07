@@ -2476,8 +2476,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Multi-service appointment creation
-  app.post("/api/appointments/multi-service", requireAuth, checkPermission("appointments", "create"), async (req, res) => {
+  // Multi-service appointment creation - accessible to all authenticated users
+  app.post("/api/appointments/multi-service", requireAuth, async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
       const { services, clientId, petId, locationId, notes, isWalkIn, walkInClientName, walkInPetName, walkInPetBreed, walkInPetGender, walkInContactNumber } = req.body;
