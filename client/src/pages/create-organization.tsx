@@ -42,7 +42,7 @@ const createOrgSchema = z.object({
   industryType: z.enum(["grooming", "veterinary", "boarding", "daycare", "all"]),
   adminUsername: z.string().min(3, "Username must be at least 3 characters"),
   adminPassword: strongPasswordSchema,
-  subscriptionPlan: z.enum(["free", "silver", "gold"]),
+  subscriptionPlan: z.enum(["free", "paid"]),
   billingCycle: z.enum(["monthly", "yearly"]),
 });
 
@@ -58,54 +58,32 @@ const subscriptionPlans = [
     borderColor: "border-green-500",
     features: [
       "Up to 5 users",
-      "Up to 100 clients",
+      "Up to 20 customers",
       "Basic appointment scheduling",
       "Basic reporting",
       "Email support"
     ]
   },
   {
-    id: "silver",
-    name: "Silver",
-    icon: Star,
-    monthlyPrice: 59.99,
-    yearlyPrice: 199,
+    id: "paid",
+    name: "Professional",
+    icon: Crown,
+    monthlyPrice: 35,
+    yearlyPrice: 360,
     color: "text-blue-600",
     bgColor: "bg-blue-100",
     borderColor: "border-blue-500",
     features: [
-      "Up to 20 users",
-      "Up to 500 clients",
+      "Unlimited users",
+      "Unlimited customers",
       "Advanced appointment scheduling",
       "Custom reporting & analytics",
-      "Priority email support",
-      "Multi-location support",
-      "Custom forms builder",
-      "Advanced notifications"
-    ]
-  },
-  {
-    id: "gold",
-    name: "Gold",
-    icon: Crown,
-    monthlyPrice: 79.99,
-    yearlyPrice: 399,
-    color: "text-yellow-600",
-    bgColor: "bg-yellow-100",
-    borderColor: "border-yellow-500",
-    features: [
-      "Unlimited users",
-      "Unlimited clients",
-      "Enterprise appointment scheduling",
-      "Custom reporting & analytics",
-      "24/7 phone & email support",
+      "Priority support",
       "Multi-location support",
       "Custom forms builder",
       "Advanced notifications",
-      "API access",
-      "Premium integrations",
-      "White-label options",
-      "Custom branding"
+      "Recurring schedules",
+      "Staff time clock"
     ]
   }
 ];

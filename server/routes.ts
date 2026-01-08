@@ -271,11 +271,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // For paid plans, return payment info for frontend to handle
       if (subscriptionPlan !== "free") {
         const planPricing = {
-          silver: { monthly: 59.99, yearly: 199 },
-          gold: { monthly: 79.99, yearly: 399 }
+          paid: { monthly: 35, yearly: 360 }
         };
         
-        const amount = planPricing[subscriptionPlan][billingCycle];
+        const amount = planPricing.paid[billingCycle as 'monthly' | 'yearly'];
         
         // Store organization data in session for completion after payment
         (req.session as any).pendingOrganization = {
@@ -1088,6 +1087,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { roleId, ...userData } = req.body;
       const organizationId = (req.session as any).organizationId;
       
+      // Check user limit for organization (free tier enforcement)
+      const organization = await storage.getOrganization(organizationId);
+      if (organization) {
+        const currentUsers = await storage.getUsersByOrganization(organizationId);
+        const maxUsers = organization.maxUsers || 5;
+        if (currentUsers.length >= maxUsers) {
+          return res.status(403).json({ 
+            message: `User limit reached. Your plan allows up to ${maxUsers} users. Please upgrade to add more users.`,
+            limitType: "users",
+            current: currentUsers.length,
+            limit: maxUsers
+          });
+        }
+      }
+      
       // Ensure organizationId is set from session
       const userDataWithOrg = { ...userData, organizationId };
       const parsedUserData = insertUserSchema.parse(userDataWithOrg);
@@ -1429,6 +1443,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/clients", requireAuth, checkPermission("clients", "create"), async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
+      
+      // Check client limit for organization (free tier enforcement)
+      const organization = await storage.getOrganization(organizationId);
+      if (organization) {
+        const currentClients = await storage.getClients(organizationId);
+        const maxClients = organization.maxClients || 20;
+        if (currentClients.length >= maxClients) {
+          return res.status(403).json({ 
+            message: `Customer limit reached. Your plan allows up to ${maxClients} customers. Please upgrade to add more customers.`,
+            limitType: "clients",
+            current: currentClients.length,
+            limit: maxClients
+          });
+        }
+      }
+      
       const clientDataWithOrg = { ...req.body, organizationId };
       const clientData = insertClientSchema.parse(clientDataWithOrg);
       const client = await storage.createClient(clientData);

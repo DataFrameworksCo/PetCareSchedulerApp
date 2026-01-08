@@ -331,6 +331,16 @@ export class DatabaseStorage implements IStorage {
     subscriptionStatus?: string;
   }): Promise<Organization> {
     const hashedPassword = await bcrypt.hash(org.adminPassword, 10);
+    
+    // Set max users and clients based on subscription plan
+    const planLimits = {
+      free: { maxUsers: 5, maxClients: 20 },
+      paid: { maxUsers: 100, maxClients: 10000 }
+    };
+    const limits = org.subscriptionPlan === "free" || !org.subscriptionPlan 
+      ? planLimits.free 
+      : planLimits.paid;
+    
     const [newOrg] = await db.insert(organizations).values({
       name: org.name,
       subdomain: org.subdomain,
@@ -339,16 +349,53 @@ export class DatabaseStorage implements IStorage {
       adminPassword: hashedPassword,
       subscriptionPlan: org.subscriptionPlan || "free",
       subscriptionStatus: org.subscriptionStatus || "active",
+      maxUsers: limits.maxUsers,
+      maxClients: limits.maxClients,
     }).returning();
 
     // Create default location for new organization
-    await db.insert(locations).values({
+    const [defaultLocation] = await db.insert(locations).values({
       organizationId: newOrg.id,
       name: `${org.name} - Main Location`,
       address: "123 Main Street",
       phone: "555-123-4567",
       email: `info@${org.subdomain}.com`,
       isActive: true,
+    }).returning();
+    
+    // Create admin user account for login
+    const [adminUser] = await db.insert(users).values({
+      organizationId: newOrg.id,
+      username: org.adminUsername,
+      password: hashedPassword,
+      firstName: "Admin",
+      lastName: "User",
+      email: `admin@${org.subdomain}.com`,
+      isActive: true,
+      defaultLocationId: defaultLocation.id,
+    }).returning();
+    
+    // Create admin role with full permissions
+    const adminPermissions = {
+      clients: { view: true, create: true, edit: true, delete: true },
+      pets: { view: true, create: true, edit: true, delete: true },
+      appointments: { view: true, create: true, edit: true, delete: true },
+      reports: { view: true, create: true, edit: true, delete: true },
+      users: { view: true, create: true, edit: true, delete: true },
+      settings: { view: true, edit: true }
+    };
+    
+    const [adminRole] = await db.insert(roles).values({
+      organizationId: newOrg.id,
+      name: "Administrator",
+      description: "Full system access",
+      permissions: adminPermissions,
+    }).returning();
+    
+    // Assign admin role to admin user
+    await db.insert(userRoles).values({
+      userId: adminUser.id,
+      roleId: adminRole.id,
     });
 
     // Create default business hours (Monday to Friday 9-5, Saturday 9-2, Sunday closed)
