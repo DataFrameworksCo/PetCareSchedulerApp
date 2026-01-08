@@ -8,7 +8,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation } from "@tanstack/react-query";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { Heart, Shield, Calendar, Users } from "lucide-react";
 
 const loginSchema = z.object({
@@ -171,6 +171,15 @@ export default function LoginPage() {
                   </Button>
                 </form>
               </Form>
+              
+              <div className="mt-6 text-center">
+                <p className="text-sm text-gray-600">
+                  New to PetCare Pro?{" "}
+                  <Link href="/create-organization" className="text-blue-600 hover:text-blue-800 font-medium">
+                    Create an Organization
+                  </Link>
+                </p>
+              </div>
             </CardContent>
           </Card>
         </div>
