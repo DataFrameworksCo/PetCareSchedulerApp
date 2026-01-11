@@ -172,19 +172,25 @@ function SidebarSettingsCard() {
 
   const updateSettingsMutation = useMutation({
     mutationFn: async (settings: Record<string, boolean>) => {
-      return apiRequest("PUT", "/api/organization/sidebar-settings", settings);
+      const response = await apiRequest("PUT", "/api/organization/sidebar-settings", settings);
+      if (!response.ok) {
+        throw new Error("Failed to save sidebar settings");
+      }
+      return response.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/organization/sidebar-settings"] });
+    onSuccess: async (data) => {
+      queryClient.setQueryData(["/api/organization/sidebar-settings"], data);
+      await queryClient.invalidateQueries({ queryKey: ["/api/organization/sidebar-settings"], refetchType: 'active' });
       toast({
         title: "Settings saved",
         description: "Sidebar visibility updated successfully",
       });
     },
-    onError: () => {
+    onError: (error) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/organization/sidebar-settings"], refetchType: 'active' });
       toast({
         title: "Error",
-        description: "Failed to save sidebar settings",
+        description: error instanceof Error ? error.message : "Failed to save sidebar settings",
         variant: "destructive",
       });
     },
