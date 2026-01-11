@@ -3556,7 +3556,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const requestedStaffId = staffId ? parseInt(staffId as string) : undefined;
       const timeOffRequests = await storage.getStaffTimeOffRequests(organizationId, requestedStaffId, status as string | undefined);
-      res.json(timeOffRequests);
+      
+      // Enrich with user information
+      const users = await storage.getUsers(organizationId);
+      const userMap = new Map(users.map(u => [u.id, u]));
+      
+      const enrichedRequests = timeOffRequests.map(request => ({
+        ...request,
+        user: request.userId ? userMap.get(request.userId) : undefined,
+      }));
+      
+      res.json(enrichedRequests);
     } catch (error) {
       console.error("Error fetching time off requests:", error);
       res.status(500).json({ message: "Failed to fetch time off requests" });
@@ -3622,6 +3632,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const updatedRequest = await storage.updateStaffTimeOffRequest(requestId, updateData, organizationId);
+      
+      // Send notifications when status changes to approved or denied
+      if (status === "approved" || status === "denied") {
+        const statusText = status === "approved" ? "approved" : "denied";
+        const requestUser = updatedRequest.userId;
+        
+        // Get the user who made the request to get their name
+        const requestingUser = await storage.getUser(requestUser!);
+        const approverUser = await storage.getUser(userId);
+        const userName = requestingUser ? `${requestingUser.firstName || ''} ${requestingUser.lastName || ''}`.trim() || requestingUser.username : 'Team member';
+        const approverName = approverUser ? `${approverUser.firstName || ''} ${approverUser.lastName || ''}`.trim() || approverUser.username : 'Admin';
+        
+        // Notify the team member who made the request
+        if (requestUser) {
+          await storage.createNotification({
+            organizationId,
+            userId: requestUser,
+            type: 'time_off_response',
+            title: `Time Off Request ${statusText.charAt(0).toUpperCase() + statusText.slice(1)}`,
+            message: `Your time off request from ${updatedRequest.startDate} to ${updatedRequest.endDate} has been ${statusText} by ${approverName}.${adminNotes ? ` Notes: ${adminNotes}` : ''}`,
+          });
+        }
+        
+        // Notify all admin users about the change
+        const allUsers = await storage.getUsers(organizationId);
+        for (const user of allUsers) {
+          if (user.id !== userId && user.id !== requestUser) {
+            // Check if user has admin permissions
+            const userPermissions = await storage.getUserPermissions(user.id);
+            if (userPermissions.users?.edit) {
+              await storage.createNotification({
+                organizationId,
+                userId: user.id,
+                type: 'time_off_admin_update',
+                title: 'Time Off Request Updated',
+                message: `${userName}'s time off request (${updatedRequest.startDate} to ${updatedRequest.endDate}) was ${statusText} by ${approverName}.`,
+              });
+            }
+          }
+        }
+      }
+      
       res.json(updatedRequest);
     } catch (error) {
       console.error("Error updating time off request:", error);
@@ -3711,7 +3763,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const end = endDate ? new Date(endDate as string) : undefined;
       
       const entries = await storage.getTimeClockEntries(organizationId, requestedUserId, start, end);
-      res.json(entries);
+      
+      // Enrich with user information
+      const users = await storage.getUsers(organizationId);
+      const userMap = new Map(users.map(u => [u.id, u]));
+      
+      const enrichedEntries = entries.map(entry => ({
+        ...entry,
+        user: entry.userId ? userMap.get(entry.userId) : undefined,
+      }));
+      
+      res.json(enrichedEntries);
     } catch (error) {
       console.error("Error fetching all time clock entries:", error);
       res.status(500).json({ message: "Failed to fetch time clock entries" });

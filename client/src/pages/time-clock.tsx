@@ -19,25 +19,38 @@ import {
   Plus,
   CheckCircle,
   XCircle,
-  AlertCircle
+  AlertCircle,
+  Shield,
+  Users
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { TimeClockEntry, StaffTimeOffRequest, Location } from "@shared/schema";
+import { TimeClockEntry, StaffTimeOffRequest, Location, User } from "@shared/schema";
 import { format, differenceInMinutes, differenceInHours, startOfWeek, endOfWeek, parseISO } from "date-fns";
+
+interface TimeOffRequestWithUser extends StaffTimeOffRequest {
+  user?: User;
+}
 
 export default function TimeClockPage() {
   const { toast } = useToast();
+  const { permissions } = useAuth();
   const [timeOffModalOpen, setTimeOffModalOpen] = useState(false);
   const [clockNotes, setClockNotes] = useState("");
   const [selectedLocation, setSelectedLocation] = useState<string>("");
   const [breakMinutes, setBreakMinutes] = useState<number>(0);
+  const [approvalModalOpen, setApprovalModalOpen] = useState(false);
+  const [selectedRequest, setSelectedRequest] = useState<TimeOffRequestWithUser | null>(null);
+  const [adminNotes, setAdminNotes] = useState("");
   const [timeOffData, setTimeOffData] = useState({
     startDate: "",
     endDate: "",
     reason: "vacation" as string,
     notes: "",
   });
+
+  const isAdmin = permissions?.users?.edit || false;
 
   const { data: clockStatus, isLoading: isLoadingStatus } = useQuery<{ isClockedIn: boolean; activeEntry?: TimeClockEntry }>({
     queryKey: ["/api/time-clock/status"],
@@ -54,6 +67,44 @@ export default function TimeClockPage() {
 
   const { data: locations } = useQuery<Location[]>({
     queryKey: ["/api/locations"],
+  });
+
+  // Admin: Get all time off requests (pending and recent)
+  const { data: allTimeOffRequests } = useQuery<TimeOffRequestWithUser[]>({
+    queryKey: ["/api/staff/time-off"],
+    enabled: isAdmin,
+  });
+
+  // Admin: Get all time clock entries for all users
+  const { data: allTimeClockEntries } = useQuery<(TimeClockEntry & { user?: User })[]>({
+    queryKey: ["/api/time-clock/all"],
+    enabled: isAdmin,
+  });
+
+  const approveTimeOffMutation = useMutation({
+    mutationFn: async ({ id, status, notes }: { id: number; status: 'approved' | 'denied'; notes?: string }) => {
+      const response = await apiRequest("PATCH", `/api/staff/time-off/${id}`, { status, adminNotes: notes });
+      return response.json();
+    },
+    onSuccess: async (_, variables) => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/staff/time-off"], refetchType: 'active' });
+      await queryClient.invalidateQueries({ queryKey: ["/api/my-time-off"], refetchType: 'active' });
+      await queryClient.invalidateQueries({ queryKey: ["/api/calendar/time-off"], refetchType: 'active' });
+      setApprovalModalOpen(false);
+      setSelectedRequest(null);
+      setAdminNotes("");
+      toast({
+        title: variables.status === 'approved' ? "Request Approved" : "Request Denied",
+        description: `The time off request has been ${variables.status}. The team member will be notified.`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update time off request",
+        variant: "destructive",
+      });
+    },
   });
 
   const clockInMutation = useMutation({
@@ -363,6 +414,18 @@ export default function TimeClockPage() {
             <CalendarX className="h-4 w-4 mr-2" />
             Time Off Requests
           </TabsTrigger>
+          {isAdmin && (
+            <>
+              <TabsTrigger value="admin-requests" data-testid="tab-admin-requests">
+                <Shield className="h-4 w-4 mr-2" />
+                Manage Requests
+              </TabsTrigger>
+              <TabsTrigger value="admin-timesheets" data-testid="tab-admin-timesheets">
+                <Users className="h-4 w-4 mr-2" />
+                All Timesheets
+              </TabsTrigger>
+            </>
+          )}
         </TabsList>
 
         <TabsContent value="history">
@@ -452,6 +515,138 @@ export default function TimeClockPage() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {isAdmin && (
+          <>
+            <TabsContent value="admin-requests">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Shield className="h-5 w-5" />
+                    Manage Time Off Requests
+                  </CardTitle>
+                  <CardDescription>
+                    Review and approve or deny time off requests from team members
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {allTimeOffRequests && allTimeOffRequests.length > 0 ? (
+                    <div className="space-y-3">
+                      {allTimeOffRequests
+                        .sort((a, b) => {
+                          if (a.status === 'pending' && b.status !== 'pending') return -1;
+                          if (a.status !== 'pending' && b.status === 'pending') return 1;
+                          return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+                        })
+                        .map((request) => (
+                        <div 
+                          key={request.id} 
+                          className={`flex items-center justify-between p-4 rounded-lg border ${request.status === 'pending' ? 'bg-yellow-50 border-yellow-200' : 'bg-slate-50'}`}
+                          data-testid={`admin-timeoff-${request.id}`}
+                        >
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <p className="font-semibold">
+                                {request.user ? `${request.user.firstName || ''} ${request.user.lastName || ''}`.trim() || request.user.username : `User #${request.userId}`}
+                              </p>
+                              {getStatusBadge(request.status)}
+                            </div>
+                            <p className="text-sm font-medium">
+                              {format(parseISO(request.startDate), "MMM d")} - {format(parseISO(request.endDate), "MMM d, yyyy")}
+                            </p>
+                            <p className="text-sm text-muted-foreground">{getReasonLabel(request.reason)}</p>
+                            {request.notes && (
+                              <p className="text-xs text-muted-foreground mt-1">Notes: {request.notes}</p>
+                            )}
+                            {request.adminNotes && (
+                              <p className="text-xs text-blue-600 mt-1">Admin notes: {request.adminNotes}</p>
+                            )}
+                          </div>
+                          {request.status === 'pending' && (
+                            <div className="flex gap-2 ml-4">
+                              <Button
+                                size="sm"
+                                className="bg-green-600 hover:bg-green-700"
+                                onClick={() => {
+                                  setSelectedRequest(request);
+                                  setApprovalModalOpen(true);
+                                }}
+                                data-testid={`approve-${request.id}`}
+                              >
+                                <CheckCircle className="h-4 w-4 mr-1" />
+                                Review
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-center text-muted-foreground py-8">No time off requests to manage.</p>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="admin-timesheets">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Users className="h-5 w-5" />
+                    All Team Timesheets
+                  </CardTitle>
+                  <CardDescription>
+                    View time clock entries for all team members
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {allTimeClockEntries && allTimeClockEntries.length > 0 ? (
+                    <div className="space-y-3">
+                      {allTimeClockEntries.slice(0, 20).map((entry) => (
+                        <div 
+                          key={entry.id} 
+                          className="flex items-center justify-between p-3 bg-slate-50 rounded-lg"
+                          data-testid={`admin-entry-${entry.id}`}
+                        >
+                          <div>
+                            <p className="font-semibold">
+                              {entry.user ? `${entry.user.firstName || ''} ${entry.user.lastName || ''}`.trim() || entry.user.username : `User #${entry.userId}`}
+                            </p>
+                            <p className="text-sm">
+                              {format(new Date(entry.clockInTime), "EEEE, MMM d, yyyy")}
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                              {format(new Date(entry.clockInTime), "h:mm a")} - {" "}
+                              {entry.clockOutTime 
+                                ? format(new Date(entry.clockOutTime), "h:mm a")
+                                : "In progress"}
+                            </p>
+                            {entry.notes && (
+                              <p className="text-xs text-muted-foreground mt-1">{entry.notes}</p>
+                            )}
+                          </div>
+                          <div className="text-right">
+                            <p className="font-semibold">
+                              {formatDuration(new Date(entry.clockInTime), entry.clockOutTime ? new Date(entry.clockOutTime) : null, entry.breakMinutes || 0)}
+                            </p>
+                            {entry.breakMinutes ? (
+                              <p className="text-xs text-muted-foreground">{entry.breakMinutes}m break</p>
+                            ) : null}
+                            <Badge variant={entry.status === "active" ? "default" : "secondary"}>
+                              {entry.status}
+                            </Badge>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-center text-muted-foreground py-8">No time clock entries found.</p>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </>
+        )}
       </Tabs>
 
       <Dialog open={timeOffModalOpen} onOpenChange={setTimeOffModalOpen}>
@@ -522,6 +717,81 @@ export default function TimeClockPage() {
               data-testid="button-submit-timeoff"
             >
               {requestTimeOffMutation.isPending ? "Submitting..." : "Submit Request"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={approvalModalOpen} onOpenChange={setApprovalModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Review Time Off Request</DialogTitle>
+            <DialogDescription>
+              Approve or deny this time off request. The team member will be notified of your decision.
+            </DialogDescription>
+          </DialogHeader>
+          {selectedRequest && (
+            <div className="space-y-4 py-4">
+              <div className="bg-slate-50 p-4 rounded-lg space-y-2">
+                <p className="font-semibold">
+                  {selectedRequest.user ? `${selectedRequest.user.firstName || ''} ${selectedRequest.user.lastName || ''}`.trim() || selectedRequest.user.username : `User #${selectedRequest.userId}`}
+                </p>
+                <p className="text-sm">
+                  <strong>Dates:</strong> {format(parseISO(selectedRequest.startDate), "MMM d, yyyy")} - {format(parseISO(selectedRequest.endDate), "MMM d, yyyy")}
+                </p>
+                <p className="text-sm">
+                  <strong>Reason:</strong> {getReasonLabel(selectedRequest.reason)}
+                </p>
+                {selectedRequest.notes && (
+                  <p className="text-sm">
+                    <strong>Notes:</strong> {selectedRequest.notes}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label>Admin Notes (optional)</Label>
+                <Textarea 
+                  placeholder="Add any notes for the team member..."
+                  value={adminNotes}
+                  onChange={(e) => setAdminNotes(e.target.value)}
+                  data-testid="input-admin-notes"
+                />
+              </div>
+            </div>
+          )}
+          <DialogFooter className="flex gap-2">
+            <Button variant="outline" onClick={() => {
+              setApprovalModalOpen(false);
+              setSelectedRequest(null);
+              setAdminNotes("");
+            }}>
+              Cancel
+            </Button>
+            <Button 
+              variant="destructive"
+              onClick={() => selectedRequest && approveTimeOffMutation.mutate({ 
+                id: selectedRequest.id, 
+                status: 'denied', 
+                notes: adminNotes 
+              })}
+              disabled={approveTimeOffMutation.isPending}
+              data-testid="button-deny"
+            >
+              <XCircle className="h-4 w-4 mr-1" />
+              Deny
+            </Button>
+            <Button 
+              className="bg-green-600 hover:bg-green-700"
+              onClick={() => selectedRequest && approveTimeOffMutation.mutate({ 
+                id: selectedRequest.id, 
+                status: 'approved', 
+                notes: adminNotes 
+              })}
+              disabled={approveTimeOffMutation.isPending}
+              data-testid="button-approve"
+            >
+              <CheckCircle className="h-4 w-4 mr-1" />
+              Approve
             </Button>
           </DialogFooter>
         </DialogContent>
