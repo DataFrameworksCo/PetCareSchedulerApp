@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 import { 
   Calendar, 
   ChartLine, 
@@ -9,22 +10,61 @@ import {
   Settings,
   PawPrint,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  RefreshCw,
+  Timer,
+  Bot
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useSidebar } from "@/App";
 
-const navigationItems = [
-  { path: "/dashboard", label: "Dashboard", icon: ChartLine },
-  { path: "/calendar", label: "Calendar", icon: Calendar },
-  { path: "/clients", label: "Clients", icon: Users },
-  { path: "/appointments", label: "Appointments", icon: Clock },
-  { path: "/reports", label: "Reports", icon: ChartBar },
+type SidebarSettings = {
+  dashboard: boolean;
+  calendar: boolean;
+  clients: boolean;
+  appointments: boolean;
+  reports: boolean;
+  recurringSchedules: boolean;
+  timeClock: boolean;
+  sparky: boolean;
+};
+
+const allNavigationItems = [
+  { path: "/dashboard", label: "Dashboard", icon: ChartLine, settingKey: "dashboard" },
+  { path: "/calendar", label: "Calendar", icon: Calendar, settingKey: "calendar" },
+  { path: "/clients", label: "Clients", icon: Users, settingKey: "clients" },
+  { path: "/appointments", label: "Appointments", icon: Clock, settingKey: "appointments" },
+  { path: "/reports", label: "Reports", icon: ChartBar, settingKey: "reports" },
+  { path: "/recurring-schedules", label: "Recurring", icon: RefreshCw, settingKey: "recurringSchedules" },
+  { path: "/time-clock", label: "Time Clock", icon: Timer, settingKey: "timeClock" },
+  { path: "/sparky", label: "Sparky AI", icon: Bot, settingKey: "sparky" },
 ];
 
 export default function Sidebar() {
   const [location] = useLocation();
   const { isCollapsed, setIsCollapsed } = useSidebar();
+
+  const { data: sidebarSettings } = useQuery<SidebarSettings>({
+    queryKey: ["/api/organization/sidebar-settings"],
+  });
+
+  const defaultSettings: SidebarSettings = {
+    dashboard: true,
+    calendar: true,
+    clients: true,
+    appointments: true,
+    reports: true,
+    recurringSchedules: true,
+    timeClock: true,
+    sparky: true
+  };
+
+  const settings = sidebarSettings || defaultSettings;
+
+  // Filter navigation items based on settings
+  const navigationItems = allNavigationItems.filter(
+    item => settings[item.settingKey as keyof SidebarSettings] !== false
+  );
 
   const isActive = (path: string) => {
     if (path === "/dashboard") {
@@ -33,7 +73,7 @@ export default function Sidebar() {
     return location === path;
   };
 
-  const NavigationItem = ({ item }: { item: typeof navigationItems[0] }) => {
+  const NavigationItem = ({ item }: { item: typeof allNavigationItems[0] }) => {
     const Icon = item.icon;
     const isItemActive = isActive(item.path);
 

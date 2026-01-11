@@ -2587,6 +2587,15 @@ export class DatabaseStorage implements IStorage {
     return updatedOrganization;
   }
 
+  async updateOrganizationSettings(organizationId: number, settings: any): Promise<Organization | undefined> {
+    const [updatedOrganization] = await db
+      .update(organizations)
+      .set({ settings, updatedAt: new Date() })
+      .where(eq(organizations.id, organizationId))
+      .returning();
+    return updatedOrganization;
+  }
+
   // Custom Breeds
   async getCustomBreeds(organizationId: number): Promise<CustomBreed[]> {
     try {

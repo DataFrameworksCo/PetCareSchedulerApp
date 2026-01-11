@@ -1303,9 +1303,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/roles", requireAuth, checkPermission("users", "create"), async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
-      const roleData = insertRoleSchema.parse(req.body);
-      const roleWithOrg = { ...roleData, organizationId };
-      const role = await storage.createRole(roleWithOrg);
+      // Add organizationId before parsing to satisfy schema requirements
+      const roleDataWithOrg = { ...req.body, organizationId };
+      const roleData = insertRoleSchema.parse(roleDataWithOrg);
+      const role = await storage.createRole(roleData);
       res.status(201).json(role);
     } catch (error) {
       console.error("Create role error:", error);
@@ -2503,6 +2504,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating organization business info:", error);
       res.status(500).json({ message: "Failed to update business information" });
+    }
+  });
+
+  // Get sidebar settings for organization
+  app.get("/api/organization/sidebar-settings", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const organization = await storage.getOrganization(organizationId);
+      
+      if (!organization) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      
+      // Default sidebar settings if not set
+      const defaultSettings = {
+        dashboard: true,
+        calendar: true,
+        clients: true,
+        appointments: true,
+        reports: true,
+        recurringSchedules: true,
+        timeClock: true,
+        sparky: true
+      };
+      
+      const sidebarSettings = (organization.settings as any)?.sidebar || defaultSettings;
+      res.json(sidebarSettings);
+    } catch (error) {
+      console.error("Error getting sidebar settings:", error);
+      res.status(500).json({ message: "Failed to get sidebar settings" });
+    }
+  });
+
+  // Update sidebar settings for organization
+  app.put("/api/organization/sidebar-settings", requireAuth, checkPermission("settings", "edit"), async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const sidebarSettings = req.body;
+      
+      const organization = await storage.getOrganization(organizationId);
+      if (!organization) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      
+      // Merge with existing settings
+      const currentSettings = (organization.settings as any) || {};
+      const newSettings = { ...currentSettings, sidebar: sidebarSettings };
+      
+      await storage.updateOrganizationSettings(organizationId, newSettings);
+      res.json(sidebarSettings);
+    } catch (error) {
+      console.error("Error updating sidebar settings:", error);
+      res.status(500).json({ message: "Failed to update sidebar settings" });
     }
   });
 

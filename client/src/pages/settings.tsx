@@ -152,6 +152,113 @@ function BusinessInfoCard() {
   );
 }
 
+// Sidebar Settings Card Component
+function SidebarSettingsCard() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
+  const { data: sidebarSettings, isLoading } = useQuery<{
+    dashboard: boolean;
+    calendar: boolean;
+    clients: boolean;
+    appointments: boolean;
+    reports: boolean;
+    recurringSchedules: boolean;
+    timeClock: boolean;
+    sparky: boolean;
+  }>({
+    queryKey: ["/api/organization/sidebar-settings"],
+  });
+
+  const updateSettingsMutation = useMutation({
+    mutationFn: async (settings: Record<string, boolean>) => {
+      return apiRequest("PUT", "/api/organization/sidebar-settings", settings);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/organization/sidebar-settings"] });
+      toast({
+        title: "Settings saved",
+        description: "Sidebar visibility updated successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to save sidebar settings",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const defaultSettings = {
+    dashboard: true,
+    calendar: true,
+    clients: true,
+    appointments: true,
+    reports: true,
+    recurringSchedules: true,
+    timeClock: true,
+    sparky: true
+  };
+
+  const settings = sidebarSettings || defaultSettings;
+
+  const handleToggle = (key: string, value: boolean) => {
+    const newSettings = { ...settings, [key]: value };
+    updateSettingsMutation.mutate(newSettings);
+  };
+
+  const menuItems = [
+    { key: "dashboard", label: "Dashboard", description: "Main overview and stats" },
+    { key: "calendar", label: "Calendar", description: "Appointment calendar view" },
+    { key: "clients", label: "Clients", description: "Client management" },
+    { key: "appointments", label: "Appointments", description: "Appointment list view" },
+    { key: "reports", label: "Reports", description: "Business reports" },
+    { key: "recurringSchedules", label: "Recurring Schedules", description: "Recurring appointment templates" },
+    { key: "timeClock", label: "Time Clock", description: "Staff time tracking" },
+    { key: "sparky", label: "Sparky AI", description: "AI assistant (experimental)" },
+  ];
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center">
+          <SettingsIcon className="h-5 w-5 mr-2" />
+          Sidebar Menu
+        </CardTitle>
+        <CardDescription>
+          Choose which menu items appear in the sidebar navigation
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {isLoading ? (
+          <div className="space-y-3">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-12 bg-slate-100 rounded animate-pulse" />
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {menuItems.map((item) => (
+              <div key={item.key} className="flex items-center justify-between py-2 border-b last:border-b-0">
+                <div className="space-y-0.5">
+                  <Label className="font-medium">{item.label}</Label>
+                  <p className="text-sm text-muted-foreground">{item.description}</p>
+                </div>
+                <Switch
+                  checked={settings[item.key as keyof typeof settings] !== false}
+                  onCheckedChange={(checked) => handleToggle(item.key, checked)}
+                  disabled={updateSettingsMutation.isPending}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 // Password Change Form Component
 function PasswordChangeForm() {
   const { toast } = useToast();
@@ -628,6 +735,8 @@ export default function Settings() {
               {user && <QuickActionsEditor userId={user.id} />}
             </CardContent>
           </Card>
+
+          <SidebarSettingsCard />
         </TabsContent>
 
         <TabsContent value="tags" className="space-y-6">
