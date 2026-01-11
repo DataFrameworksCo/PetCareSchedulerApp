@@ -36,14 +36,14 @@ export default function RecurringSchedulesPage() {
       const response = await apiRequest("PATCH", `/api/recurring-schedules/${id}`, { isActive });
       return response.json();
     },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"] });
-      // Invalidate all appointment-related queries using predicate
-      queryClient.invalidateQueries({ 
+    onSuccess: async (_, variables) => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"], refetchType: 'active' });
+      await queryClient.invalidateQueries({ 
         predicate: (query) => {
           const key = query.queryKey[0];
           return typeof key === 'string' && key.includes('/api/appointments');
-        }
+        },
+        refetchType: 'active'
       });
       toast({
         title: variables.isActive ? "Schedule resumed" : "Schedule paused",
@@ -68,14 +68,14 @@ export default function RecurringSchedulesPage() {
         : `/api/recurring-schedules/${id}`;
       await apiRequest("DELETE", url);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"] });
-      // Invalidate all appointment-related queries using predicate
-      queryClient.invalidateQueries({ 
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"], refetchType: 'active' });
+      await queryClient.invalidateQueries({ 
         predicate: (query) => {
           const key = query.queryKey[0];
           return typeof key === 'string' && key.includes('/api/appointments');
-        }
+        },
+        refetchType: 'active'
       });
       setDeleteDialogOpen(false);
       setScheduleToDelete(null);
@@ -98,14 +98,14 @@ export default function RecurringSchedulesPage() {
       const response = await apiRequest("PATCH", `/api/recurring-schedules/${id}`, { isActive: false, archived: true });
       return response.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"] });
-      // Invalidate all appointment-related queries using predicate
-      queryClient.invalidateQueries({ 
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"], refetchType: 'active' });
+      await queryClient.invalidateQueries({ 
         predicate: (query) => {
           const key = query.queryKey[0];
           return typeof key === 'string' && key.includes('/api/appointments');
-        }
+        },
+        refetchType: 'active'
       });
       toast({
         title: "Schedule archived",
@@ -147,15 +147,15 @@ export default function RecurringSchedulesPage() {
       const response = await apiRequest("POST", "/api/recurring-schedules/process");
       return response.json();
     },
-    onSuccess: (data) => {
-      // Invalidate all appointment-related queries using predicate
-      queryClient.invalidateQueries({ 
+    onSuccess: async (data) => {
+      await queryClient.invalidateQueries({ 
         predicate: (query) => {
           const key = query.queryKey[0];
           return typeof key === 'string' && key.includes('/api/appointments');
-        }
+        },
+        refetchType: 'active'
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"], refetchType: 'active' });
       toast({
         title: "Schedules processed successfully",
         description: `Created ${data.created} new appointments, updated ${data.updated} schedules.`,

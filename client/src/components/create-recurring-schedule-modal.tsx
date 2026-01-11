@@ -87,14 +87,14 @@ export default function CreateRecurringScheduleModal({
       const response = await apiRequest("POST", "/api/recurring-schedules", data);
       return response.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"] });
-      // Invalidate all appointment-related queries using predicate
-      queryClient.invalidateQueries({ 
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/recurring-schedules"], refetchType: 'active' });
+      await queryClient.invalidateQueries({ 
         predicate: (query) => {
           const key = query.queryKey[0];
           return typeof key === 'string' && key.includes('/api/appointments');
-        }
+        },
+        refetchType: 'active'
       });
       toast({
         title: "Recurring schedule created",
