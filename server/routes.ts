@@ -1446,7 +1446,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const organizationId = (req.session as any).organizationId;
       
       // Check client limit for organization (free tier enforcement)
-      const organization = await storage.getOrganization(organizationId);
+      const organization = await storage.getOrganizationById(organizationId);
       if (organization) {
         const currentClients = await storage.getClients(organizationId);
         const maxClients = organization.maxClients || 20;
