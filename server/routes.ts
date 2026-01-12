@@ -1461,11 +1461,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const clientDataWithOrg = { ...req.body, organizationId };
+      console.log("Creating client with data:", clientDataWithOrg);
       const clientData = insertClientSchema.parse(clientDataWithOrg);
       const client = await storage.createClient(clientData);
       res.status(201).json(client);
-    } catch (error) {
-      res.status(400).json({ message: "Invalid client data" });
+    } catch (error: any) {
+      console.error("Client creation error:", error);
+      if (error.errors) {
+        console.error("Zod validation errors:", JSON.stringify(error.errors, null, 2));
+        const messages = error.errors.map((e: any) => `${e.path.join('.')}: ${e.message}`).join(', ');
+        return res.status(400).json({ message: `Validation failed: ${messages}` });
+      }
+      res.status(400).json({ message: error.message || "Invalid client data" });
     }
   });
 
