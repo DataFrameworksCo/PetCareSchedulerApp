@@ -1,8 +1,8 @@
+import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { 
-  Calendar, 
   ChartLine, 
   Clock, 
   Users, 
@@ -11,60 +11,48 @@ import {
   PawPrint,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   RefreshCw,
   Timer,
-  Bot
+  Bot,
+  Scissors,
+  Home,
+  FileText,
+  Calendar,
+  MoreHorizontal
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useSidebar } from "@/App";
 
-type SidebarSettings = {
-  dashboard: boolean;
-  calendar: boolean;
-  clients: boolean;
-  appointments: boolean;
-  reports: boolean;
-  recurringSchedules: boolean;
-  timeClock: boolean;
-  sparky: boolean;
+type NavigationItem = {
+  path: string;
+  label: string;
+  icon: any;
 };
 
-const allNavigationItems = [
-  { path: "/dashboard", label: "Dashboard", icon: ChartLine, settingKey: "dashboard" },
-  { path: "/calendar", label: "Calendar", icon: Calendar, settingKey: "calendar" },
-  { path: "/clients", label: "Clients", icon: Users, settingKey: "clients" },
-  { path: "/appointments", label: "Appointments", icon: Clock, settingKey: "appointments" },
-  { path: "/reports", label: "Reports", icon: ChartBar, settingKey: "reports" },
-  { path: "/recurring-schedules", label: "Recurring", icon: RefreshCw, settingKey: "recurringSchedules" },
-  { path: "/time-clock", label: "Time Clock", icon: Timer, settingKey: "timeClock" },
-  { path: "/sparky", label: "Sparky AI", icon: Bot, settingKey: "sparky" },
+const mainNavigationItems: NavigationItem[] = [
+  { path: "/dashboard", label: "Dashboard", icon: ChartLine },
+  { path: "/grooming-calendar", label: "Grooming", icon: Scissors },
+  { path: "/boarding", label: "Boarding", icon: Home },
+  { path: "/clients", label: "Clients", icon: Users },
+  { path: "/check-in-sheets", label: "Check-in Sheets", icon: FileText },
+  { path: "/time-clock", label: "Time Clock", icon: Timer },
+  { path: "/recurring-schedules", label: "Recurring", icon: RefreshCw },
+];
+
+const moreNavigationItems: NavigationItem[] = [
+  { path: "/calendar", label: "Calendar", icon: Calendar },
+  { path: "/appointments", label: "Appointments", icon: Clock },
+  { path: "/reports", label: "Reports", icon: ChartBar },
+  { path: "/sparky", label: "Sparky AI", icon: Bot },
+  { path: "/settings", label: "Settings", icon: Settings },
 ];
 
 export default function Sidebar() {
   const [location] = useLocation();
   const { isCollapsed, setIsCollapsed } = useSidebar();
-
-  const { data: sidebarSettings } = useQuery<SidebarSettings>({
-    queryKey: ["/api/organization/sidebar-settings"],
-  });
-
-  const defaultSettings: SidebarSettings = {
-    dashboard: true,
-    calendar: true,
-    clients: true,
-    appointments: true,
-    reports: true,
-    recurringSchedules: true,
-    timeClock: true,
-    sparky: true
-  };
-
-  const settings = sidebarSettings || defaultSettings;
-
-  // Filter navigation items based on settings
-  const navigationItems = allNavigationItems.filter(
-    item => settings[item.settingKey as keyof SidebarSettings] !== false
-  );
+  const [moreExpanded, setMoreExpanded] = useState(false);
 
   const isActive = (path: string) => {
     if (path === "/dashboard") {
@@ -73,7 +61,9 @@ export default function Sidebar() {
     return location === path;
   };
 
-  const NavigationItem = ({ item }: { item: typeof allNavigationItems[0] }) => {
+  const isMoreSectionActive = moreNavigationItems.some(item => isActive(item.path));
+
+  const NavigationItem = ({ item }: { item: NavigationItem }) => {
     const Icon = item.icon;
     const isItemActive = isActive(item.path);
 
@@ -131,37 +121,29 @@ export default function Sidebar() {
     );
   };
 
-  const SettingsItem = () => {
-    const isSettingsActive = isActive("/settings");
-
-    const settingsContent = (
+  const MoreSection = () => {
+    const moreButtonContent = (
       <div
+        onClick={() => !isCollapsed && setMoreExpanded(!moreExpanded)}
         className={cn(
           "flex items-center px-3 py-3 rounded-xl transition-all duration-200 cursor-pointer group relative",
-          isCollapsed ? "justify-center" : "space-x-3",
-          isSettingsActive
-            ? "bg-gradient-to-r from-primary to-accent text-white shadow-lg scale-105"
-            : "text-muted-foreground hover:text-primary hover:bg-primary/5 hover:scale-105"
+          isCollapsed ? "justify-center" : "space-x-3 justify-between",
+          isMoreSectionActive && !moreExpanded
+            ? "bg-primary/10 text-primary"
+            : "text-muted-foreground hover:text-primary hover:bg-primary/5"
         )}
       >
-        <Settings 
-          size={20} 
-          className={cn(
-            "transition-transform duration-200",
-            isSettingsActive && "drop-shadow-sm",
-            !isCollapsed && "group-hover:scale-110"
+        <div className="flex items-center space-x-3">
+          <MoreHorizontal 
+            size={20} 
+            className="transition-transform duration-200"
+          />
+          {!isCollapsed && (
+            <span className="font-medium">More</span>
           )}
-        />
+        </div>
         {!isCollapsed && (
-          <span className={cn(
-            "font-medium transition-all duration-200",
-            isSettingsActive && "font-semibold"
-          )}>
-            Settings
-          </span>
-        )}
-        {isSettingsActive && !isCollapsed && (
-          <div className="absolute right-2 w-2 h-2 bg-white/80 rounded-full animate-pulse" />
+          moreExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />
         )}
       </div>
     );
@@ -170,21 +152,38 @@ export default function Sidebar() {
       return (
         <Tooltip>
           <TooltipTrigger asChild>
-            <Link href="/settings">
-              {settingsContent}
-            </Link>
+            <div>{moreButtonContent}</div>
           </TooltipTrigger>
-          <TooltipContent side="right">
-            Settings
+          <TooltipContent side="right" className="p-0">
+            <div className="py-2">
+              {moreNavigationItems.map((item) => (
+                <Link key={item.path} href={item.path}>
+                  <div className={cn(
+                    "flex items-center px-4 py-2 hover:bg-primary/10 cursor-pointer",
+                    isActive(item.path) && "bg-primary/10 text-primary font-medium"
+                  )}>
+                    <item.icon size={16} className="mr-2" />
+                    {item.label}
+                  </div>
+                </Link>
+              ))}
+            </div>
           </TooltipContent>
         </Tooltip>
       );
     }
 
     return (
-      <Link href="/settings">
-        {settingsContent}
-      </Link>
+      <div>
+        {moreButtonContent}
+        {moreExpanded && (
+          <div className="ml-4 mt-1 space-y-1 border-l-2 border-border/30 pl-2">
+            {moreNavigationItems.map((item) => (
+              <NavigationItem key={item.path} item={item} />
+            ))}
+          </div>
+        )}
+      </div>
     );
   };
 
@@ -240,19 +239,19 @@ export default function Sidebar() {
       {/* Navigation */}
       <nav className={cn("px-3", isCollapsed ? "px-2" : "px-4")}>
         <ul className="space-y-2">
-          {navigationItems.map((item) => (
+          {mainNavigationItems.map((item) => (
             <li key={item.path}>
               <NavigationItem item={item} />
             </li>
           ))}
         </ul>
         
-        {/* Settings at bottom */}
+        {/* More Section */}
         <div className={cn(
-          "border-t border-border/30 pt-4 mt-8",
+          "border-t border-border/30 pt-4 mt-4",
           isCollapsed && "border-border/50"
         )}>
-          <SettingsItem />
+          <MoreSection />
         </div>
       </nav>
     </aside>
