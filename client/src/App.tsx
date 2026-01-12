@@ -82,9 +82,10 @@ const mainNavigationItems = [
   { path: "/clients", label: "Clients", icon: Users },
   { path: "/check-in-sheets", label: "Check-In Sheets", icon: FileText },
   { path: "/time-clock", label: "Time Clock", icon: Clock },
+  { path: "/recurring-schedules", label: "Recurring", icon: Repeat },
 ];
 
-// Additional items for sidebar
+// Additional items for sidebar (under "More")
 const otherNavigationItems = [
   { path: "/accounting", label: "Accounting", icon: DollarSign },
   { path: "/reports", label: "Reports", icon: ChartBar },
@@ -92,7 +93,6 @@ const otherNavigationItems = [
   { path: "/settings", label: "Settings", icon: SettingsIcon },
   { path: "/forms-builder", label: "Forms Builder", icon: FormInput },
   { path: "/service-templates", label: "Service Templates", icon: FileText },
-  { path: "/recurring-schedules", label: "Recurring Schedules", icon: Repeat },
   { path: "/inventory", label: "Inventory", icon: Package },
   { path: "/analytics", label: "Business Analytics", icon: BarChart3 },
   { path: "/pet-health", label: "Pet Health", icon: Heart },
