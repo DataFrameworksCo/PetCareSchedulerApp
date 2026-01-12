@@ -213,8 +213,8 @@ export interface IStorage {
   finalizePeriodicReport(id: number, userId: number, organizationId?: number): Promise<PeriodicReport | undefined>;
 
   // Recurring Schedules
-  getRecurringSchedules(organizationId: number): Promise<(RecurringAppointment & { client: Client; pet: Pet })[]>;
-  getRecurringScheduleById(id: number, organizationId: number): Promise<(RecurringAppointment & { client: Client; pet: Pet }) | undefined>;
+  getRecurringSchedules(organizationId: number): Promise<(RecurringAppointment & { client: Client; pet: Pet; location?: Location })[]>;
+  getRecurringScheduleById(id: number, organizationId: number): Promise<(RecurringAppointment & { client: Client; pet: Pet; location?: Location }) | undefined>;
   createRecurringSchedule(data: InsertRecurringAppointment): Promise<RecurringAppointment>;
   updateRecurringSchedule(id: number, organizationId: number, data: Partial<InsertRecurringAppointment>): Promise<RecurringAppointment | undefined>;
   deleteRecurringSchedule(id: number, organizationId: number): Promise<boolean>;
@@ -2857,12 +2857,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Recurring Schedules (using recurringAppointments table)
-  async getRecurringSchedules(organizationId: number): Promise<(RecurringAppointment & { client: Client; pet: Pet })[]> {
+  async getRecurringSchedules(organizationId: number): Promise<(RecurringAppointment & { client: Client; pet: Pet; location?: Location })[]> {
     return await db.select({
       id: recurringAppointments.id,
       organizationId: recurringAppointments.organizationId,
       clientId: recurringAppointments.clientId,
       petId: recurringAppointments.petId,
+      locationId: recurringAppointments.locationId,
       serviceTemplateId: recurringAppointments.serviceTemplateId,
       frequency: recurringAppointments.frequency,
       dayOfWeek: recurringAppointments.dayOfWeek,
@@ -2876,9 +2877,11 @@ export class DatabaseStorage implements IStorage {
       createdAt: recurringAppointments.createdAt,
       client: clients,
       pet: pets,
+      location: locations,
     }).from(recurringAppointments)
       .innerJoin(clients, eq(recurringAppointments.clientId, clients.id))
       .innerJoin(pets, eq(recurringAppointments.petId, pets.id))
+      .leftJoin(locations, eq(recurringAppointments.locationId, locations.id))
       .where(eq(recurringAppointments.organizationId, organizationId))
       .orderBy(desc(recurringAppointments.createdAt));
   }

@@ -136,9 +136,14 @@ export default function RecurringSchedulesPage() {
     }
   };
 
-  const getLocationName = (locationId: number | null) => {
-    if (!locationId) return "No location";
-    const location = locations.find(l => l.id === locationId);
+  const getLocationName = (schedule: RecurringScheduleWithDetails) => {
+    // First try to use the location object from the schedule
+    if (schedule.location?.name) {
+      return schedule.location.name;
+    }
+    // Fall back to lookup from locations list
+    if (!schedule.locationId) return "No location";
+    const location = locations.find(l => l.id === schedule.locationId);
     return location?.name || "Unknown location";
   };
 
@@ -277,12 +282,12 @@ export default function RecurringSchedulesPage() {
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
                   <div className="flex items-center gap-2">
                     <MapPin className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm">{getLocationName(schedule.locationId)}</span>
+                    <span className="text-sm">{getLocationName(schedule)}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4 text-muted-foreground" />
                     <span className="text-sm">
-                      {schedule.dayOfWeek !== null ? getDayName(schedule.dayOfWeek) : "Flexible"}
+                      {schedule.dayOfWeek !== null && schedule.dayOfWeek !== undefined ? getDayName(schedule.dayOfWeek) : "Flexible"}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -291,7 +296,7 @@ export default function RecurringSchedulesPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Settings className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm">Service Duration</span>
+                    <span className="text-sm">{getFrequencyLabel(schedule.frequency)}</span>
                   </div>
                 </div>
 
