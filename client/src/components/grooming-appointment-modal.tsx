@@ -329,6 +329,7 @@ export default function GroomingAppointmentModal({
         const recurringData = {
           clientId: data.clientId,
           petId: data.petId,
+          locationId: data.locationId,
           serviceTemplateId: null,
           frequency: data.frequency,
           dayOfWeek: data.dayOfWeek !== undefined ? data.dayOfWeek : calculatedDayOfWeek,

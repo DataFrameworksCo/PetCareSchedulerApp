@@ -349,6 +349,7 @@ export default function AppointmentModal({ open, onOpenChange, appointment, sele
         const recurringData = {
           clientId: appointmentData.clientId,
           petId: appointmentData.petId,
+          locationId: appointmentData.locationId,
           serviceTemplateId: null,
           frequency: frequency,
           dayOfWeek: dayOfWeek !== undefined ? dayOfWeek : calculatedDayOfWeek,
