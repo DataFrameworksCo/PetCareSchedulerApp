@@ -33,7 +33,7 @@ export const clients = pgTable("clients", {
   organizationId: integer("organization_id").notNull().references(() => organizations.id),
   name: text("name").notNull(),
   email: text("email"),
-  phone: text("phone"),
+  phone: text("phone").notNull(),
   address: text("address"),
   notes: text("notes"),
   alternateContactName: text("alternate_contact_name"),

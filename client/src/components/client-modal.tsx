@@ -18,13 +18,18 @@ interface ClientModalProps {
   client?: Client;
 }
 
-type FormData = z.infer<typeof insertClientSchema>;
+const clientFormSchema = insertClientSchema.extend({
+  name: z.string().min(1, "Client name is required"),
+  phone: z.string().min(1, "Phone number is required"),
+});
+
+type FormData = z.infer<typeof clientFormSchema>;
 
 export default function ClientModal({ open, onOpenChange, client }: ClientModalProps) {
   const { toast } = useToast();
 
   const form = useForm<FormData>({
-    resolver: zodResolver(insertClientSchema),
+    resolver: zodResolver(clientFormSchema),
     defaultValues: {
       name: client?.name || "",
       email: client?.email || "",
