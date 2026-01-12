@@ -98,14 +98,25 @@ export default function Dashboard() {
   // Calculate stats
   const todayCount = todayAppointments.length;
   const activeClients = clients.length;
+  
+  // Calculate boarding pets currently checked in or scheduled for today
   const boardingPets = allAppointments.filter(apt => 
-    apt.type === "boarding" && apt.status === "scheduled"
+    apt.type === "boarding" && (apt.status === "checked-in" || (apt.status === "scheduled" && apt.date === today))
   ).length;
   
-  // Calculate weekly revenue (mock calculation)
+  // Calculate weekly revenue from completed appointments in the last 7 days
+  const oneWeekAgo = new Date();
+  oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+  const oneWeekAgoStr = oneWeekAgo.toISOString().split('T')[0];
+  
   const weeklyRevenue = allAppointments
-    .filter(apt => apt.price && apt.status === "completed")
+    .filter(apt => apt.price && apt.status === "completed" && apt.date >= oneWeekAgoStr && apt.date <= today)
     .reduce((sum, apt) => sum + parseFloat(apt.price?.replace(/[^0-9.-]+/g, "") || "0"), 0);
+  
+  // Calculate scheduled vs completed for today
+  const scheduledToday = todayAppointments.filter(apt => apt.status === "scheduled").length;
+  const completedToday = todayAppointments.filter(apt => apt.status === "completed" || apt.status === "checked-out").length;
+  const checkedInToday = todayAppointments.filter(apt => apt.status === "checked-in").length;
 
   // Get appointment dates for mini calendar
   const appointmentDates = allAppointments.map(apt => apt.date);
@@ -149,13 +160,17 @@ export default function Dashboard() {
               <StatsCard
                 title="Today's Appointments"
                 value={todayCount}
-                change={{ value: "12%", label: "from yesterday", type: "increase" }}
+                change={{ 
+                  value: completedToday > 0 ? `${completedToday} done` : scheduledToday > 0 ? `${scheduledToday} scheduled` : "No appointments", 
+                  label: checkedInToday > 0 ? `${checkedInToday} checked in` : "", 
+                  type: completedToday > 0 ? "increase" : "neutral" 
+                }}
                 icon={CalendarDays}
               />
               <StatsCard
                 title="Active Clients"
                 value={activeClients}
-                change={{ value: "5%", label: "from last month", type: "increase" }}
+                change={{ value: `${activeClients} total`, label: "registered clients", type: "neutral" }}
                 icon={Users}
                 iconColor="text-green-600"
                 iconBgColor="bg-green-100"
@@ -163,7 +178,7 @@ export default function Dashboard() {
               <StatsCard
                 title="Weekly Revenue"
                 value={`$${weeklyRevenue.toFixed(0)}`}
-                change={{ value: "8%", label: "from last week", type: "increase" }}
+                change={{ value: "Last 7 days", label: "completed appointments", type: weeklyRevenue > 0 ? "increase" : "neutral" }}
                 icon={DollarSign}
                 iconColor="text-yellow-600"
                 iconBgColor="bg-yellow-100"
@@ -171,7 +186,7 @@ export default function Dashboard() {
               <StatsCard
                 title="Boarding Pets"
                 value={boardingPets}
-                change={{ value: "Currently boarding", label: "", type: "neutral" }}
+                change={{ value: boardingPets > 0 ? "Currently boarding" : "No pets", label: "", type: boardingPets > 0 ? "increase" : "neutral" }}
                 icon={Home}
                 iconColor="text-purple-600"
                 iconBgColor="bg-purple-100"
