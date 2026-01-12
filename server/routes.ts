@@ -1445,21 +1445,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const organizationId = (req.session as any).organizationId;
       
-      // Check client limit for organization (free tier enforcement)
-      // Professional tier has unlimited clients (maxClients = null or -1 or very high number)
-      const organization = await storage.getOrganizationById(organizationId);
-      if (organization && organization.maxClients && organization.maxClients > 0 && organization.maxClients < 10000) {
-        const currentClients = await storage.getClients(organizationId);
-        if (currentClients.length >= organization.maxClients) {
-          return res.status(403).json({ 
-            message: `Customer limit reached. Your plan allows up to ${organization.maxClients} customers. Please upgrade to add more customers.`,
-            limitType: "clients",
-            current: currentClients.length,
-            limit: organization.maxClients
-          });
-        }
-      }
-      
       const clientDataWithOrg = { ...req.body, organizationId };
       console.log("Creating client with data:", clientDataWithOrg);
       const clientData = insertClientSchema.parse(clientDataWithOrg);

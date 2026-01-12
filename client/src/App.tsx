@@ -72,7 +72,7 @@ import {
   DropdownMenuItem, 
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
-import { useState } from "react";
+import { useState, createContext, useContext } from "react";
 
 // Main navigation items for sidebar
 const mainNavigationItems = [
@@ -107,6 +107,7 @@ function Router() {
   const [location] = useLocation();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [moreExpanded, setMoreExpanded] = useState(false);
 
   // Helper function to check if a path is active
   const isActive = (path: string) => {
@@ -210,24 +211,48 @@ function Router() {
             {/* Separator */}
             <div className="my-4 border-t border-slate-200"></div>
 
-            {/* Other Navigation Items */}
-            {otherNavigationItems.map((item) => {
-              const Icon = item.icon;
-              const isItemActive = isActive(item.path);
-              return (
-                <Link key={item.path} href={item.path}>
-                  <div className={cn(
-                    "flex items-center space-x-3 px-3 py-2 rounded-lg transition-all duration-200 cursor-pointer group",
-                    isItemActive 
-                      ? "bg-blue-50 text-blue-600 shadow-sm" 
-                      : "text-slate-600 hover:text-blue-600 hover:bg-slate-50"
-                  )}>
-                    <Icon size={20} className="shrink-0" />
-                    {!isSidebarCollapsed && <span className="font-medium">{item.label}</span>}
-                  </div>
-                </Link>
-              );
-            })}
+            {/* More Section - Collapsible */}
+            <div>
+              <button
+                onClick={() => setMoreExpanded(!moreExpanded)}
+                className={cn(
+                  "w-full flex items-center justify-between px-3 py-2 rounded-lg transition-all duration-200 cursor-pointer",
+                  otherNavigationItems.some(item => isActive(item.path))
+                    ? "bg-blue-50 text-blue-600"
+                    : "text-slate-600 hover:text-blue-600 hover:bg-slate-50"
+                )}
+              >
+                <div className="flex items-center space-x-3">
+                  <MoreHorizontal size={20} className="shrink-0" />
+                  {!isSidebarCollapsed && <span className="font-medium">More</span>}
+                </div>
+                {!isSidebarCollapsed && (
+                  moreExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />
+                )}
+              </button>
+              
+              {moreExpanded && !isSidebarCollapsed && (
+                <div className="ml-4 mt-1 space-y-1">
+                  {otherNavigationItems.map((item) => {
+                    const Icon = item.icon;
+                    const isItemActive = isActive(item.path);
+                    return (
+                      <Link key={item.path} href={item.path}>
+                        <div className={cn(
+                          "flex items-center space-x-3 px-3 py-2 rounded-lg transition-all duration-200 cursor-pointer group text-sm",
+                          isItemActive 
+                            ? "bg-blue-50 text-blue-600 shadow-sm" 
+                            : "text-slate-600 hover:text-blue-600 hover:bg-slate-50"
+                        )}>
+                          <Icon size={18} className="shrink-0" />
+                          <span className="font-medium">{item.label}</span>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
