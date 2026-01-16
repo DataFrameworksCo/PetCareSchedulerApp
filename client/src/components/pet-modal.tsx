@@ -126,6 +126,9 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
   const [newTagColor, setNewTagColor] = useState("#3b82f6");
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [transferDialogOpen, setTransferDialogOpen] = useState(false);
+  const [selectedNewClientId, setSelectedNewClientId] = useState<string>("");
+  const [transferClientSearchOpen, setTransferClientSearchOpen] = useState(false);
 
   const { data: clients = [] } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
@@ -424,6 +427,35 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
     }
   };
 
+  const transferOwnershipMutation = useMutation({
+    mutationFn: (newClientId: number) => 
+      apiRequest("PUT", `/api/pets/${pet?.id}/transfer`, { newClientId }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/pets"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      toast({ 
+        title: "Success", 
+        description: "Pet ownership transferred successfully"
+      });
+      setTransferDialogOpen(false);
+      setSelectedNewClientId("");
+      onOpenChange(false);
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error", 
+        description: error.message || "Failed to transfer pet ownership",
+        variant: "destructive"
+      });
+    },
+  });
+
+  const handleTransferOwnership = () => {
+    if (selectedNewClientId) {
+      transferOwnershipMutation.mutate(parseInt(selectedNewClientId));
+    }
+  };
+
   const onSubmit = (data: FormData) => {
     console.log("Form submitted with data:", data);
     console.log("Pet object:", pet);
@@ -458,13 +490,7 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem
-                    onClick={() => {
-                      // TODO: Implement transfer pet functionality
-                      toast({
-                        title: "Coming Soon",
-                        description: "Transfer pet functionality will be implemented soon.",
-                      });
-                    }}
+                    onClick={() => setTransferDialogOpen(true)}
                     className="cursor-pointer"
                   >
                     <UserMinus className="mr-2 h-4 w-4" />
@@ -1028,6 +1054,80 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
           </form>
         </Form>
       </DialogContent>
+
+      {/* Transfer Ownership Dialog */}
+      <Dialog open={transferDialogOpen} onOpenChange={setTransferDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Transfer {pet?.name} to New Owner</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium">Select New Owner</label>
+              <Popover open={transferClientSearchOpen} onOpenChange={setTransferClientSearchOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={transferClientSearchOpen}
+                    className="w-full justify-between mt-2"
+                  >
+                    {selectedNewClientId
+                      ? clients.find(c => c.id === parseInt(selectedNewClientId))?.name
+                      : "Select a client..."}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-full p-0">
+                  <Command>
+                    <CommandInput placeholder="Search clients..." />
+                    <CommandList>
+                      <CommandEmpty>No clients found.</CommandEmpty>
+                      <CommandGroup>
+                        {clients
+                          .filter(c => c.id !== pet?.clientId)
+                          .sort((a, b) => a.name.localeCompare(b.name))
+                          .map((client) => (
+                            <CommandItem
+                              key={client.id}
+                              value={client.name}
+                              onSelect={() => {
+                                setSelectedNewClientId(client.id.toString());
+                                setTransferClientSearchOpen(false);
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  selectedNewClientId === client.id.toString() ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              {client.name}
+                            </CommandItem>
+                          ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+            </div>
+            <div className="flex justify-end space-x-2">
+              <Button variant="outline" onClick={() => {
+                setTransferDialogOpen(false);
+                setSelectedNewClientId("");
+              }}>
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleTransferOwnership}
+                disabled={!selectedNewClientId || transferOwnershipMutation.isPending}
+              >
+                {transferOwnershipMutation.isPending ? "Transferring..." : "Transfer Ownership"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Dialog>
   );
 }
