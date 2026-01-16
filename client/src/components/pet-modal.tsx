@@ -382,7 +382,16 @@ export default function PetModal({ open, onOpenChange, pet, clientId }: PetModal
       queryClient.invalidateQueries({ queryKey: ["/api/pets"] });
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       queryClient.invalidateQueries({ queryKey: ["/api/pets", pet?.id, "tags"] });
-      toast({ title: "Success", description: "Pet updated successfully" });
+      
+      const formValues = form.getValues();
+      if (formValues.deceased && !pet?.deceased) {
+        toast({ 
+          title: "Pet Moved to Archives", 
+          description: "This pet has been marked as deceased and moved to Archives. You can view archived pets from the Archives section in the sidebar." 
+        });
+      } else {
+        toast({ title: "Success", description: "Pet updated successfully" });
+      }
       onOpenChange(false);
     },
     onError: (error: any) => {

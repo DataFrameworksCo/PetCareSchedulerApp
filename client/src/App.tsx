@@ -29,6 +29,7 @@ import StaffManagement from "@/pages/staff-management";
 import BoardingCalendar from "@/pages/boarding-calendar";
 import CheckInSheetsPage from "@/pages/check-in-sheets";
 import TimeClock from "@/pages/time-clock";
+import ArchivesPage from "@/pages/archives";
 import { SparkyButton } from "@/components/sparky-button";
 import NotFound from "@/pages/not-found";
 import SuperAdminLogin from "@/pages/super-admin-login";
@@ -63,7 +64,8 @@ import {
   UserCheck,
   Scissors,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Archive
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { 
@@ -83,6 +85,7 @@ const mainNavigationItems = [
   { path: "/check-in-sheets", label: "Check-In Sheets", icon: FileText },
   { path: "/time-clock", label: "Time Clock", icon: Clock },
   { path: "/recurring-schedules", label: "Recurring", icon: Repeat },
+  { path: "/archives", label: "Archives", icon: Archive },
 ];
 
 // Additional items for sidebar (under "More")
@@ -364,6 +367,7 @@ function Router() {
             <Route path="/marketing" component={MarketingTools} />
             <Route path="/staff" component={StaffManagement} />
             <Route path="/time-clock" component={TimeClock} />
+            <Route path="/archives" component={ArchivesPage} />
             <Route path="/support" component={SupportPage} />
             <Route path="/help" component={HelpPage} />
             <Route component={NotFound} />

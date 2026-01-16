@@ -83,6 +83,15 @@ const generateComprehensivePrintContent = (appointment: AppointmentWithDetails, 
             <span class="label">Weight:</span> ${appointment.pet?.weight || 'N/A'}
           </div>
         </div>
+        ${(appointment.pet as any)?.tags && Array.isArray((appointment.pet as any).tags) && (appointment.pet as any).tags.length > 0 ? `
+          <div style="margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px;">
+            <span style="font-weight: bold; font-size: 6px; margin-right: 4px;">Tags:</span>
+            ${(appointment.pet as any).tags.map((tag: any) => {
+              const tagName = typeof tag === 'string' ? tag : tag?.name || tag?.tag?.name || '';
+              return tagName ? `<span style="background: #e0f2fe; border: 1px solid #0284c7; padding: 1px 4px; font-size: 6px; border-radius: 2px; color: #0369a1;">${tagName}</span>` : '';
+            }).join('')}
+          </div>
+        ` : ''}
         ${appointment.pet?.specialNotes ? `
           <div style="margin-top: 2px; background: #fff3cd; border: 1px solid #ffeaa7; padding: 2px; font-size: 6px; font-weight: bold;">
             ⚠️ ALERTS: ${appointment.pet.specialNotes}
