@@ -1088,9 +1088,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const organizationId = (req.session as any).organizationId;
       
       // Check user limit for organization (free tier enforcement)
-      const organization = await storage.getOrganization(organizationId);
+      const organization = await storage.getOrganizationById(organizationId);
       if (organization) {
-        const currentUsers = await storage.getUsersByOrganization(organizationId);
+        const currentUsers = await storage.getUsers(organizationId);
         const maxUsers = organization.maxUsers || 5;
         if (currentUsers.length >= maxUsers) {
           return res.status(403).json({ 
@@ -2503,7 +2503,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/organization/sidebar-settings", requireAuth, async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
-      const organization = await storage.getOrganization(organizationId);
+      const organization = await storage.getOrganizationById(organizationId);
       
       if (!organization) {
         return res.status(404).json({ message: "Organization not found" });
@@ -2535,7 +2535,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const organizationId = (req.session as any).organizationId;
       const sidebarSettings = req.body;
       
-      const organization = await storage.getOrganization(organizationId);
+      const organization = await storage.getOrganizationById(organizationId);
       if (!organization) {
         return res.status(404).json({ message: "Organization not found" });
       }
