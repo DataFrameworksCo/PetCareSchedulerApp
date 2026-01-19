@@ -53,7 +53,7 @@ export default function TimeClockPage() {
   const [selectedRequest, setSelectedRequest] = useState<TimeOffRequestWithUser | null>(null);
   const [adminNotes, setAdminNotes] = useState("");
   const [employeeModalOpen, setEmployeeModalOpen] = useState(false);
-  const [selectedEmployee, setSelectedEmployee] = useState<EmployeeTimeData | null>(null);
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | null>(null);
   const [timeOffData, setTimeOffData] = useState({
     startDate: "",
     endDate: "",
@@ -246,12 +246,16 @@ export default function TimeClockPage() {
     });
   })();
 
+  const selectedEmployee = selectedEmployeeId !== null 
+    ? groupedEmployees.find(e => e.userId === selectedEmployeeId) || null 
+    : null;
+
   const handleOpenEmployeeModal = (employee: EmployeeTimeData) => {
-    setSelectedEmployee(employee);
+    setSelectedEmployeeId(employee.userId);
     setEmployeeModalOpen(true);
   };
 
-  const handleApproveFromModal = (request: TimeOffRequestWithUser, status: 'approved' | 'denied') => {
+  const handleApproveFromModal = (request: TimeOffRequestWithUser) => {
     setSelectedRequest(request);
     setApprovalModalOpen(true);
   };
