@@ -3251,6 +3251,8 @@ export class DatabaseStorage implements IStorage {
 
   // Staff Time Off Requests Implementation
   async getStaffTimeOffRequests(organizationId: number, staffId?: number, status?: string): Promise<StaffTimeOffRequest[]> {
+    console.log("[storage.getStaffTimeOffRequests] Query params:", { organizationId, staffId, status });
+    
     const conditions = [eq(staffTimeOffRequests.organizationId, organizationId)];
     
     if (staffId) {
@@ -3261,10 +3263,13 @@ export class DatabaseStorage implements IStorage {
       conditions.push(eq(staffTimeOffRequests.status, status));
     }
 
-    return await db.select()
+    const results = await db.select()
       .from(staffTimeOffRequests)
       .where(and(...conditions))
       .orderBy(desc(staffTimeOffRequests.createdAt));
+    
+    console.log("[storage.getStaffTimeOffRequests] Returned:", results.length, "results");
+    return results;
   }
 
   async createStaffTimeOffRequest(data: InsertStaffTimeOffRequest): Promise<StaffTimeOffRequest> {
