@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useSidebar } from "@/App";
+import { BUILD_INFO } from "@/lib/build-info";
 
 type NavigationItem = {
   path: string;
@@ -254,6 +255,29 @@ export default function Sidebar() {
           <MoreSection />
         </div>
       </nav>
+
+      {/* Build Info Footer */}
+      <div className={cn(
+        "absolute bottom-0 left-0 right-0 border-t border-border/30 p-3",
+        isCollapsed ? "text-center" : "px-4"
+      )}>
+        {isCollapsed ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="text-xs text-muted-foreground/60 cursor-default">
+                #{BUILD_INFO.buildNumber}
+              </div>
+            </TooltipTrigger>
+            <TooltipContent side="right">
+              Build #{BUILD_INFO.buildNumber} • v{BUILD_INFO.version}
+            </TooltipContent>
+          </Tooltip>
+        ) : (
+          <div className="text-xs text-muted-foreground/60">
+            Build #{BUILD_INFO.buildNumber} • v{BUILD_INFO.version}
+          </div>
+        )}
+      </div>
     </aside>
   );
 }
