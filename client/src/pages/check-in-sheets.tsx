@@ -366,6 +366,15 @@ export default function CheckInSheetsPage() {
             </div>
             ` : ''}
 
+            ${appointment.pet?.tags && Array.isArray(appointment.pet.tags) && appointment.pet.tags.length > 0 ? `
+            <div class="notes-section" style="background: #fef3c7; border-color: #f59e0b;">
+              <h3 style="color: #92400e;">⚠️ Important Information</h3>
+              <div class="tags" style="margin-top: 8px;">
+                ${appointment.pet.tags.map((tag: string) => `<span class="tag" style="background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; font-weight: 600;">${tag}</span>`).join('')}
+              </div>
+            </div>
+            ` : ''}
+
             <div class="signature-section">
               <div class="signature-box">
                 <strong>Staff Check-In</strong>

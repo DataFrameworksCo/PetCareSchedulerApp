@@ -408,6 +408,20 @@ export default function PrintCheckInSheet({
         </div>
       </div>
 
+      {/* Important Information - Pet Tags */}
+      {appointment.pet?.tags && Array.isArray(appointment.pet.tags) && appointment.pet.tags.length > 0 && (
+        <div className="section" style={{ background: '#fef3c7', borderColor: '#f59e0b' }}>
+          <div className="section-title" style={{ background: '#fde68a', color: '#92400e' }}>⚠️ IMPORTANT INFORMATION</div>
+          <div className="tags">
+            {(appointment.pet.tags as any[]).map((tag: any, index: number) => (
+              <span key={index} className="tag" style={{ background: '#fef3c7', border: '1px solid #f59e0b', color: '#92400e', fontWeight: '600' }}>
+                {typeof tag === 'string' ? tag : tag.name || 'Unknown'}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Signatures */}
       <div className="signature-section">
         <div className="section-title">✍️ SIGNATURES & AUTHORIZATION</div>
