@@ -3958,6 +3958,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Payments API
+  app.get("/api/payments", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const { from, to } = req.query;
+      
+      const payments = await storage.getPayments(
+        organizationId,
+        from as string | undefined,
+        to as string | undefined
+      );
+      res.json(payments);
+    } catch (error) {
+      console.error("Error fetching payments:", error);
+      res.status(500).json({ message: "Failed to fetch payments" });
+    }
+  });
+
+  // Invoices API
+  app.get("/api/invoices", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const { from, to } = req.query;
+      
+      const invoices = await storage.getInvoices(
+        organizationId,
+        from as string | undefined,
+        to as string | undefined
+      );
+      res.json(invoices);
+    } catch (error) {
+      console.error("Error fetching invoices:", error);
+      res.status(500).json({ message: "Failed to fetch invoices" });
+    }
+  });
+
   // Advanced Features API Endpoints
 
   // Service Templates API

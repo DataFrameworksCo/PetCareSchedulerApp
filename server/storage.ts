@@ -1,4 +1,4 @@
-import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, recurringAppointmentOverrides, appointmentReminders, kennels, kennelAssignments, staff, staffTimeOffRequests, timeClockEntries, sparkyConversations, sparkyMessages, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type RecurringAppointmentOverride, type InsertRecurringAppointmentOverride, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment, type Staff, type InsertStaff, type StaffTimeOffRequest, type InsertStaffTimeOffRequest, type TimeClockEntry, type InsertTimeClockEntry, type SparkyConversation, type InsertSparkyConversation, type SparkyMessage, type InsertSparkyMessage } from "@shared/schema";
+import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, recurringAppointmentOverrides, appointmentReminders, kennels, kennelAssignments, staff, staffTimeOffRequests, timeClockEntries, sparkyConversations, sparkyMessages, payments, invoices, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type RecurringAppointmentOverride, type InsertRecurringAppointmentOverride, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment, type Staff, type InsertStaff, type StaffTimeOffRequest, type InsertStaffTimeOffRequest, type TimeClockEntry, type InsertTimeClockEntry, type SparkyConversation, type InsertSparkyConversation, type SparkyMessage, type InsertSparkyMessage, type Payment, type Invoice } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, gte, lte, sql, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -258,6 +258,12 @@ export interface IStorage {
   deleteSparkyConversation(id: number, organizationId: number): Promise<boolean>;
   getSparkyMessages(conversationId: number): Promise<SparkyMessage[]>;
   createSparkyMessage(data: InsertSparkyMessage): Promise<SparkyMessage>;
+
+  // Payments
+  getPayments(organizationId: number, startDate?: string, endDate?: string): Promise<Payment[]>;
+  
+  // Invoices
+  getInvoices(organizationId: number, startDate?: string, endDate?: string): Promise<Invoice[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -3463,6 +3469,42 @@ export class DatabaseStorage implements IStorage {
       .where(eq(sparkyConversations.id, data.conversationId));
     
     return message;
+  }
+
+  // Payments Implementation
+  async getPayments(organizationId: number, startDate?: string, endDate?: string): Promise<Payment[]> {
+    const conditions = [eq(payments.organizationId, organizationId)];
+    
+    if (startDate) {
+      conditions.push(gte(payments.createdAt, new Date(startDate)));
+    }
+    
+    if (endDate) {
+      conditions.push(lte(payments.createdAt, new Date(endDate)));
+    }
+
+    return await db.select()
+      .from(payments)
+      .where(and(...conditions))
+      .orderBy(desc(payments.createdAt));
+  }
+
+  // Invoices Implementation
+  async getInvoices(organizationId: number, startDate?: string, endDate?: string): Promise<Invoice[]> {
+    const conditions = [eq(invoices.organizationId, organizationId)];
+    
+    if (startDate) {
+      conditions.push(gte(invoices.createdAt, new Date(startDate)));
+    }
+    
+    if (endDate) {
+      conditions.push(lte(invoices.createdAt, new Date(endDate)));
+    }
+
+    return await db.select()
+      .from(invoices)
+      .where(and(...conditions))
+      .orderBy(desc(invoices.createdAt));
   }
 }
 

@@ -133,14 +133,40 @@ export default function UserProfileDropdown() {
       const response = await apiRequest("POST", "/api/time-clock/end-break");
       return response.json();
     },
-    onSuccess: () => {
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ["/api/time-clock/status"] });
+      const previousData = queryClient.getQueryData<{ isClockedIn: boolean; activeEntry: TimeClockEntry | null }>(["/api/time-clock/status"]);
+      
+      if (previousData?.activeEntry?.breakStartTime) {
+        const breakStart = new Date(previousData.activeEntry.breakStartTime).getTime();
+        const breakDurationMinutes = Math.floor((Date.now() - breakStart) / (1000 * 60));
+        const newBreakMinutes = (previousData.activeEntry.breakMinutes || 0) + breakDurationMinutes;
+        
+        queryClient.setQueryData(["/api/time-clock/status"], {
+          ...previousData,
+          activeEntry: {
+            ...previousData.activeEntry,
+            isOnBreak: false,
+            breakStartTime: null,
+            breakMinutes: newBreakMinutes,
+          },
+        });
+      }
+      return { previousData };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previousData) {
+        queryClient.setQueryData(["/api/time-clock/status"], context.previousData);
+      }
+      toast({ title: "Error", description: "Failed to end break.", variant: "destructive" });
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/time-clock"] });
       queryClient.invalidateQueries({ queryKey: ["/api/time-clock/status"] });
+    },
+    onSuccess: () => {
       toast({ title: "Break Ended", description: "Welcome back! Time resumed." });
     },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to end break.", variant: "destructive" });
-    }
   });
 
   const handleLogout = async () => {

@@ -1446,3 +1446,6 @@ export type InsertSparkyConversation = z.infer<typeof insertSparkyConversationSc
 export type SparkyConversation = typeof sparkyConversations.$inferSelect;
 export type InsertSparkyMessage = z.infer<typeof insertSparkyMessageSchema>;
 export type SparkyMessage = typeof sparkyMessages.$inferSelect;
+
+export type Payment = typeof payments.$inferSelect;
+export type Invoice = typeof invoices.$inferSelect;

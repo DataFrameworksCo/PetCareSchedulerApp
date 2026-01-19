@@ -8,19 +8,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import SquareSetupWizard from "@/components/square-setup-wizard";
 import { 
-  DollarSign, 
   TrendingUp, 
   TrendingDown, 
   Receipt, 
   CreditCard, 
   FileText,
   Download,
-  Calendar,
   Search,
-  Filter,
   AlertCircle
 } from "lucide-react";
-import { format, subDays, startOfMonth, endOfMonth } from "date-fns";
+import { format, startOfMonth, endOfMonth } from "date-fns";
+import { Payment, Invoice } from "@shared/schema";
 
 export default function Accounting() {
   const [dateRange, setDateRange] = useState({
@@ -30,33 +28,51 @@ export default function Accounting() {
   const [searchTerm, setSearchTerm] = useState("");
   const [showSetupWizard, setShowSetupWizard] = useState(false);
 
-  // Fetch financial data
-  const { data: payments = [] } = useQuery({
-    queryKey: ["/api/payments", dateRange],
+  // Validate date range - both must be valid dates
+  const isValidDateRange = () => {
+    if (!dateRange.from || !dateRange.to) return false;
+    const from = new Date(dateRange.from);
+    const to = new Date(dateRange.to);
+    return !isNaN(from.getTime()) && !isNaN(to.getTime()) && from <= to;
+  };
+
+  // Build query string with date range if both dates are valid
+  const buildQueryUrl = (baseUrl: string) => {
+    if (isValidDateRange()) {
+      const params = new URLSearchParams({
+        from: dateRange.from,
+        to: dateRange.to,
+      });
+      return `${baseUrl}?${params}`;
+    }
+    return baseUrl;
+  };
+
+  // Fetch financial data with date range filtering
+  const { data: payments = [], isError: paymentsError } = useQuery<Payment[]>({
+    queryKey: [buildQueryUrl("/api/payments")],
+    enabled: isValidDateRange() || (!dateRange.from && !dateRange.to),
   });
 
-  const { data: invoices = [] } = useQuery({
-    queryKey: ["/api/invoices", dateRange],
-  });
-
-  const { data: appointments = [] } = useQuery({
-    queryKey: ["/api/appointments"],
+  const { data: invoices = [], isError: invoicesError } = useQuery<Invoice[]>({
+    queryKey: [buildQueryUrl("/api/invoices")],
+    enabled: isValidDateRange() || (!dateRange.from && !dateRange.to),
   });
 
   // Calculate financial metrics
   const totalRevenue = payments
-    .filter(p => p.status === 'COMPLETED')
-    .reduce((sum, p) => sum + parseFloat(p.amount || '0'), 0);
+    .filter((p: Payment) => p.status === 'COMPLETED')
+    .reduce((sum: number, p: Payment) => sum + parseFloat(p.amount || '0'), 0);
 
   const pendingRevenue = invoices
-    .filter(i => i.status === 'UNPAID')
-    .reduce((sum, i) => sum + parseFloat(i.totalAmount || '0'), 0);
+    .filter((i: Invoice) => i.status === 'UNPAID')
+    .reduce((sum: number, i: Invoice) => sum + parseFloat(i.totalAmount || '0'), 0);
 
   const totalRefunds = payments
-    .reduce((sum, p) => sum + parseFloat(p.refundedAmount || '0'), 0);
+    .reduce((sum: number, p: Payment) => sum + parseFloat(p.refundedAmount || '0'), 0);
 
-  const completedPayments = payments.filter(p => p.status === 'COMPLETED').length;
-  const pendingInvoices = invoices.filter(i => i.status === 'UNPAID').length;
+  const completedPayments = payments.filter((p: Payment) => p.status === 'COMPLETED').length;
+  const pendingInvoices = invoices.filter((i: Invoice) => i.status === 'UNPAID').length;
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6">
@@ -203,6 +219,11 @@ export default function Accounting() {
               </div>
             </div>
           </div>
+          {(dateRange.from || dateRange.to) && !isValidDateRange() && (
+            <p className="text-sm text-amber-600 mt-2">
+              Please select both a valid start and end date (start must be before end)
+            </p>
+          )}
         </CardContent>
       </Card>
 
