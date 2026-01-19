@@ -86,6 +86,10 @@ export default function UserProfileDropdown() {
   const clockInMutation = useMutation({
     mutationFn: async () => {
       const response = await apiRequest("POST", "/api/time-clock/clock-in");
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: "Unknown error" }));
+        throw new Error(errorData.message || "Failed to clock in");
+      }
       return response.json();
     },
     onSuccess: () => {
@@ -93,8 +97,9 @@ export default function UserProfileDropdown() {
       queryClient.invalidateQueries({ queryKey: ["/api/time-clock/status"] });
       toast({ title: "Clocked In", description: "You have successfully clocked in." });
     },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to clock in.", variant: "destructive" });
+    onError: (error: Error) => {
+      console.error("Clock-in error:", error);
+      toast({ title: "Error", description: error.message || "Failed to clock in.", variant: "destructive" });
     }
   });
 
