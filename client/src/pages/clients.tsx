@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { MoreVertical, Plus, Search, Mail, Phone, MapPin, Edit, Trash2, PawPrint, ChevronDown, ChevronRight, Tag, X, Filter, SortAsc, Calendar, User2 } from "lucide-react";
+import { MoreVertical, Plus, Search, Mail, Phone, MapPin, Edit, Trash2, PawPrint, ChevronDown, ChevronRight, Tag, X, Filter, SortAsc, Calendar, User2, Skull } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ClientModal from "@/components/client-modal-fixed";
@@ -136,12 +136,29 @@ export default function Clients() {
       queryClient.invalidateQueries({ queryKey: ["/api/pets"] });
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
-      // Clear selected pet if it was the one deleted
       setSelectedPet(undefined);
       toast({ title: "Success", description: "Pet deleted successfully" });
     },
     onError: () => {
       toast({ title: "Error", description: "Failed to delete pet", variant: "destructive" });
+    },
+  });
+
+  const markDeceasedMutation = useMutation({
+    mutationFn: (petId: number) => apiRequest("PATCH", `/api/pets/${petId}/deceased`, { 
+      deceased: true, 
+      deceasedDate: new Date().toISOString() 
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/pets"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      toast({ 
+        title: "Pet Moved to Archives", 
+        description: "This pet has been marked as deceased and moved to Archives." 
+      });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to mark pet as deceased", variant: "destructive" });
     },
   });
 
@@ -202,6 +219,12 @@ export default function Clients() {
   const handleDeletePet = async (pet: Pet) => {
     if (confirm(`Are you sure you want to delete ${pet.name}?`)) {
       deletePetMutation.mutate(pet.id);
+    }
+  };
+
+  const handleMarkDeceased = async (pet: Pet) => {
+    if (confirm(`Are you sure you want to mark ${pet.name} as deceased? This will move the pet to Archives.`)) {
+      markDeceasedMutation.mutate(pet.id);
     }
   };
 
@@ -576,7 +599,7 @@ export default function Clients() {
                                       </div>
                                     </div>
                                   </div>
-                                  <div className="flex items-center space-x-2">
+                                  <div className="flex items-center space-x-1">
                                     <Button
                                       size="sm"
                                       variant="ghost"
@@ -584,9 +607,24 @@ export default function Clients() {
                                         e.stopPropagation();
                                         handleEditPet(pet);
                                       }}
+                                      title="Edit pet"
                                     >
                                       <Edit className="h-4 w-4" />
                                     </Button>
+                                    {!pet.deceased && (
+                                      <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleMarkDeceased(pet);
+                                        }}
+                                        className="text-slate-600 hover:text-slate-700"
+                                        title="Mark as deceased"
+                                      >
+                                        <Skull className="h-4 w-4" />
+                                      </Button>
+                                    )}
                                     <Button
                                       size="sm"
                                       variant="ghost"
@@ -595,6 +633,7 @@ export default function Clients() {
                                         handleDeletePet(pet);
                                       }}
                                       className="text-red-600 hover:text-red-700"
+                                      title="Delete pet"
                                     >
                                       <Trash2 className="h-4 w-4" />
                                     </Button>
