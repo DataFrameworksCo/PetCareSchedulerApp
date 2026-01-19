@@ -33,6 +33,15 @@ interface TimeOffRequestWithUser extends StaffTimeOffRequest {
   user?: User;
 }
 
+interface EmployeeTimeData {
+  userId: number;
+  user?: User;
+  entries: (TimeClockEntry & { user?: User })[];
+  timeOffRequests: TimeOffRequestWithUser[];
+  totalHours: number;
+  pendingRequests: number;
+}
+
 export default function TimeClockPage() {
   const { toast } = useToast();
   const { permissions } = useAuth();
@@ -43,6 +52,8 @@ export default function TimeClockPage() {
   const [approvalModalOpen, setApprovalModalOpen] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState<TimeOffRequestWithUser | null>(null);
   const [adminNotes, setAdminNotes] = useState("");
+  const [employeeModalOpen, setEmployeeModalOpen] = useState(false);
+  const [selectedEmployee, setSelectedEmployee] = useState<EmployeeTimeData | null>(null);
   const [timeOffData, setTimeOffData] = useState({
     startDate: "",
     endDate: "",
@@ -190,6 +201,59 @@ export default function TimeClockPage() {
     const hours = Math.floor(totalMinutes / 60);
     const minutes = totalMinutes % 60;
     return `${hours}h ${minutes}m`;
+  };
+
+  const groupedEmployees: EmployeeTimeData[] = (() => {
+    if (!allTimeClockEntries) return [];
+    
+    const employeeMap = new Map<number, EmployeeTimeData>();
+    
+    allTimeClockEntries.forEach(entry => {
+      if (!employeeMap.has(entry.userId)) {
+        employeeMap.set(entry.userId, {
+          userId: entry.userId,
+          user: entry.user,
+          entries: [],
+          timeOffRequests: [],
+          totalHours: 0,
+          pendingRequests: 0,
+        });
+      }
+      const employee = employeeMap.get(entry.userId)!;
+      employee.entries.push(entry);
+      
+      const end = entry.clockOutTime ? new Date(entry.clockOutTime) : new Date();
+      const minutes = differenceInMinutes(end, new Date(entry.clockInTime)) - (entry.breakMinutes || 0);
+      employee.totalHours += minutes / 60;
+    });
+
+    if (allTimeOffRequests) {
+      allTimeOffRequests.forEach(request => {
+        const employee = employeeMap.get(request.userId);
+        if (employee) {
+          employee.timeOffRequests.push(request);
+          if (request.status === 'pending') {
+            employee.pendingRequests++;
+          }
+        }
+      });
+    }
+
+    return Array.from(employeeMap.values()).sort((a, b) => {
+      const nameA = a.user ? `${a.user.firstName || ''} ${a.user.lastName || ''}`.trim() : '';
+      const nameB = b.user ? `${b.user.firstName || ''} ${b.user.lastName || ''}`.trim() : '';
+      return nameA.localeCompare(nameB);
+    });
+  })();
+
+  const handleOpenEmployeeModal = (employee: EmployeeTimeData) => {
+    setSelectedEmployee(employee);
+    setEmployeeModalOpen(true);
+  };
+
+  const handleApproveFromModal = (request: TimeOffRequestWithUser, status: 'approved' | 'denied') => {
+    setSelectedRequest(request);
+    setApprovalModalOpen(true);
   };
 
   const getWeeklyHours = () => {
@@ -593,48 +657,47 @@ export default function TimeClockPage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Users className="h-5 w-5" />
-                    All Team Timesheets
+                    Team Timesheets
                   </CardTitle>
                   <CardDescription>
-                    View time clock entries for all team members
+                    Click on an employee to view their timesheet details and manage time off requests
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {allTimeClockEntries && allTimeClockEntries.length > 0 ? (
-                    <div className="space-y-3">
-                      {allTimeClockEntries.slice(0, 20).map((entry) => (
+                  {groupedEmployees.length > 0 ? (
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                      {groupedEmployees.map((employee) => (
                         <div 
-                          key={entry.id} 
-                          className="flex items-center justify-between p-3 bg-slate-50 rounded-lg"
-                          data-testid={`admin-entry-${entry.id}`}
+                          key={employee.userId} 
+                          className="p-4 bg-slate-50 rounded-lg border border-slate-200 hover:border-primary hover:bg-slate-100 cursor-pointer transition-all"
+                          onClick={() => handleOpenEmployeeModal(employee)}
+                          data-testid={`employee-card-${employee.userId}`}
                         >
-                          <div>
-                            <p className="font-semibold">
-                              {entry.user ? `${entry.user.firstName || ''} ${entry.user.lastName || ''}`.trim() || entry.user.username : `User #${entry.userId}`}
-                            </p>
-                            <p className="text-sm">
-                              {format(new Date(entry.clockInTime), "EEEE, MMM d, yyyy")}
-                            </p>
-                            <p className="text-sm text-muted-foreground">
-                              {format(new Date(entry.clockInTime), "h:mm a")} - {" "}
-                              {entry.clockOutTime 
-                                ? format(new Date(entry.clockOutTime), "h:mm a")
-                                : "In progress"}
-                            </p>
-                            {entry.notes && (
-                              <p className="text-xs text-muted-foreground mt-1">{entry.notes}</p>
-                            )}
+                          <div className="flex items-center justify-between mb-3">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                                <Users className="h-5 w-5 text-primary" />
+                              </div>
+                              <div>
+                                <p className="font-semibold">
+                                  {employee.user ? `${employee.user.firstName || ''} ${employee.user.lastName || ''}`.trim() || employee.user.username : `User #${employee.userId}`}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  {employee.entries.length} time entries
+                                </p>
+                              </div>
+                            </div>
                           </div>
-                          <div className="text-right">
-                            <p className="font-semibold">
-                              {formatDuration(new Date(entry.clockInTime), entry.clockOutTime ? new Date(entry.clockOutTime) : null, entry.breakMinutes || 0)}
-                            </p>
-                            {entry.breakMinutes ? (
-                              <p className="text-xs text-muted-foreground">{entry.breakMinutes}m break</p>
-                            ) : null}
-                            <Badge variant={entry.status === "active" ? "default" : "secondary"}>
-                              {entry.status}
-                            </Badge>
+                          <div className="flex items-center justify-between text-sm">
+                            <div>
+                              <p className="text-muted-foreground">Total Hours</p>
+                              <p className="font-semibold text-lg">{employee.totalHours.toFixed(1)}h</p>
+                            </div>
+                            {employee.pendingRequests > 0 && (
+                              <Badge variant="destructive" className="animate-pulse">
+                                {employee.pendingRequests} pending
+                              </Badge>
+                            )}
                           </div>
                         </div>
                       ))}
@@ -792,6 +855,125 @@ export default function TimeClockPage() {
             >
               <CheckCircle className="h-4 w-4 mr-1" />
               Approve
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={employeeModalOpen} onOpenChange={setEmployeeModalOpen}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Users className="h-5 w-5" />
+              {selectedEmployee?.user ? `${selectedEmployee.user.firstName || ''} ${selectedEmployee.user.lastName || ''}`.trim() || selectedEmployee.user.username : `User #${selectedEmployee?.userId}`}
+            </DialogTitle>
+            <DialogDescription>
+              View timesheet details and manage time off requests
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedEmployee && (
+            <div className="space-y-6 py-4">
+              <div className="grid grid-cols-3 gap-4">
+                <div className="p-4 bg-slate-50 rounded-lg text-center">
+                  <p className="text-2xl font-bold text-primary">{selectedEmployee.totalHours.toFixed(1)}h</p>
+                  <p className="text-sm text-muted-foreground">Total Hours</p>
+                </div>
+                <div className="p-4 bg-slate-50 rounded-lg text-center">
+                  <p className="text-2xl font-bold">{selectedEmployee.entries.length}</p>
+                  <p className="text-sm text-muted-foreground">Time Entries</p>
+                </div>
+                <div className="p-4 bg-slate-50 rounded-lg text-center">
+                  <p className="text-2xl font-bold text-amber-600">{selectedEmployee.pendingRequests}</p>
+                  <p className="text-sm text-muted-foreground">Pending Requests</p>
+                </div>
+              </div>
+
+              {selectedEmployee.timeOffRequests.length > 0 && (
+                <div>
+                  <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
+                    <CalendarX className="h-5 w-5" />
+                    Time Off Requests
+                  </h3>
+                  <div className="space-y-2">
+                    {selectedEmployee.timeOffRequests.map((request) => (
+                      <div 
+                        key={request.id} 
+                        className={`flex items-center justify-between p-3 rounded-lg border ${request.status === 'pending' ? 'bg-yellow-50 border-yellow-200' : 'bg-slate-50 border-slate-200'}`}
+                      >
+                        <div>
+                          <p className="font-medium">
+                            {format(parseISO(request.startDate), "MMM d")} - {format(parseISO(request.endDate), "MMM d, yyyy")}
+                          </p>
+                          <p className="text-sm text-muted-foreground">{getReasonLabel(request.reason)}</p>
+                          {request.notes && (
+                            <p className="text-xs text-muted-foreground mt-1">{request.notes}</p>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {getStatusBadge(request.status)}
+                          {request.status === 'pending' && (
+                            <Button
+                              size="sm"
+                              className="bg-green-600 hover:bg-green-700"
+                              onClick={() => handleApproveFromModal(request, 'approved')}
+                            >
+                              Review
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
+                  <Clock className="h-5 w-5" />
+                  Recent Time Entries
+                </h3>
+                <div className="space-y-2 max-h-64 overflow-y-auto">
+                  {selectedEmployee.entries.slice(0, 15).map((entry) => (
+                    <div 
+                      key={entry.id} 
+                      className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-200"
+                    >
+                      <div>
+                        <p className="font-medium">
+                          {format(new Date(entry.clockInTime), "EEEE, MMM d, yyyy")}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {format(new Date(entry.clockInTime), "h:mm a")} - {" "}
+                          {entry.clockOutTime 
+                            ? format(new Date(entry.clockOutTime), "h:mm a")
+                            : "In progress"}
+                        </p>
+                        {entry.notes && (
+                          <p className="text-xs text-muted-foreground mt-1">{entry.notes}</p>
+                        )}
+                      </div>
+                      <div className="text-right">
+                        <p className="font-semibold">
+                          {formatDuration(new Date(entry.clockInTime), entry.clockOutTime ? new Date(entry.clockOutTime) : null, entry.breakMinutes || 0)}
+                        </p>
+                        {entry.breakMinutes ? (
+                          <p className="text-xs text-muted-foreground">{entry.breakMinutes}m break</p>
+                        ) : null}
+                        <Badge variant={entry.status === "active" ? "default" : "secondary"} className="text-xs">
+                          {entry.status}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEmployeeModalOpen(false)}>
+              Close
             </Button>
           </DialogFooter>
         </DialogContent>
