@@ -544,8 +544,10 @@ export const timeClockEntries = pgTable("time_clock_entries", {
   clockInLocationId: integer("clock_in_location_id").references(() => locations.id),
   clockOutLocationId: integer("clock_out_location_id").references(() => locations.id),
   breakMinutes: integer("break_minutes").default(0),
+  breakStartTime: timestamp("break_start_time"),
+  isOnBreak: boolean("is_on_break").default(false),
   notes: text("notes"),
-  status: text("status").default("active"), // 'active', 'completed', 'edited'
+  status: text("status").default("active"), // 'active', 'completed', 'edited', 'on_break'
   editedBy: integer("edited_by").references(() => users.id),
   editReason: text("edit_reason"),
   createdAt: timestamp("created_at").defaultNow(),

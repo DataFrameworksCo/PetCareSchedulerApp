@@ -3846,6 +3846,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Start break
+  app.post("/api/time-clock/start-break", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const userId = (req.session as any).userId;
+      
+      const activeEntry = await storage.getActiveTimeClockEntry(organizationId, userId);
+      if (!activeEntry) {
+        return res.status(400).json({ message: "You are not clocked in." });
+      }
+      
+      if (activeEntry.isOnBreak) {
+        return res.status(400).json({ message: "You are already on break." });
+      }
+      
+      const updatedEntry = await storage.updateTimeClockEntry(activeEntry.id, {
+        isOnBreak: true,
+        breakStartTime: new Date(),
+        status: "on_break",
+      }, organizationId);
+      
+      res.json(updatedEntry);
+    } catch (error) {
+      console.error("Error starting break:", error);
+      res.status(500).json({ message: "Failed to start break" });
+    }
+  });
+
+  // End break
+  app.post("/api/time-clock/end-break", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const userId = (req.session as any).userId;
+      
+      const activeEntry = await storage.getActiveTimeClockEntry(organizationId, userId);
+      if (!activeEntry) {
+        return res.status(400).json({ message: "You are not clocked in." });
+      }
+      
+      if (!activeEntry.isOnBreak || !activeEntry.breakStartTime) {
+        return res.status(400).json({ message: "You are not on break." });
+      }
+      
+      const breakStart = new Date(activeEntry.breakStartTime).getTime();
+      const breakEnd = Date.now();
+      const breakDurationMinutes = Math.floor((breakEnd - breakStart) / (1000 * 60));
+      const totalBreakMinutes = (activeEntry.breakMinutes || 0) + breakDurationMinutes;
+      
+      const updatedEntry = await storage.updateTimeClockEntry(activeEntry.id, {
+        isOnBreak: false,
+        breakStartTime: null,
+        breakMinutes: totalBreakMinutes,
+        status: "active",
+      }, organizationId);
+      
+      res.json(updatedEntry);
+    } catch (error) {
+      console.error("Error ending break:", error);
+      res.status(500).json({ message: "Failed to end break" });
+    }
+  });
+
   // User's own time off requests
   app.get("/api/my-time-off", requireAuth, async (req, res) => {
     try {

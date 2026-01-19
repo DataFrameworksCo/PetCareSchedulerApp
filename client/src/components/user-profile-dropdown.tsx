@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { User2, LogOut, Settings, Clock, PlayCircle, StopCircle } from "lucide-react";
+import { LogOut, Settings, PlayCircle, PauseCircle, Coffee } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -13,44 +13,60 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/useAuth";
 import { ThemeSelector } from "@/components/theme-selector";
-import { useTheme, themes } from "@/components/theme-provider";
 import { useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
-const BUILD_NUMBER = "20260116";
+const BUILD_NUMBER = "20260119";
 
 interface TimeClockEntry {
   id: number;
   userId: number;
-  clockIn: string;
-  clockOut?: string | null;
+  clockInTime: string;
+  clockOutTime?: string | null;
+  isOnBreak?: boolean;
+  breakStartTime?: string | null;
+  breakMinutes?: number;
 }
 
 export default function UserProfileDropdown() {
   const { user } = useAuth();
-  const { theme, setTheme } = useTheme();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [elapsedTime, setElapsedTime] = useState("");
 
-  const { data: activeTimeEntry } = useQuery<TimeClockEntry | null>({
-    queryKey: ["/api/time-clock/active"],
+  const { data: clockStatus } = useQuery<{ isClockedIn: boolean; activeEntry: TimeClockEntry | null }>({
+    queryKey: ["/api/time-clock/status"],
     enabled: !!user,
-    refetchInterval: 60000,
+    refetchInterval: 10000,
   });
 
+  const activeTimeEntry = clockStatus?.activeEntry;
+  const isOnBreak = activeTimeEntry?.isOnBreak;
+
   useEffect(() => {
-    if (!activeTimeEntry?.clockIn) {
+    if (!activeTimeEntry?.clockInTime) {
       setElapsedTime("");
       return;
     }
 
     const updateElapsedTime = () => {
-      const clockInTime = new Date(activeTimeEntry.clockIn).getTime();
+      const clockInTime = new Date(activeTimeEntry.clockInTime).getTime();
       const now = Date.now();
-      const diff = now - clockInTime;
+      let diff = now - clockInTime;
+      
+      // Subtract break time
+      const breakMs = (activeTimeEntry.breakMinutes || 0) * 60 * 1000;
+      diff -= breakMs;
+      
+      // If on break, subtract current break duration
+      if (activeTimeEntry.isOnBreak && activeTimeEntry.breakStartTime) {
+        const breakStart = new Date(activeTimeEntry.breakStartTime).getTime();
+        diff -= (now - breakStart);
+      }
+      
+      if (diff < 0) diff = 0;
       
       const hours = Math.floor(diff / (1000 * 60 * 60));
       const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
@@ -65,7 +81,7 @@ export default function UserProfileDropdown() {
     const interval = setInterval(updateElapsedTime, 1000);
 
     return () => clearInterval(interval);
-  }, [activeTimeEntry?.clockIn]);
+  }, [activeTimeEntry?.clockInTime, activeTimeEntry?.isOnBreak, activeTimeEntry?.breakStartTime, activeTimeEntry?.breakMinutes]);
 
   const clockInMutation = useMutation({
     mutationFn: async () => {
@@ -74,7 +90,7 @@ export default function UserProfileDropdown() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/time-clock"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/time-clock/active"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/time-clock/status"] });
       toast({ title: "Clocked In", description: "You have successfully clocked in." });
     },
     onError: () => {
@@ -89,11 +105,41 @@ export default function UserProfileDropdown() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/time-clock"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/time-clock/active"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/time-clock/status"] });
       toast({ title: "Clocked Out", description: "You have successfully clocked out." });
     },
     onError: () => {
       toast({ title: "Error", description: "Failed to clock out.", variant: "destructive" });
+    }
+  });
+
+  const startBreakMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/time-clock/start-break");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/time-clock"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/time-clock/status"] });
+      toast({ title: "Break Started", description: "Your break has started. Time is paused." });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to start break.", variant: "destructive" });
+    }
+  });
+
+  const endBreakMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/time-clock/end-break");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/time-clock"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/time-clock/status"] });
+      toast({ title: "Break Ended", description: "Welcome back! Time resumed." });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to end break.", variant: "destructive" });
     }
   });
 
@@ -110,36 +156,64 @@ export default function UserProfileDropdown() {
     setLocation("/settings");
   };
 
-  const handleClockToggle = () => {
-    if (activeTimeEntry) {
-      clockOutMutation.mutate();
-    } else {
-      clockInMutation.mutate();
-    }
-  };
+  const handleClockIn = () => clockInMutation.mutate();
+  const handleClockOut = () => clockOutMutation.mutate();
+  const handleStartBreak = () => startBreakMutation.mutate();
+  const handleEndBreak = () => endBreakMutation.mutate();
 
   const isClockedIn = !!activeTimeEntry;
+  const isPending = clockInMutation.isPending || clockOutMutation.isPending || startBreakMutation.isPending || endBreakMutation.isPending;
 
   return (
     <div className="flex items-center gap-2">
-      <Button
-        variant={isClockedIn ? "destructive" : "outline"}
-        size="sm"
-        onClick={handleClockToggle}
-        disabled={clockInMutation.isPending || clockOutMutation.isPending}
-      >
-        {isClockedIn ? (
-          <>
-            <StopCircle className="h-4 w-4 mr-1" />
-            Clocked In {elapsedTime}
-          </>
-        ) : (
-          <>
-            <PlayCircle className="h-4 w-4 mr-1" />
-            Clock In
-          </>
-        )}
-      </Button>
+      {isClockedIn ? (
+        <>
+          {isOnBreak ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleEndBreak}
+              disabled={isPending}
+              className="bg-amber-100 border-amber-300 text-amber-700 hover:bg-amber-200"
+            >
+              <Coffee className="h-4 w-4 mr-1" />
+              On Break - Resume
+            </Button>
+          ) : (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleStartBreak}
+                disabled={isPending}
+                className="text-amber-600 border-amber-300 hover:bg-amber-50"
+                title="Take a break"
+              >
+                <Coffee className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={handleClockOut}
+                disabled={isPending}
+              >
+                <PauseCircle className="h-4 w-4 mr-1" />
+                Clocked In {elapsedTime}
+              </Button>
+            </>
+          )}
+        </>
+      ) : (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleClockIn}
+          disabled={isPending}
+        >
+          <PlayCircle className="h-4 w-4 mr-1" />
+          Clock In
+        </Button>
+      )}
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
