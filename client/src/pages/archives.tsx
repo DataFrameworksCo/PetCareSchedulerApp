@@ -118,19 +118,19 @@ export default function ArchivesPage() {
               ) : (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {filteredDeceasedPets.map((pet) => (
-                    <Card key={pet.id} className="border-slate-200">
+                    <Card key={pet.id} className="border-slate-200 bg-slate-50 opacity-70">
                       <CardContent className="p-4">
                         <div className="flex items-start justify-between">
                           <div className="flex items-center gap-3">
-                            <div className="h-12 w-12 rounded-full bg-slate-100 flex items-center justify-center">
+                            <div className="h-12 w-12 rounded-full bg-slate-200 flex items-center justify-center">
                               <PawPrint className="h-6 w-6 text-slate-400" />
                             </div>
                             <div>
-                              <h3 className="font-semibold text-slate-900">{pet.name}</h3>
+                              <h3 className="font-semibold text-slate-600">{pet.name}</h3>
                               <p className="text-sm text-muted-foreground">{pet.breed || 'Unknown breed'}</p>
                             </div>
                           </div>
-                          <Badge variant="secondary" className="bg-slate-100">
+                          <Badge variant="destructive" className="text-xs">
                             Deceased
                           </Badge>
                         </div>

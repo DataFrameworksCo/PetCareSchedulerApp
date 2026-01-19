@@ -541,9 +541,14 @@ export default function Clients() {
                                 e.stopPropagation();
                                 handleEditPet(pet);
                               }}
-                              className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-800 hover:bg-slate-200 transition-colors cursor-pointer"
+                              className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                                pet.deceased
+                                  ? "bg-slate-200 text-slate-400 opacity-60"
+                                  : "bg-slate-100 text-slate-800 hover:bg-slate-200"
+                              }`}
                             >
                               {pet.name} • {pet.breed}
+                              {pet.deceased && <span className="ml-1 text-red-500">(Deceased)</span>}
                             </button>
                           ))}
                         </div>
@@ -580,16 +585,20 @@ export default function Clients() {
                               {clientPets.map((pet) => (
                                 <div
                                   key={pet.id}
-                                  className="flex items-center justify-between p-3 rounded-lg border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-colors cursor-pointer"
+                                  className={`flex items-center justify-between p-3 rounded-lg border transition-colors cursor-pointer ${
+                                    pet.deceased
+                                      ? "border-slate-200 bg-slate-100 opacity-60"
+                                      : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+                                  }`}
                                   onClick={() => handleEditPet(pet)}
                                 >
                                   <div className="flex items-center space-x-3">
-                                    <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center">
-                                      <PawPrint className="h-4 w-4 text-slate-600" />
+                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center ${pet.deceased ? "bg-slate-300" : "bg-slate-200"}`}>
+                                      <PawPrint className={`h-4 w-4 ${pet.deceased ? "text-slate-500" : "text-slate-600"}`} />
                                     </div>
                                     <div>
-                                      <div className="font-medium text-slate-900">{pet.name}</div>
-                                      <div className="text-sm text-slate-600">
+                                      <div className={`font-medium ${pet.deceased ? "text-slate-500" : "text-slate-900"}`}>{pet.name}</div>
+                                      <div className={`text-sm ${pet.deceased ? "text-slate-400" : "text-slate-600"}`}>
                                         {pet.breed} • {pet.gender}
                                         {pet.deceased && (
                                           <Badge variant="destructive" className="ml-2 text-xs">
