@@ -3546,8 +3546,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const organizationId = (req.session as any).organizationId;
       const { staffId, status } = req.query;
       
+      console.log("[staff/time-off] Fetching for org:", organizationId, "staffId:", staffId, "status:", status);
+      
       const requestedStaffId = staffId ? parseInt(staffId as string) : undefined;
       const timeOffRequests = await storage.getStaffTimeOffRequests(organizationId, requestedStaffId, status as string | undefined);
+      
+      console.log("[staff/time-off] Found requests:", timeOffRequests.length);
       
       // Enrich with user information
       const users = await storage.getUsers(organizationId);
