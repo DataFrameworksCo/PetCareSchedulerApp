@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { User2, LogOut, Settings, Clock, PlayCircle, StopCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -33,12 +33,39 @@ export default function UserProfileDropdown() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [elapsedTime, setElapsedTime] = useState("");
 
   const { data: activeTimeEntry } = useQuery<TimeClockEntry | null>({
     queryKey: ["/api/time-clock/active"],
     enabled: !!user,
     refetchInterval: 60000,
   });
+
+  useEffect(() => {
+    if (!activeTimeEntry?.clockIn) {
+      setElapsedTime("");
+      return;
+    }
+
+    const updateElapsedTime = () => {
+      const clockInTime = new Date(activeTimeEntry.clockIn).getTime();
+      const now = Date.now();
+      const diff = now - clockInTime;
+      
+      const hours = Math.floor(diff / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+      
+      setElapsedTime(
+        `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
+      );
+    };
+
+    updateElapsedTime();
+    const interval = setInterval(updateElapsedTime, 1000);
+
+    return () => clearInterval(interval);
+  }, [activeTimeEntry?.clockIn]);
 
   const clockInMutation = useMutation({
     mutationFn: async () => {
@@ -96,16 +123,15 @@ export default function UserProfileDropdown() {
   return (
     <div className="flex items-center gap-2">
       <Button
-        variant={isClockedIn ? "default" : "outline"}
+        variant={isClockedIn ? "destructive" : "outline"}
         size="sm"
         onClick={handleClockToggle}
         disabled={clockInMutation.isPending || clockOutMutation.isPending}
-        className={isClockedIn ? "bg-green-600 hover:bg-green-700" : ""}
       >
         {isClockedIn ? (
           <>
             <StopCircle className="h-4 w-4 mr-1" />
-            Clock Out
+            Clocked In {elapsedTime}
           </>
         ) : (
           <>
