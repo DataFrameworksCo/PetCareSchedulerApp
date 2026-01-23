@@ -120,8 +120,8 @@ export default function BoardingAppointmentModal({
   const watchedStartDate = form.watch("startDate");
   const watchedEndDate = form.watch("endDate");
 
-  // Filter pets by selected client
-  const clientPets = pets.filter(pet => pet.clientId === watchedClient);
+  // Filter pets by selected client (exclude deceased pets)
+  const clientPets = pets.filter(pet => pet.clientId === watchedClient && !pet.deceased);
 
   // Calculate boarding days
   const boardingDays = watchedStartDate && watchedEndDate 

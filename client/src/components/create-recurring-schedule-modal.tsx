@@ -61,8 +61,8 @@ export default function CreateRecurringScheduleModal({
     queryKey: ["/api/locations"],
   });
 
-  // Filter pets by selected client
-  const clientPets = pets.filter(pet => pet.clientId === watchedClient);
+  // Filter pets by selected client (exclude deceased pets)
+  const clientPets = pets.filter(pet => pet.clientId === watchedClient && !pet.deceased);
 
   const form = useForm<CreateRecurringScheduleFormData>({
     resolver: zodResolver(recurringScheduleSchema),

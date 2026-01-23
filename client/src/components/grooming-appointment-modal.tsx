@@ -233,8 +233,8 @@ export default function GroomingAppointmentModal({
   const watchedClient = form.watch("clientId");
   const watchedIsWalkIn = form.watch("isWalkIn");
 
-  // Filter pets by selected client
-  const clientPets = pets.filter(pet => pet.clientId === watchedClient);
+  // Filter pets by selected client (exclude deceased pets)
+  const clientPets = pets.filter(pet => pet.clientId === watchedClient && !pet.deceased);
 
   // Reset form when appointment or selectedDate changes
   useEffect(() => {
