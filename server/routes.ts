@@ -3491,6 +3491,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Staff Time Off Requests API - MUST be before /api/staff/:id to avoid route conflicts
+  app.get("/api/staff/time-off", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const { staffId, status } = req.query;
+      
+      console.log("[staff/time-off] Fetching for org:", organizationId, "staffId:", staffId, "status:", status);
+      
+      const requestedStaffId = staffId ? parseInt(staffId as string) : undefined;
+      const timeOffRequests = await storage.getStaffTimeOffRequests(organizationId, requestedStaffId, status as string | undefined);
+      
+      console.log("[staff/time-off] Found requests:", timeOffRequests.length);
+      
+      // Enrich with user information
+      const users = await storage.getUsers(organizationId);
+      const userMap = new Map(users.map(u => [u.id, u]));
+      
+      const enrichedRequests = timeOffRequests.map(request => ({
+        ...request,
+        user: request.userId ? userMap.get(request.userId) : undefined,
+      }));
+      
+      res.json(enrichedRequests);
+    } catch (error) {
+      console.error("Error fetching time off requests:", error);
+      res.status(500).json({ message: "Failed to fetch time off requests" });
+    }
+  });
+
   app.get("/api/staff/:id", requireAuth, async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
@@ -3559,35 +3588,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error creating staff member:", error);
       res.status(500).json({ message: "Failed to create staff member" });
-    }
-  });
-
-  // Staff Time Off Requests API
-  app.get("/api/staff/time-off", requireAuth, async (req, res) => {
-    try {
-      const organizationId = (req.session as any).organizationId;
-      const { staffId, status } = req.query;
-      
-      console.log("[staff/time-off] Fetching for org:", organizationId, "staffId:", staffId, "status:", status);
-      
-      const requestedStaffId = staffId ? parseInt(staffId as string) : undefined;
-      const timeOffRequests = await storage.getStaffTimeOffRequests(organizationId, requestedStaffId, status as string | undefined);
-      
-      console.log("[staff/time-off] Found requests:", timeOffRequests.length);
-      
-      // Enrich with user information
-      const users = await storage.getUsers(organizationId);
-      const userMap = new Map(users.map(u => [u.id, u]));
-      
-      const enrichedRequests = timeOffRequests.map(request => ({
-        ...request,
-        user: request.userId ? userMap.get(request.userId) : undefined,
-      }));
-      
-      res.json(enrichedRequests);
-    } catch (error) {
-      console.error("Error fetching time off requests:", error);
-      res.status(500).json({ message: "Failed to fetch time off requests" });
     }
   });
 
