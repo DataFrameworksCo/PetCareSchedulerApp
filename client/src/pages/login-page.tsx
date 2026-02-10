@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation } from "@tanstack/react-query";
 import { useLocation, Link } from "wouter";
-import { Heart, Shield, Calendar, Users } from "lucide-react";
+import { Heart, Shield, Calendar, Users, Truck } from "lucide-react";
 
 const loginSchema = z.object({
   username: z.string().min(2, "Username is required"),
@@ -19,6 +19,7 @@ const loginSchema = z.object({
 export default function LoginPage() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
+  const [petCrateMode, setPetCrateMode] = useState(false);
 
   const form = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
@@ -29,12 +30,12 @@ export default function LoginPage() {
   });
 
   const loginMutation = useMutation({
-    mutationFn: async (data: z.infer<typeof loginSchema>) => {
+    mutationFn: async (data: z.infer<typeof loginSchema> & { petCrate?: boolean }) => {
       const response = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          subdomain: "purrfectleapampered", // Your organization's subdomain
+          subdomain: "purrfectleapampered",
           username: data.username,
           password: data.password
         }),
@@ -46,14 +47,23 @@ export default function LoginPage() {
         throw new Error(errorData.message || "Login failed");
       }
       
-      return response.json();
+      const result = await response.json();
+      return { ...result, petCrate: data.petCrate };
     },
-    onSuccess: () => {
-      toast({
-        title: "Welcome back!",
-        description: "Successfully logged in to Purrfectlea Pampered Pets",
-      });
-      window.location.href = "/";
+    onSuccess: (data: any) => {
+      if (data.petCrate) {
+        toast({
+          title: "Welcome!",
+          description: "Signed in to Pet Crate Deliveries",
+        });
+        window.location.href = "/pet-crate";
+      } else {
+        toast({
+          title: "Welcome back!",
+          description: "Successfully logged in to Purrfectlea Pampered Pets",
+        });
+        window.location.href = "/";
+      }
     },
     onError: (error: any) => {
       toast({
@@ -65,7 +75,7 @@ export default function LoginPage() {
   });
 
   const onLogin = (data: z.infer<typeof loginSchema>) => {
-    loginMutation.mutate(data);
+    loginMutation.mutate({ ...data, petCrate: petCrateMode });
   };
 
   return (
@@ -115,12 +125,28 @@ export default function LoginPage() {
 
         {/* Login Form */}
         <div className="flex justify-center lg:justify-end">
-          <Card className="w-full max-w-md">
+          <Card className={`w-full max-w-md ${petCrateMode ? "border-amber-300 shadow-amber-100" : ""}`}>
             <CardHeader className="space-y-1">
-              <CardTitle className="text-2xl text-center">Welcome Back</CardTitle>
-              <CardDescription className="text-center">
-                Sign in to your Purrfectlea Pampered Pets account
-              </CardDescription>
+              {petCrateMode ? (
+                <>
+                  <div className="flex items-center justify-center gap-2 mb-1">
+                    <div className="bg-amber-100 p-2 rounded-full">
+                      <Truck className="h-5 w-5 text-amber-600" />
+                    </div>
+                    <CardTitle className="text-2xl text-center text-amber-800">Pet Crate Deliveries</CardTitle>
+                  </div>
+                  <CardDescription className="text-center">
+                    Sign in to log your delivery & pickup mileage
+                  </CardDescription>
+                </>
+              ) : (
+                <>
+                  <CardTitle className="text-2xl text-center">Welcome Back</CardTitle>
+                  <CardDescription className="text-center">
+                    Sign in to your Purrfectlea Pampered Pets account
+                  </CardDescription>
+                </>
+              )}
             </CardHeader>
             <CardContent>
               <Form {...form}>
@@ -164,15 +190,53 @@ export default function LoginPage() {
                   
                   <Button 
                     type="submit" 
-                    className="w-full" 
+                    className={`w-full ${petCrateMode ? "bg-amber-600 hover:bg-amber-700" : ""}`}
                     disabled={loginMutation.isPending}
                   >
-                    {loginMutation.isPending ? "Signing in..." : "Sign In"}
+                    {loginMutation.isPending 
+                      ? "Signing in..." 
+                      : petCrateMode 
+                        ? "Sign In to Pet Crate" 
+                        : "Sign In"
+                    }
                   </Button>
                 </form>
               </Form>
               
-              <div className="mt-6 text-center">
+              <div className="mt-4">
+                <div className="relative my-4">
+                  <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t" />
+                  </div>
+                  <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-white px-2 text-gray-500">or</span>
+                  </div>
+                </div>
+                
+                {petCrateMode ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => setPetCrateMode(false)}
+                  >
+                    <Heart className="h-4 w-4 mr-2 text-pink-600" />
+                    Sign In to Main App
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full border-amber-300 text-amber-700 hover:bg-amber-50 hover:text-amber-800"
+                    onClick={() => setPetCrateMode(true)}
+                  >
+                    <Truck className="h-4 w-4 mr-2" />
+                    Sign In to Pet Crate Deliveries
+                  </Button>
+                )}
+              </div>
+
+              <div className="mt-4 text-center">
                 <p className="text-sm text-gray-600">
                   New to PetCare Pro?{" "}
                   <Link href="/create-organization" className="text-blue-600 hover:text-blue-800 font-medium">
