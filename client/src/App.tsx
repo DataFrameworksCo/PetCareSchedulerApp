@@ -38,6 +38,7 @@ import UserProfileDropdown from "@/components/user-profile-dropdown";
 import NotificationsDropdown from "@/components/notifications-dropdown";
 import HelpSystem from "@/components/help-system";
 import { HelpdeskButton } from "@/components/helpdesk-modal";
+import { ClockInWarning } from "@/components/clock-in-warning";
 import { cn } from "@/lib/utils";
 import { 
   Calendar as CalendarIcon, 
@@ -344,6 +345,9 @@ function Router() {
             <UserProfileDropdown />
           </div>
         </div>
+
+        {/* Clock-In Warning Banner */}
+        <ClockInWarning />
 
         {/* Main Content */}
         <main className="flex-1 p-6 pt-16 lg:pt-6">

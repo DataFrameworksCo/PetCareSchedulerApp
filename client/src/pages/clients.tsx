@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { MoreVertical, Plus, Search, Mail, Phone, MapPin, Edit, Trash2, PawPrint, ChevronDown, ChevronRight, Tag, X, Filter, SortAsc, Calendar, User2, Skull } from "lucide-react";
+import { MoreVertical, Plus, Search, Mail, Phone, MapPin, Edit, Trash2, PawPrint, ChevronDown, ChevronRight, Tag, X, Filter, SortAsc, Calendar, User2, Skull, RotateCcw } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ClientModal from "@/components/client-modal-fixed";
@@ -162,6 +162,24 @@ export default function Clients() {
     },
   });
 
+  const unmarkDeceasedMutation = useMutation({
+    mutationFn: (petId: number) => apiRequest("PATCH", `/api/pets/${petId}/deceased`, { 
+      deceased: false, 
+      deceasedDate: null 
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/pets"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      toast({ 
+        title: "Pet Restored", 
+        description: "This pet has been restored and is no longer marked as deceased." 
+      });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to restore pet", variant: "destructive" });
+    },
+  });
+
   const addPetTagMutation = useMutation({
     mutationFn: ({ petId, tagId }: { petId: number; tagId: number }) => 
       apiRequest("POST", `/api/pets/${petId}/tags`, { tagId }),
@@ -225,6 +243,12 @@ export default function Clients() {
   const handleMarkDeceased = async (pet: Pet) => {
     if (confirm(`Are you sure you want to mark ${pet.name} as deceased? This will move the pet to Archives.`)) {
       markDeceasedMutation.mutate(pet.id);
+    }
+  };
+
+  const handleUnmarkDeceased = async (pet: Pet) => {
+    if (confirm(`Are you sure you want to restore ${pet.name}? This will remove the deceased status.`)) {
+      unmarkDeceasedMutation.mutate(pet.id);
     }
   };
 
@@ -620,7 +644,20 @@ export default function Clients() {
                                     >
                                       <Edit className="h-4 w-4" />
                                     </Button>
-                                    {!pet.deceased && (
+                                    {pet.deceased ? (
+                                      <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleUnmarkDeceased(pet);
+                                        }}
+                                        className="text-green-600 hover:text-green-700"
+                                        title="Restore pet (remove deceased status)"
+                                      >
+                                        <RotateCcw className="h-4 w-4" />
+                                      </Button>
+                                    ) : (
                                       <Button
                                         size="sm"
                                         variant="ghost"

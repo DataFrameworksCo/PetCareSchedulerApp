@@ -237,6 +237,7 @@ export interface IStorage {
 
   // Staff Time Off Requests
   getStaffTimeOffRequests(organizationId: number, staffId?: number, status?: string): Promise<StaffTimeOffRequest[]>;
+  getStaffTimeOffRequest(id: number, organizationId: number): Promise<StaffTimeOffRequest | undefined>;
   createStaffTimeOffRequest(data: InsertStaffTimeOffRequest): Promise<StaffTimeOffRequest>;
   updateStaffTimeOffRequest(id: number, data: Partial<InsertStaffTimeOffRequest>, organizationId: number): Promise<StaffTimeOffRequest | undefined>;
 
@@ -3270,6 +3271,17 @@ export class DatabaseStorage implements IStorage {
     
     console.log("[storage.getStaffTimeOffRequests] Returned:", results.length, "results");
     return results;
+  }
+
+  async getStaffTimeOffRequest(id: number, organizationId: number): Promise<StaffTimeOffRequest | undefined> {
+    const [request] = await db.select()
+      .from(staffTimeOffRequests)
+      .where(and(
+        eq(staffTimeOffRequests.id, id),
+        eq(staffTimeOffRequests.organizationId, organizationId)
+      ))
+      .limit(1);
+    return request;
   }
 
   async createStaffTimeOffRequest(data: InsertStaffTimeOffRequest): Promise<StaffTimeOffRequest> {

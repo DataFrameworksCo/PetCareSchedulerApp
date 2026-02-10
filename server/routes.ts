@@ -3631,7 +3631,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/staff/time-off/:id", requireAuth, async (req, res) => {
+  app.patch("/api/staff/time-off/:id", requireAuth, checkPermission("users", "edit"), async (req, res) => {
     try {
       const organizationId = (req.session as any).organizationId;
       const requestId = parseInt(req.params.id);
@@ -3641,6 +3641,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const validStatuses = ["pending", "approved", "denied"];
       if (status && !validStatuses.includes(status)) {
         return res.status(400).json({ message: "Invalid status value" });
+      }
+
+      const existingRequest = await storage.getStaffTimeOffRequest(requestId, organizationId);
+      if (!existingRequest) {
+        return res.status(404).json({ message: "Time off request not found" });
+      }
+
+      if (existingRequest.userId === userId && (status === "approved" || status === "denied")) {
+        return res.status(403).json({ message: "You cannot approve or deny your own time off request. Another admin must review it." });
       }
 
       const updateData: any = { status, adminNotes };
@@ -3931,6 +3940,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error ending break:", error);
       res.status(500).json({ message: "Failed to end break" });
+    }
+  });
+
+  // Admin: Edit a time clock entry (cannot edit own entries)
+  app.patch("/api/time-clock/:id", requireAuth, checkPermission("users", "edit"), async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const adminUserId = (req.session as any).userId;
+      const entryId = parseInt(req.params.id);
+      const { clockInTime, clockOutTime, breakMinutes, notes } = req.body;
+
+      const entries = await storage.getTimeClockEntries(organizationId);
+      const entry = entries.find(e => e.id === entryId);
+      
+      if (!entry) {
+        return res.status(404).json({ message: "Time clock entry not found" });
+      }
+
+      if (entry.userId === adminUserId) {
+        return res.status(403).json({ message: "You cannot edit your own timesheet. Another admin must edit it." });
+      }
+
+      const updateData: any = {};
+      if (clockInTime) updateData.clockInTime = new Date(clockInTime);
+      if (clockOutTime) updateData.clockOutTime = new Date(clockOutTime);
+      if (breakMinutes !== undefined) updateData.breakMinutes = breakMinutes;
+      if (notes !== undefined) updateData.notes = notes;
+
+      const updated = await storage.updateTimeClockEntry(entryId, updateData, organizationId);
+      res.json(updated);
+    } catch (error) {
+      console.error("Error editing time clock entry:", error);
+      res.status(500).json({ message: "Failed to edit time clock entry" });
     }
   });
 

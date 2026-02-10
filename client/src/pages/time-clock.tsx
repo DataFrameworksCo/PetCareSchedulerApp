@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { 
   Clock, 
   LogIn, 
@@ -21,7 +22,9 @@ import {
   XCircle,
   AlertCircle,
   Shield,
-  Users
+  Users,
+  Edit,
+  AlertTriangle
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -44,7 +47,7 @@ interface EmployeeTimeData {
 
 export default function TimeClockPage() {
   const { toast } = useToast();
-  const { permissions } = useAuth();
+  const { user: currentUser, permissions } = useAuth();
   const [timeOffModalOpen, setTimeOffModalOpen] = useState(false);
   const [clockNotes, setClockNotes] = useState("");
   const [selectedLocation, setSelectedLocation] = useState<string>("");
@@ -54,6 +57,14 @@ export default function TimeClockPage() {
   const [adminNotes, setAdminNotes] = useState("");
   const [employeeModalOpen, setEmployeeModalOpen] = useState(false);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | null>(null);
+  const [editEntryModalOpen, setEditEntryModalOpen] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<(TimeClockEntry & { user?: User }) | null>(null);
+  const [editFormData, setEditFormData] = useState({
+    clockInTime: "",
+    clockOutTime: "",
+    breakMinutes: 0,
+    notes: "",
+  });
   const [timeOffData, setTimeOffData] = useState({
     startDate: "",
     endDate: "",
@@ -195,6 +206,30 @@ export default function TimeClockPage() {
     },
   });
 
+  const editTimeClockMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: { clockInTime?: string; clockOutTime?: string; breakMinutes?: number; notes?: string } }) => {
+      const response = await apiRequest("PATCH", `/api/time-clock/${id}`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/time-clock/all"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/time-clock"] });
+      setEditEntryModalOpen(false);
+      setEditingEntry(null);
+      toast({
+        title: "Entry Updated",
+        description: "The time clock entry has been updated.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Update Failed",
+        description: error.message || "Failed to update time clock entry",
+        variant: "destructive",
+      });
+    },
+  });
+
   const formatDuration = (clockIn: Date, clockOut: Date | null, breakMins: number = 0) => {
     const end = clockOut || new Date();
     const totalMinutes = differenceInMinutes(end, clockIn) - breakMins;
@@ -258,6 +293,37 @@ export default function TimeClockPage() {
   const handleApproveFromModal = (request: TimeOffRequestWithUser) => {
     setSelectedRequest(request);
     setApprovalModalOpen(true);
+  };
+
+  const handleEditEntry = (entry: TimeClockEntry & { user?: User }) => {
+    setEditingEntry(entry);
+    const clockIn = new Date(entry.clockInTime);
+    const clockInStr = format(clockIn, "yyyy-MM-dd'T'HH:mm");
+    const clockOutStr = entry.clockOutTime ? format(new Date(entry.clockOutTime), "yyyy-MM-dd'T'HH:mm") : "";
+    setEditFormData({
+      clockInTime: clockInStr,
+      clockOutTime: clockOutStr,
+      breakMinutes: entry.breakMinutes || 0,
+      notes: entry.notes || "",
+    });
+    setEditEntryModalOpen(true);
+  };
+
+  const handleSaveEditEntry = () => {
+    if (!editingEntry) return;
+    editTimeClockMutation.mutate({
+      id: editingEntry.id,
+      data: {
+        clockInTime: editFormData.clockInTime,
+        clockOutTime: editFormData.clockOutTime || undefined,
+        breakMinutes: editFormData.breakMinutes,
+        notes: editFormData.notes,
+      },
+    });
+  };
+
+  const isOwnEmployee = (employeeUserId: number) => {
+    return currentUser?.id === employeeUserId;
   };
 
   const getWeeklyHours = () => {
@@ -864,6 +930,78 @@ export default function TimeClockPage() {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={editEntryModalOpen} onOpenChange={setEditEntryModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Edit className="h-5 w-5" />
+              Edit Time Entry
+            </DialogTitle>
+            <DialogDescription>
+              Modify the clock in/out times, break duration, or notes for this entry.
+            </DialogDescription>
+          </DialogHeader>
+          {editingEntry && (
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label>Clock In Time</Label>
+                <Input
+                  type="datetime-local"
+                  value={editFormData.clockInTime}
+                  onChange={(e) => setEditFormData({ ...editFormData, clockInTime: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Clock Out Time</Label>
+                <Input
+                  type="datetime-local"
+                  value={editFormData.clockOutTime}
+                  onChange={(e) => setEditFormData({ ...editFormData, clockOutTime: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Break (minutes)</Label>
+                <Select
+                  value={editFormData.breakMinutes.toString()}
+                  onValueChange={(v) => setEditFormData({ ...editFormData, breakMinutes: parseInt(v) })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="No break" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="0">No break</SelectItem>
+                    <SelectItem value="15">15 minutes</SelectItem>
+                    <SelectItem value="30">30 minutes</SelectItem>
+                    <SelectItem value="45">45 minutes</SelectItem>
+                    <SelectItem value="60">1 hour</SelectItem>
+                    <SelectItem value="90">1.5 hours</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Notes</Label>
+                <Textarea
+                  placeholder="Add notes..."
+                  value={editFormData.notes}
+                  onChange={(e) => setEditFormData({ ...editFormData, notes: e.target.value })}
+                />
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditEntryModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSaveEditEntry}
+              disabled={editTimeClockMutation.isPending}
+            >
+              {editTimeClockMutation.isPending ? "Saving..." : "Save Changes"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={employeeModalOpen} onOpenChange={setEmployeeModalOpen}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -893,6 +1031,13 @@ export default function TimeClockPage() {
                 </div>
               </div>
 
+              {isOwnEmployee(selectedEmployee.userId) && (
+                <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm">
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                  <span>This is your own profile. You cannot edit your own timesheets or approve your own time off requests. Another admin must review them.</span>
+                </div>
+              )}
+
               {selectedEmployee.timeOffRequests.length > 0 && (
                 <div>
                   <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
@@ -916,11 +1061,11 @@ export default function TimeClockPage() {
                         </div>
                         <div className="flex items-center gap-2">
                           {getStatusBadge(request.status)}
-                          {request.status === 'pending' && (
+                          {request.status === 'pending' && !isOwnEmployee(selectedEmployee.userId) && (
                             <Button
                               size="sm"
                               className="bg-green-600 hover:bg-green-700"
-                              onClick={() => handleApproveFromModal(request, 'approved')}
+                              onClick={() => handleApproveFromModal(request)}
                             >
                               Review
                             </Button>
@@ -957,16 +1102,28 @@ export default function TimeClockPage() {
                           <p className="text-xs text-muted-foreground mt-1">{entry.notes}</p>
                         )}
                       </div>
-                      <div className="text-right">
-                        <p className="font-semibold">
-                          {formatDuration(new Date(entry.clockInTime), entry.clockOutTime ? new Date(entry.clockOutTime) : null, entry.breakMinutes || 0)}
-                        </p>
-                        {entry.breakMinutes ? (
-                          <p className="text-xs text-muted-foreground">{entry.breakMinutes}m break</p>
-                        ) : null}
-                        <Badge variant={entry.status === "active" ? "default" : "secondary"} className="text-xs">
-                          {entry.status}
-                        </Badge>
+                      <div className="flex items-center gap-3">
+                        <div className="text-right">
+                          <p className="font-semibold">
+                            {formatDuration(new Date(entry.clockInTime), entry.clockOutTime ? new Date(entry.clockOutTime) : null, entry.breakMinutes || 0)}
+                          </p>
+                          {entry.breakMinutes ? (
+                            <p className="text-xs text-muted-foreground">{entry.breakMinutes}m break</p>
+                          ) : null}
+                          <Badge variant={entry.status === "active" ? "default" : "secondary"} className="text-xs">
+                            {entry.status}
+                          </Badge>
+                        </div>
+                        {isAdmin && !isOwnEmployee(selectedEmployee.userId) && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleEditEntry(entry)}
+                            title="Edit entry"
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                        )}
                       </div>
                     </div>
                   ))}
