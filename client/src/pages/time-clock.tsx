@@ -26,12 +26,19 @@ import {
   Edit,
   AlertTriangle,
   Search,
-  Gift
+  Gift,
+  Truck,
+  Navigation,
+  DollarSign,
+  MapPin,
+  PawPrint,
+  Save,
+  Trash2
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { TimeClockEntry, StaffTimeOffRequest, Location, User, EmployeeBenefits } from "@shared/schema";
+import { TimeClockEntry, StaffTimeOffRequest, Location, User, EmployeeBenefits, MileageEntry, MileageRate } from "@shared/schema";
 import { format, differenceInMinutes, differenceInHours, startOfWeek, endOfWeek, parseISO } from "date-fns";
 
 interface TimeOffRequestWithUser extends StaffTimeOffRequest {
@@ -120,6 +127,62 @@ export default function TimeClockPage() {
   const { data: allTimeClockEntries } = useQuery<(TimeClockEntry & { user?: User })[]>({
     queryKey: ["/api/time-clock/all"],
     enabled: isAdmin,
+  });
+
+  const { data: myMileageEntries } = useQuery<MileageEntry[]>({
+    queryKey: ["/api/mileage/me"],
+  });
+
+  const { data: myMileageRate } = useQuery<MileageRate | { ratePerMile: string }>({
+    queryKey: ["/api/mileage-rate/me"],
+  });
+
+  const { data: allMileageEntries } = useQuery<MileageEntry[]>({
+    queryKey: ["/api/mileage/all"],
+    enabled: isAdmin,
+  });
+
+  const { data: allMileageRates } = useQuery<MileageRate[]>({
+    queryKey: ["/api/mileage-rates"],
+    enabled: isAdmin,
+  });
+
+  const { data: allUsersForMileage } = useQuery<User[]>({
+    queryKey: ["/api/users"],
+    enabled: isAdmin,
+  });
+
+  const [mileageRateEditing, setMileageRateEditing] = useState<number | null>(null);
+  const [mileageRateValue, setMileageRateValue] = useState("");
+  const [mileageSearch, setMileageSearch] = useState("");
+
+  const saveMileageRateMutation = useMutation({
+    mutationFn: async ({ userId, ratePerMile }: { userId: number; ratePerMile: string }) => {
+      const response = await apiRequest("PUT", `/api/mileage-rate/${userId}`, { ratePerMile });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/mileage-rates"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/mileage-rate/me"] });
+      setMileageRateEditing(null);
+      setMileageRateValue("");
+      toast({ title: "Rate Updated", description: "Mileage rate has been saved." });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to update rate", variant: "destructive" });
+    },
+  });
+
+  const deleteMileageMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const response = await apiRequest("DELETE", `/api/mileage/${id}`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/mileage/me"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/mileage/all"] });
+      toast({ title: "Entry Deleted", description: "Mileage entry removed." });
+    },
   });
 
   const approveTimeOffMutation = useMutation({
@@ -628,6 +691,10 @@ export default function TimeClockPage() {
             <CalendarX className="h-4 w-4 mr-2" />
             Time Off Requests
           </TabsTrigger>
+          <TabsTrigger value="mileage" data-testid="tab-mileage">
+            <Truck className="h-4 w-4 mr-2" />
+            Mileage
+          </TabsTrigger>
           {isAdmin && (
             <>
               <TabsTrigger value="admin-requests" data-testid="tab-admin-requests">
@@ -728,6 +795,266 @@ export default function TimeClockPage() {
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="mileage">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Truck className="h-5 w-5" />
+                Mileage Tracking
+              </CardTitle>
+              <CardDescription>
+                Your delivery and pickup mileage. Use <strong>Pet Crate</strong> on your phone to log trips.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {(() => {
+                const ratePerMile = parseFloat(myMileageRate?.ratePerMile || "0.67");
+                const totalMiles = myMileageEntries?.reduce((sum, e) => sum + parseFloat(e.miles), 0) || 0;
+                const totalReimbursement = totalMiles * ratePerMile;
+                return (
+                  <>
+                    <div className="grid grid-cols-3 gap-3 mb-4">
+                      <div className="bg-amber-50 dark:bg-amber-900/20 rounded-lg p-3 text-center">
+                        <Navigation className="h-4 w-4 mx-auto text-amber-600 mb-1" />
+                        <p className="text-lg font-bold">{totalMiles.toFixed(1)}</p>
+                        <p className="text-xs text-muted-foreground">Total Miles</p>
+                      </div>
+                      <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-3 text-center">
+                        <DollarSign className="h-4 w-4 mx-auto text-green-600 mb-1" />
+                        <p className="text-lg font-bold">${totalReimbursement.toFixed(2)}</p>
+                        <p className="text-xs text-muted-foreground">Reimbursement</p>
+                      </div>
+                      <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3 text-center">
+                        <Truck className="h-4 w-4 mx-auto text-blue-600 mb-1" />
+                        <p className="text-lg font-bold">{myMileageEntries?.length || 0}</p>
+                        <p className="text-xs text-muted-foreground">Total Trips</p>
+                      </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground mb-4">Your rate: ${ratePerMile}/mile</p>
+                    {myMileageEntries && myMileageEntries.length > 0 ? (
+                      <div className="space-y-3">
+                        {myMileageEntries.map((entry) => (
+                          <div key={entry.id} className="flex items-start justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                            <div>
+                              <div className="flex items-center gap-2 mb-1">
+                                <Badge variant="outline" className={
+                                  entry.tripType === "pickup" ? "border-blue-300 text-blue-700" :
+                                  entry.tripType === "delivery" ? "border-green-300 text-green-700" :
+                                  entry.tripType === "round-trip" ? "border-purple-300 text-purple-700" :
+                                  "border-gray-300 text-gray-700"
+                                }>
+                                  {entry.tripType === "round-trip" ? "Round Trip" : entry.tripType.charAt(0).toUpperCase() + entry.tripType.slice(1)}
+                                </Badge>
+                                <span className="text-xs text-muted-foreground">
+                                  {format(new Date(entry.tripDate + "T00:00:00"), "MMM d, yyyy")}
+                                </span>
+                              </div>
+                              {(entry.petName || entry.clientName) && (
+                                <p className="text-sm font-medium">
+                                  {entry.petName && <><PawPrint className="h-3 w-3 inline mr-1" />{entry.petName}</>}
+                                  {entry.petName && entry.clientName && " — "}
+                                  {entry.clientName}
+                                </p>
+                              )}
+                              {(entry.startLocation || entry.endLocation) && (
+                                <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                  <MapPin className="h-3 w-3" />
+                                  {entry.startLocation}{entry.startLocation && entry.endLocation && " → "}{entry.endLocation}
+                                </p>
+                              )}
+                              {entry.notes && <p className="text-xs text-muted-foreground mt-1">{entry.notes}</p>}
+                            </div>
+                            <div className="text-right ml-3">
+                              <p className="font-bold">{parseFloat(entry.miles).toFixed(1)} mi</p>
+                              <p className="text-xs text-green-600">${(parseFloat(entry.miles) * ratePerMile).toFixed(2)}</p>
+                              <button onClick={() => { if (confirm("Delete this entry?")) deleteMileageMutation.mutate(entry.id); }} className="text-xs text-red-400 hover:text-red-600 mt-1">
+                                Delete
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-8 text-muted-foreground">
+                        <Truck className="h-12 w-12 mx-auto opacity-30 mb-3" />
+                        <p>No mileage entries yet</p>
+                        <p className="text-xs mt-1">Use Pet Crate on your phone to log delivery trips</p>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+            </CardContent>
+          </Card>
+
+          {isAdmin && (
+            <Card className="mt-4">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <DollarSign className="h-5 w-5" />
+                  Employee Mileage Rates
+                </CardTitle>
+                <CardDescription>Set the per-mile reimbursement rate for each employee</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {allUsersForMileage && allUsersForMileage.length > 0 ? (
+                  <div className="space-y-3">
+                    {allUsersForMileage
+                      .filter(u => {
+                        if (!mileageSearch) return true;
+                        const name = `${u.firstName || ""} ${u.lastName || ""} ${u.username}`.toLowerCase();
+                        return name.includes(mileageSearch.toLowerCase());
+                      })
+                      .sort((a, b) => {
+                        const nameA = `${a.firstName || ""} ${a.lastName || ""}`.trim() || a.username;
+                        const nameB = `${b.firstName || ""} ${b.lastName || ""}`.trim() || b.username;
+                        return nameA.localeCompare(nameB);
+                      })
+                      .map((user) => {
+                        const rate = allMileageRates?.find(r => r.userId === user.id);
+                        const currentRate = rate?.ratePerMile || "0.67";
+                        const userEntries = allMileageEntries?.filter(e => e.userId === user.id) || [];
+                        const userTotalMiles = userEntries.reduce((sum, e) => sum + parseFloat(e.miles), 0);
+                        const userReimbursement = userTotalMiles * parseFloat(currentRate);
+                        
+                        return (
+                          <div key={user.id} className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                            <div>
+                              <p className="font-medium">{user.firstName || user.lastName ? `${user.firstName || ""} ${user.lastName || ""}`.trim() : user.username}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {userEntries.length} trips • {userTotalMiles.toFixed(1)} miles • ${userReimbursement.toFixed(2)} total
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              {mileageRateEditing === user.id ? (
+                                <>
+                                  <div className="flex items-center gap-1">
+                                    <span className="text-sm">$</span>
+                                    <Input
+                                      type="number"
+                                      step="0.01"
+                                      min="0"
+                                      value={mileageRateValue}
+                                      onChange={(e) => setMileageRateValue(e.target.value)}
+                                      className="w-20 h-8"
+                                    />
+                                    <span className="text-xs text-muted-foreground">/mi</span>
+                                  </div>
+                                  <Button
+                                    size="sm"
+                                    onClick={() => saveMileageRateMutation.mutate({ userId: user.id, ratePerMile: mileageRateValue })}
+                                    disabled={saveMileageRateMutation.isPending}
+                                  >
+                                    <Save className="h-3 w-3" />
+                                  </Button>
+                                  <Button size="sm" variant="ghost" onClick={() => setMileageRateEditing(null)}>
+                                    Cancel
+                                  </Button>
+                                </>
+                              ) : (
+                                <>
+                                  <Badge variant="outline" className="font-mono">${currentRate}/mi</Badge>
+                                  <Button size="sm" variant="ghost" onClick={() => { setMileageRateEditing(user.id); setMileageRateValue(currentRate); }}>
+                                    <Edit className="h-3 w-3" />
+                                  </Button>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground text-center py-4">No employees found</p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {isAdmin && allMileageEntries && allMileageEntries.length > 0 && (
+            <Card className="mt-4">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <History className="h-5 w-5" />
+                  All Employee Mileage
+                </CardTitle>
+                <CardDescription>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Search className="h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Search by pet, client, or location..."
+                      value={mileageSearch}
+                      onChange={(e) => setMileageSearch(e.target.value)}
+                      className="max-w-sm h-8"
+                    />
+                  </div>
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {allMileageEntries
+                    .filter(e => {
+                      if (!mileageSearch) return true;
+                      const search = mileageSearch.toLowerCase();
+                      return (e.petName?.toLowerCase().includes(search) || 
+                              e.clientName?.toLowerCase().includes(search) || 
+                              e.startLocation?.toLowerCase().includes(search) || 
+                              e.endLocation?.toLowerCase().includes(search) ||
+                              e.notes?.toLowerCase().includes(search));
+                    })
+                    .map((entry) => {
+                      const entryUser = allUsersForMileage?.find(u => u.id === entry.userId);
+                      const userName = entryUser ? `${entryUser.firstName || ""} ${entryUser.lastName || ""}`.trim() || entryUser.username : "Unknown";
+                      const rate = allMileageRates?.find(r => r.userId === entry.userId);
+                      const ratePerMile = parseFloat(rate?.ratePerMile || "0.67");
+                      
+                      return (
+                        <div key={entry.id} className="flex items-start justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="text-sm font-medium text-blue-600">{userName}</span>
+                              <Badge variant="outline" className={
+                                entry.tripType === "pickup" ? "border-blue-300 text-blue-700" :
+                                entry.tripType === "delivery" ? "border-green-300 text-green-700" :
+                                entry.tripType === "round-trip" ? "border-purple-300 text-purple-700" :
+                                "border-gray-300 text-gray-700"
+                              }>
+                                {entry.tripType === "round-trip" ? "Round Trip" : entry.tripType.charAt(0).toUpperCase() + entry.tripType.slice(1)}
+                              </Badge>
+                              <span className="text-xs text-muted-foreground">
+                                {format(new Date(entry.tripDate + "T00:00:00"), "MMM d, yyyy")}
+                              </span>
+                            </div>
+                            {(entry.petName || entry.clientName) && (
+                              <p className="text-sm">
+                                {entry.petName && <><PawPrint className="h-3 w-3 inline mr-1" />{entry.petName}</>}
+                                {entry.petName && entry.clientName && " — "}
+                                {entry.clientName}
+                              </p>
+                            )}
+                            {(entry.startLocation || entry.endLocation) && (
+                              <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                <MapPin className="h-3 w-3" />
+                                {entry.startLocation}{entry.startLocation && entry.endLocation && " → "}{entry.endLocation}
+                              </p>
+                            )}
+                          </div>
+                          <div className="text-right ml-3 flex-shrink-0">
+                            <p className="font-bold">{parseFloat(entry.miles).toFixed(1)} mi</p>
+                            <p className="text-xs text-green-600">${(parseFloat(entry.miles) * ratePerMile).toFixed(2)}</p>
+                            <button onClick={() => { if (confirm("Delete this entry?")) deleteMileageMutation.mutate(entry.id); }} className="text-xs text-red-400 hover:text-red-600 mt-1">
+                              <Trash2 className="h-3 w-3 inline" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
 
         {isAdmin && (

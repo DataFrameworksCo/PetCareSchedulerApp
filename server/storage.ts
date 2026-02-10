@@ -1,4 +1,4 @@
-import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, recurringAppointmentOverrides, appointmentReminders, kennels, kennelAssignments, staff, staffTimeOffRequests, timeClockEntries, sparkyConversations, sparkyMessages, payments, invoices, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type RecurringAppointmentOverride, type InsertRecurringAppointmentOverride, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment, type Staff, type InsertStaff, type StaffTimeOffRequest, type InsertStaffTimeOffRequest, type TimeClockEntry, type InsertTimeClockEntry, type SparkyConversation, type InsertSparkyConversation, type SparkyMessage, type InsertSparkyMessage, type Payment, type Invoice, employeeBenefits, type EmployeeBenefits, type InsertEmployeeBenefits } from "@shared/schema";
+import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, recurringAppointmentOverrides, appointmentReminders, kennels, kennelAssignments, staff, staffTimeOffRequests, timeClockEntries, sparkyConversations, sparkyMessages, payments, invoices, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type RecurringAppointmentOverride, type InsertRecurringAppointmentOverride, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment, type Staff, type InsertStaff, type StaffTimeOffRequest, type InsertStaffTimeOffRequest, type TimeClockEntry, type InsertTimeClockEntry, type SparkyConversation, type InsertSparkyConversation, type SparkyMessage, type InsertSparkyMessage, type Payment, type Invoice, employeeBenefits, type EmployeeBenefits, type InsertEmployeeBenefits, mileageEntries, mileageRates, type MileageEntry, type InsertMileageEntry, type MileageRate, type InsertMileageRate } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, gte, lte, sql, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -255,6 +255,16 @@ export interface IStorage {
   getEmployeeBenefits(organizationId: number, userId: number): Promise<EmployeeBenefits | undefined>;
   getAllEmployeeBenefits(organizationId: number): Promise<EmployeeBenefits[]>;
   upsertEmployeeBenefits(data: InsertEmployeeBenefits): Promise<EmployeeBenefits>;
+
+  // Mileage Tracking
+  getMileageEntries(organizationId: number, userId?: number, startDate?: string, endDate?: string): Promise<MileageEntry[]>;
+  getMileageEntry(id: number, organizationId: number): Promise<MileageEntry | undefined>;
+  createMileageEntry(data: InsertMileageEntry): Promise<MileageEntry>;
+  updateMileageEntry(id: number, data: Partial<InsertMileageEntry>, organizationId: number): Promise<MileageEntry | undefined>;
+  deleteMileageEntry(id: number, organizationId: number): Promise<boolean>;
+  getMileageRate(organizationId: number, userId: number): Promise<MileageRate | undefined>;
+  upsertMileageRate(data: InsertMileageRate): Promise<MileageRate>;
+  getAllMileageRates(organizationId: number): Promise<MileageRate[]>;
 
   // Sparky AI Assistant
   getSparkyConversations(organizationId: number, userId: number): Promise<SparkyConversation[]>;
@@ -3543,6 +3553,54 @@ export class DatabaseStorage implements IStorage {
       .from(payments)
       .where(and(...conditions))
       .orderBy(desc(payments.createdAt));
+  }
+
+  // Mileage Tracking Implementation
+  async getMileageEntries(organizationId: number, userId?: number, startDate?: string, endDate?: string): Promise<MileageEntry[]> {
+    const conditions = [eq(mileageEntries.organizationId, organizationId)];
+    if (userId) conditions.push(eq(mileageEntries.userId, userId));
+    if (startDate) conditions.push(gte(mileageEntries.tripDate, startDate));
+    if (endDate) conditions.push(lte(mileageEntries.tripDate, endDate));
+    return await db.select().from(mileageEntries).where(and(...conditions)).orderBy(desc(mileageEntries.tripDate));
+  }
+
+  async getMileageEntry(id: number, organizationId: number): Promise<MileageEntry | undefined> {
+    const [entry] = await db.select().from(mileageEntries).where(and(eq(mileageEntries.id, id), eq(mileageEntries.organizationId, organizationId)));
+    return entry;
+  }
+
+  async createMileageEntry(data: InsertMileageEntry): Promise<MileageEntry> {
+    const [entry] = await db.insert(mileageEntries).values(data).returning();
+    return entry;
+  }
+
+  async updateMileageEntry(id: number, data: Partial<InsertMileageEntry>, organizationId: number): Promise<MileageEntry | undefined> {
+    const [entry] = await db.update(mileageEntries).set({ ...data, updatedAt: new Date() }).where(and(eq(mileageEntries.id, id), eq(mileageEntries.organizationId, organizationId))).returning();
+    return entry;
+  }
+
+  async deleteMileageEntry(id: number, organizationId: number): Promise<boolean> {
+    const result = await db.delete(mileageEntries).where(and(eq(mileageEntries.id, id), eq(mileageEntries.organizationId, organizationId))).returning();
+    return result.length > 0;
+  }
+
+  async getMileageRate(organizationId: number, userId: number): Promise<MileageRate | undefined> {
+    const [rate] = await db.select().from(mileageRates).where(and(eq(mileageRates.organizationId, organizationId), eq(mileageRates.userId, userId)));
+    return rate;
+  }
+
+  async upsertMileageRate(data: InsertMileageRate): Promise<MileageRate> {
+    const existing = await this.getMileageRate(data.organizationId, data.userId);
+    if (existing) {
+      const [updated] = await db.update(mileageRates).set({ ...data, updatedAt: new Date() }).where(eq(mileageRates.id, existing.id)).returning();
+      return updated;
+    }
+    const [created] = await db.insert(mileageRates).values(data).returning();
+    return created;
+  }
+
+  async getAllMileageRates(organizationId: number): Promise<MileageRate[]> {
+    return await db.select().from(mileageRates).where(eq(mileageRates.organizationId, organizationId));
   }
 
   // Invoices Implementation

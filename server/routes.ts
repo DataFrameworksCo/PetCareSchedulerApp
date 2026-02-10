@@ -4099,6 +4099,138 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ============ MILEAGE TRACKING (Pet Crate) ============
+
+  app.get("/api/mileage/me", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const userId = (req.session as any).userId;
+      const { startDate, endDate } = req.query;
+      const entries = await storage.getMileageEntries(organizationId, userId, startDate as string, endDate as string);
+      res.json(entries);
+    } catch (error) {
+      console.error("Error fetching mileage entries:", error);
+      res.status(500).json({ message: "Failed to fetch mileage entries" });
+    }
+  });
+
+  app.get("/api/mileage/all", requireAuth, checkPermission("users", "edit"), async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const { userId, startDate, endDate } = req.query;
+      const entries = await storage.getMileageEntries(organizationId, userId ? parseInt(userId as string) : undefined, startDate as string, endDate as string);
+      res.json(entries);
+    } catch (error) {
+      console.error("Error fetching all mileage entries:", error);
+      res.status(500).json({ message: "Failed to fetch mileage entries" });
+    }
+  });
+
+  app.post("/api/mileage", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const userId = (req.session as any).userId;
+      const { tripType, petName, clientName, appointmentId, startLocation, endLocation, miles, notes, tripDate } = req.body;
+
+      if (!miles || !tripDate) {
+        return res.status(400).json({ message: "Miles and trip date are required" });
+      }
+
+      const entry = await storage.createMileageEntry({
+        organizationId,
+        userId,
+        tripType: tripType || "delivery",
+        petName: petName || null,
+        clientName: clientName || null,
+        appointmentId: appointmentId || null,
+        startLocation: startLocation || null,
+        endLocation: endLocation || null,
+        miles: miles.toString(),
+        notes: notes || null,
+        tripDate,
+      });
+
+      res.status(201).json(entry);
+    } catch (error) {
+      console.error("Error creating mileage entry:", error);
+      res.status(500).json({ message: "Failed to create mileage entry" });
+    }
+  });
+
+  app.patch("/api/mileage/:id", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const id = parseInt(req.params.id);
+      const entry = await storage.updateMileageEntry(id, req.body, organizationId);
+      if (!entry) return res.status(404).json({ message: "Mileage entry not found" });
+      res.json(entry);
+    } catch (error) {
+      console.error("Error updating mileage entry:", error);
+      res.status(500).json({ message: "Failed to update mileage entry" });
+    }
+  });
+
+  app.delete("/api/mileage/:id", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteMileageEntry(id, organizationId);
+      if (!deleted) return res.status(404).json({ message: "Mileage entry not found" });
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting mileage entry:", error);
+      res.status(500).json({ message: "Failed to delete mileage entry" });
+    }
+  });
+
+  app.get("/api/mileage-rate/me", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const userId = (req.session as any).userId;
+      const rate = await storage.getMileageRate(organizationId, userId);
+      res.json(rate || { ratePerMile: "0.67" });
+    } catch (error) {
+      console.error("Error fetching mileage rate:", error);
+      res.status(500).json({ message: "Failed to fetch mileage rate" });
+    }
+  });
+
+  app.get("/api/mileage-rates", requireAuth, checkPermission("users", "edit"), async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const rates = await storage.getAllMileageRates(organizationId);
+      res.json(rates);
+    } catch (error) {
+      console.error("Error fetching mileage rates:", error);
+      res.status(500).json({ message: "Failed to fetch mileage rates" });
+    }
+  });
+
+  app.put("/api/mileage-rate/:userId", requireAuth, checkPermission("users", "edit"), async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const userId = parseInt(req.params.userId);
+      const { ratePerMile, effectiveDate, notes } = req.body;
+
+      if (!ratePerMile || parseFloat(ratePerMile) < 0) {
+        return res.status(400).json({ message: "A valid rate per mile is required" });
+      }
+
+      const rate = await storage.upsertMileageRate({
+        organizationId,
+        userId,
+        ratePerMile: ratePerMile.toString(),
+        effectiveDate: effectiveDate || null,
+        notes: notes || null,
+      });
+
+      res.json(rate);
+    } catch (error) {
+      console.error("Error updating mileage rate:", error);
+      res.status(500).json({ message: "Failed to update mileage rate" });
+    }
+  });
+
   // Payments API
   app.get("/api/payments", requireAuth, async (req, res) => {
     try {

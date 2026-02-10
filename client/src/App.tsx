@@ -31,6 +31,7 @@ import CheckInSheetsPage from "@/pages/check-in-sheets";
 import TimeClock from "@/pages/time-clock";
 import ArchivesPage from "@/pages/archives";
 import MyProfilePage from "@/pages/my-profile";
+import PetCratePage from "@/pages/pet-crate";
 import { SparkyButton } from "@/components/sparky-button";
 import NotFound from "@/pages/not-found";
 import SuperAdminLogin from "@/pages/super-admin-login";
@@ -68,7 +69,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Archive,
-  User
+  User,
+  Truck
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { 
@@ -90,6 +92,7 @@ const mainNavigationItems = [
   { path: "/recurring-schedules", label: "Recurring", icon: Repeat },
   { path: "/archives", label: "Archives", icon: Archive },
   { path: "/my-profile", label: "My Profile", icon: User },
+  { path: "/pet-crate", label: "Pet Crate", icon: Truck },
 ];
 
 // Additional items for sidebar (under "More")
@@ -378,6 +381,7 @@ function Router() {
             <Route path="/support" component={SupportPage} />
             <Route path="/help" component={HelpPage} />
             <Route path="/my-profile" component={MyProfilePage} />
+            <Route path="/pet-crate" component={PetCratePage} />
             <Route component={NotFound} />
           </Switch>
         </main>

@@ -1477,3 +1477,50 @@ export const insertEmployeeBenefitsSchema = createInsertSchema(employeeBenefits)
 
 export type InsertEmployeeBenefits = z.infer<typeof insertEmployeeBenefitsSchema>;
 export type EmployeeBenefits = typeof employeeBenefits.$inferSelect;
+
+export const mileageEntries = pgTable("mileage_entries", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  tripType: text("trip_type").notNull().default("delivery"),
+  petName: text("pet_name"),
+  clientName: text("client_name"),
+  appointmentId: integer("appointment_id"),
+  startLocation: text("start_location"),
+  endLocation: text("end_location"),
+  miles: numeric("miles").notNull(),
+  notes: text("notes"),
+  tripDate: text("trip_date").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const mileageRates = pgTable("mileage_rates", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  ratePerMile: numeric("rate_per_mile").notNull().default("0.67"),
+  effectiveDate: text("effective_date"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  unique("mileage_rates_org_user_unique").on(table.organizationId, table.userId),
+]);
+
+export const insertMileageEntrySchema = createInsertSchema(mileageEntries).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertMileageRateSchema = createInsertSchema(mileageRates).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertMileageEntry = z.infer<typeof insertMileageEntrySchema>;
+export type MileageEntry = typeof mileageEntries.$inferSelect;
+export type InsertMileageRate = z.infer<typeof insertMileageRateSchema>;
+export type MileageRate = typeof mileageRates.$inferSelect;

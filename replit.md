@@ -11,9 +11,12 @@ Preferred communication style: Simple, everyday language.
 **CRITICAL REQUIREMENT**: This is a live application being used by clients. No changes can be made to functionality, UI, or behavior without explicit user consent. All modifications must be approved before implementation.
 
 **Recent Changes (Feb 10, 2026)**:
+- **PET CRATE DELIVERY APP**: New companion app at `/pet-crate` for mobile delivery/pickup mileage tracking. Employees log trips (pickup/delivery/round-trip), enter miles, pet/client info, and locations. Mobile-first design with amber/orange theme.
+- **MILEAGE TRACKING SYSTEM**: New "Mileage" tab under Time Clock showing employee mileage entries, total miles, reimbursement calculations. Admin section for setting per-mile rates per employee and viewing all employee mileage.
+- **DATABASE TABLES**: Added `mileage_entries` (trip tracking) and `mileage_rates` (per-employee reimbursement rates with unique org+user constraint).
 - **BENEFITS & PTO SYSTEM**: Added employee benefits management with PTO rates, sick days, insurance (health/dental/vision), retirement plans. Admins manage via employee timesheet modal; employees view on My Profile page.
 - **MY PROFILE PAGE**: New page at `/my-profile` showing personal info, PTO/sick leave balances with progress bars, benefits details, and time-off request history. Accessible from sidebar and user dropdown.
-- **TIME-OFF REQUEST FIX**: Fixed cache invalidation so time-off requests populate correctly in admin views immediately after submission.
+- **TIME-OFF REQUEST FIX**: Fixed cache invalidation so time-off requests populate correctly in admin views immediately after submission. Fixed `storage.getUser` → `storage.getUserById` bug in approve/deny flow.
 - **SEARCH & FILTER ON TIMESHEETS**: Added search and status filter to Manage Requests and All Timesheets admin tabs.
 
 **Previous Changes (Aug 27, 2025)**:
