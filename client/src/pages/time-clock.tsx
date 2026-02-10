@@ -24,7 +24,8 @@ import {
   Shield,
   Users,
   Edit,
-  AlertTriangle
+  AlertTriangle,
+  Search
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -65,6 +66,9 @@ export default function TimeClockPage() {
     breakMinutes: 0,
     notes: "",
   });
+  const [timesheetSearch, setTimesheetSearch] = useState("");
+  const [requestSearch, setRequestSearch] = useState("");
+  const [requestStatusFilter, setRequestStatusFilter] = useState<string>("all");
   const [timeOffData, setTimeOffData] = useState({
     startDate: "",
     endDate: "",
@@ -665,8 +669,37 @@ export default function TimeClockPage() {
                 </CardHeader>
                 <CardContent>
                   {allTimeOffRequests && allTimeOffRequests.length > 0 ? (
+                    <>
+                      <div className="flex flex-col sm:flex-row gap-3 mb-4">
+                        <div className="relative flex-1">
+                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                          <Input
+                            placeholder="Search by employee name..."
+                            value={requestSearch}
+                            onChange={(e) => setRequestSearch(e.target.value)}
+                            className="pl-9"
+                          />
+                        </div>
+                        <Select value={requestStatusFilter} onValueChange={setRequestStatusFilter}>
+                          <SelectTrigger className="w-full sm:w-[160px]">
+                            <SelectValue placeholder="Filter status" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All Statuses</SelectItem>
+                            <SelectItem value="pending">Pending</SelectItem>
+                            <SelectItem value="approved">Approved</SelectItem>
+                            <SelectItem value="denied">Denied</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
                     <div className="space-y-3">
                       {allTimeOffRequests
+                        .filter((request) => {
+                          const name = request.user ? `${request.user.firstName || ''} ${request.user.lastName || ''} ${request.user.username}`.toLowerCase() : '';
+                          const matchesSearch = !requestSearch || name.includes(requestSearch.toLowerCase());
+                          const matchesStatus = requestStatusFilter === 'all' || request.status === requestStatusFilter;
+                          return matchesSearch && matchesStatus;
+                        })
                         .sort((a, b) => {
                           if (a.status === 'pending' && b.status !== 'pending') return -1;
                           if (a.status !== 'pending' && b.status === 'pending') return 1;
@@ -715,6 +748,7 @@ export default function TimeClockPage() {
                         </div>
                       ))}
                     </div>
+                    </>
                   ) : (
                     <p className="text-center text-muted-foreground py-8">No time off requests to manage.</p>
                   )}
@@ -734,9 +768,24 @@ export default function TimeClockPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
+                  <div className="relative mb-4">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Search by employee name..."
+                      value={timesheetSearch}
+                      onChange={(e) => setTimesheetSearch(e.target.value)}
+                      className="pl-9"
+                    />
+                  </div>
                   {groupedEmployees.length > 0 ? (
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                      {groupedEmployees.map((employee) => (
+                      {groupedEmployees
+                        .filter((employee) => {
+                          if (!timesheetSearch) return true;
+                          const name = employee.user ? `${employee.user.firstName || ''} ${employee.user.lastName || ''} ${employee.user.username}`.toLowerCase() : '';
+                          return name.includes(timesheetSearch.toLowerCase());
+                        })
+                        .map((employee) => (
                         <div 
                           key={employee.userId} 
                           className="p-4 bg-slate-50 rounded-lg border border-slate-200 hover:border-primary hover:bg-slate-100 cursor-pointer transition-all"
