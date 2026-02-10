@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, timestamp, boolean, varchar, jsonb, index, unique } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, timestamp, boolean, varchar, jsonb, index, unique, numeric } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -1449,3 +1449,31 @@ export type SparkyMessage = typeof sparkyMessages.$inferSelect;
 
 export type Payment = typeof payments.$inferSelect;
 export type Invoice = typeof invoices.$inferSelect;
+
+export const employeeBenefits = pgTable("employee_benefits", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  ptoRateHoursPerYear: numeric("pto_rate_hours_per_year").default("0"),
+  ptoUsedHours: numeric("pto_used_hours").default("0"),
+  sickDaysPerYear: numeric("sick_days_per_year").default("0"),
+  sickDaysUsed: numeric("sick_days_used").default("0"),
+  healthInsurance: text("health_insurance"),
+  dentalInsurance: text("dental_insurance"),
+  visionInsurance: text("vision_insurance"),
+  retirementPlan: text("retirement_plan"),
+  otherBenefits: text("other_benefits"),
+  notes: text("notes"),
+  effectiveDate: text("effective_date"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertEmployeeBenefitsSchema = createInsertSchema(employeeBenefits).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertEmployeeBenefits = z.infer<typeof insertEmployeeBenefitsSchema>;
+export type EmployeeBenefits = typeof employeeBenefits.$inferSelect;

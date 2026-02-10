@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { LogOut, Settings, PlayCircle, PauseCircle, Coffee } from "lucide-react";
+import { LogOut, Settings, PlayCircle, PauseCircle, Coffee, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -276,6 +276,10 @@ export default function UserProfileDropdown() {
             <ThemeSelector />
           </div>
 
+          <DropdownMenuItem onClick={() => setLocation("/my-profile")}>
+            <User className="mr-2 h-4 w-4" />
+            <span>My Profile</span>
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={handleNavigateToSettings}>
             <Settings className="mr-2 h-4 w-4" />
             <span>Settings</span>

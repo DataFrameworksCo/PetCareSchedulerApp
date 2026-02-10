@@ -4026,6 +4026,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Employee Benefits API
+  app.get("/api/employee-benefits/me", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const userId = (req.session as any).userId;
+      const benefits = await storage.getEmployeeBenefits(organizationId, userId);
+      res.json(benefits || null);
+    } catch (error) {
+      console.error("Error fetching employee benefits:", error);
+      res.status(500).json({ message: "Failed to fetch benefits" });
+    }
+  });
+
+  app.get("/api/employee-benefits", requireAuth, checkPermission("users", "edit"), async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const allBenefits = await storage.getAllEmployeeBenefits(organizationId);
+
+      const allUsers = await storage.getUsers(organizationId);
+      const userMap = new Map(allUsers.map(u => [u.id, u]));
+      const enriched = allBenefits.map(b => ({
+        ...b,
+        user: userMap.get(b.userId),
+      }));
+
+      res.json(enriched);
+    } catch (error) {
+      console.error("Error fetching all employee benefits:", error);
+      res.status(500).json({ message: "Failed to fetch benefits" });
+    }
+  });
+
+  app.get("/api/employee-benefits/:userId", requireAuth, checkPermission("users", "edit"), async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const userId = parseInt(req.params.userId);
+      const benefits = await storage.getEmployeeBenefits(organizationId, userId);
+      res.json(benefits || null);
+    } catch (error) {
+      console.error("Error fetching employee benefits:", error);
+      res.status(500).json({ message: "Failed to fetch benefits" });
+    }
+  });
+
+  app.put("/api/employee-benefits/:userId", requireAuth, checkPermission("users", "edit"), async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const userId = parseInt(req.params.userId);
+      const { ptoRateHoursPerYear, ptoUsedHours, sickDaysPerYear, sickDaysUsed, healthInsurance, dentalInsurance, visionInsurance, retirementPlan, otherBenefits, notes, effectiveDate } = req.body;
+
+      const benefits = await storage.upsertEmployeeBenefits({
+        organizationId,
+        userId,
+        ptoRateHoursPerYear: ptoRateHoursPerYear?.toString() || "0",
+        ptoUsedHours: ptoUsedHours?.toString() || "0",
+        sickDaysPerYear: sickDaysPerYear?.toString() || "0",
+        sickDaysUsed: sickDaysUsed?.toString() || "0",
+        healthInsurance: healthInsurance || null,
+        dentalInsurance: dentalInsurance || null,
+        visionInsurance: visionInsurance || null,
+        retirementPlan: retirementPlan || null,
+        otherBenefits: otherBenefits || null,
+        notes: notes || null,
+        effectiveDate: effectiveDate || null,
+      });
+
+      res.json(benefits);
+    } catch (error) {
+      console.error("Error updating employee benefits:", error);
+      res.status(500).json({ message: "Failed to update benefits" });
+    }
+  });
+
   // Payments API
   app.get("/api/payments", requireAuth, async (req, res) => {
     try {

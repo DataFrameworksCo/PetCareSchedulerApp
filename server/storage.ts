@@ -1,4 +1,4 @@
-import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, recurringAppointmentOverrides, appointmentReminders, kennels, kennelAssignments, staff, staffTimeOffRequests, timeClockEntries, sparkyConversations, sparkyMessages, payments, invoices, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type RecurringAppointmentOverride, type InsertRecurringAppointmentOverride, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment, type Staff, type InsertStaff, type StaffTimeOffRequest, type InsertStaffTimeOffRequest, type TimeClockEntry, type InsertTimeClockEntry, type SparkyConversation, type InsertSparkyConversation, type SparkyMessage, type InsertSparkyMessage, type Payment, type Invoice } from "@shared/schema";
+import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, recurringAppointmentOverrides, appointmentReminders, kennels, kennelAssignments, staff, staffTimeOffRequests, timeClockEntries, sparkyConversations, sparkyMessages, payments, invoices, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type RecurringAppointmentOverride, type InsertRecurringAppointmentOverride, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment, type Staff, type InsertStaff, type StaffTimeOffRequest, type InsertStaffTimeOffRequest, type TimeClockEntry, type InsertTimeClockEntry, type SparkyConversation, type InsertSparkyConversation, type SparkyMessage, type InsertSparkyMessage, type Payment, type Invoice, employeeBenefits, type EmployeeBenefits, type InsertEmployeeBenefits } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, gte, lte, sql, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -250,6 +250,11 @@ export interface IStorage {
   // User Time Off Requests (for users to request their own time off)
   getUserTimeOffRequests(organizationId: number, userId: number): Promise<StaffTimeOffRequest[]>;
   createUserTimeOffRequest(data: { organizationId: number; userId: number; startDate: string; endDate: string; reason: string; notes?: string }): Promise<StaffTimeOffRequest>;
+
+  // Employee Benefits
+  getEmployeeBenefits(organizationId: number, userId: number): Promise<EmployeeBenefits | undefined>;
+  getAllEmployeeBenefits(organizationId: number): Promise<EmployeeBenefits[]>;
+  upsertEmployeeBenefits(data: InsertEmployeeBenefits): Promise<EmployeeBenefits>;
 
   // Sparky AI Assistant
   getSparkyConversations(organizationId: number, userId: number): Promise<SparkyConversation[]>;
@@ -3419,6 +3424,40 @@ export class DatabaseStorage implements IStorage {
       .returning();
     
     return request;
+  }
+
+  // Employee Benefits Implementation
+  async getEmployeeBenefits(organizationId: number, userId: number): Promise<EmployeeBenefits | undefined> {
+    const [result] = await db.select()
+      .from(employeeBenefits)
+      .where(and(
+        eq(employeeBenefits.organizationId, organizationId),
+        eq(employeeBenefits.userId, userId)
+      ))
+      .limit(1);
+    return result;
+  }
+
+  async getAllEmployeeBenefits(organizationId: number): Promise<EmployeeBenefits[]> {
+    return await db.select()
+      .from(employeeBenefits)
+      .where(eq(employeeBenefits.organizationId, organizationId))
+      .orderBy(desc(employeeBenefits.createdAt));
+  }
+
+  async upsertEmployeeBenefits(data: InsertEmployeeBenefits): Promise<EmployeeBenefits> {
+    const existing = await this.getEmployeeBenefits(data.organizationId, data.userId);
+    if (existing) {
+      const [updated] = await db.update(employeeBenefits)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(employeeBenefits.id, existing.id))
+        .returning();
+      return updated;
+    }
+    const [created] = await db.insert(employeeBenefits)
+      .values(data)
+      .returning();
+    return created;
   }
 
   // Sparky AI Assistant Implementation

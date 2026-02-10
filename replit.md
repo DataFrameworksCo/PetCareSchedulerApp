@@ -10,7 +10,13 @@ Preferred communication style: Simple, everyday language.
 
 **CRITICAL REQUIREMENT**: This is a live application being used by clients. No changes can be made to functionality, UI, or behavior without explicit user consent. All modifications must be approved before implementation.
 
-**Recent Changes (Aug 27, 2025)**:
+**Recent Changes (Feb 10, 2026)**:
+- **BENEFITS & PTO SYSTEM**: Added employee benefits management with PTO rates, sick days, insurance (health/dental/vision), retirement plans. Admins manage via employee timesheet modal; employees view on My Profile page.
+- **MY PROFILE PAGE**: New page at `/my-profile` showing personal info, PTO/sick leave balances with progress bars, benefits details, and time-off request history. Accessible from sidebar and user dropdown.
+- **TIME-OFF REQUEST FIX**: Fixed cache invalidation so time-off requests populate correctly in admin views immediately after submission.
+- **SEARCH & FILTER ON TIMESHEETS**: Added search and status filter to Manage Requests and All Timesheets admin tabs.
+
+**Previous Changes (Aug 27, 2025)**:
 - **NAVIGATION OVERHAUL**: Replaced top navigation bar with collapsible left sidebar navigation for better desktop experience
 - **CHECK-IN SHEETS SYSTEM**: Added dedicated "Check-In Sheets" page for searching, filtering, and downloading appointment check-in sheets as PDFs
 - **PRINT SYSTEM CHANGE**: Print buttons now download PDF files instead of direct printing - users download the PDF and print it themselves for better control and compatibility

@@ -25,12 +25,13 @@ import {
   Users,
   Edit,
   AlertTriangle,
-  Search
+  Search,
+  Gift
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { TimeClockEntry, StaffTimeOffRequest, Location, User } from "@shared/schema";
+import { TimeClockEntry, StaffTimeOffRequest, Location, User, EmployeeBenefits } from "@shared/schema";
 import { format, differenceInMinutes, differenceInHours, startOfWeek, endOfWeek, parseISO } from "date-fns";
 
 interface TimeOffRequestWithUser extends StaffTimeOffRequest {
@@ -69,6 +70,20 @@ export default function TimeClockPage() {
   const [timesheetSearch, setTimesheetSearch] = useState("");
   const [requestSearch, setRequestSearch] = useState("");
   const [requestStatusFilter, setRequestStatusFilter] = useState<string>("all");
+  const [benefitsFormOpen, setBenefitsFormOpen] = useState(false);
+  const [benefitsFormData, setBenefitsFormData] = useState({
+    ptoRateHoursPerYear: "0",
+    ptoUsedHours: "0",
+    sickDaysPerYear: "0",
+    sickDaysUsed: "0",
+    healthInsurance: "",
+    dentalInsurance: "",
+    visionInsurance: "",
+    retirementPlan: "",
+    otherBenefits: "",
+    notes: "",
+    effectiveDate: "",
+  });
   const [timeOffData, setTimeOffData] = useState({
     startDate: "",
     endDate: "",
@@ -194,6 +209,8 @@ export default function TimeClockPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/my-time-off"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/staff/time-off"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/calendar/time-off"] });
       setTimeOffModalOpen(false);
       setTimeOffData({ startDate: "", endDate: "", reason: "vacation", notes: "" });
       toast({
@@ -205,6 +222,39 @@ export default function TimeClockPage() {
       toast({
         title: "Request Failed",
         description: error.message || "Failed to submit time off request",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const { data: employeeBenefitsData } = useQuery<EmployeeBenefits | null>({
+    queryKey: ["/api/employee-benefits", selectedEmployeeId],
+    queryFn: async () => {
+      if (!selectedEmployeeId) return null;
+      const res = await fetch(`/api/employee-benefits/${selectedEmployeeId}`);
+      if (!res.ok) return null;
+      return res.json();
+    },
+    enabled: isAdmin && !!selectedEmployeeId && employeeModalOpen,
+  });
+
+  const saveBenefitsMutation = useMutation({
+    mutationFn: async ({ userId, data }: { userId: number; data: typeof benefitsFormData }) => {
+      const response = await apiRequest("PUT", `/api/employee-benefits/${userId}`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/employee-benefits"] });
+      setBenefitsFormOpen(false);
+      toast({
+        title: "Benefits Updated",
+        description: "Employee benefits and PTO have been saved.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to save benefits",
         variant: "destructive",
       });
     },
@@ -291,7 +341,33 @@ export default function TimeClockPage() {
 
   const handleOpenEmployeeModal = (employee: EmployeeTimeData) => {
     setSelectedEmployeeId(employee.userId);
+    setBenefitsFormOpen(false);
     setEmployeeModalOpen(true);
+  };
+
+  const handleOpenBenefitsForm = () => {
+    if (employeeBenefitsData) {
+      setBenefitsFormData({
+        ptoRateHoursPerYear: employeeBenefitsData.ptoRateHoursPerYear || "0",
+        ptoUsedHours: employeeBenefitsData.ptoUsedHours || "0",
+        sickDaysPerYear: employeeBenefitsData.sickDaysPerYear || "0",
+        sickDaysUsed: employeeBenefitsData.sickDaysUsed || "0",
+        healthInsurance: employeeBenefitsData.healthInsurance || "",
+        dentalInsurance: employeeBenefitsData.dentalInsurance || "",
+        visionInsurance: employeeBenefitsData.visionInsurance || "",
+        retirementPlan: employeeBenefitsData.retirementPlan || "",
+        otherBenefits: employeeBenefitsData.otherBenefits || "",
+        notes: employeeBenefitsData.notes || "",
+        effectiveDate: employeeBenefitsData.effectiveDate || "",
+      });
+    } else {
+      setBenefitsFormData({
+        ptoRateHoursPerYear: "0", ptoUsedHours: "0", sickDaysPerYear: "0", sickDaysUsed: "0",
+        healthInsurance: "", dentalInsurance: "", visionInsurance: "", retirementPlan: "",
+        otherBenefits: "", notes: "", effectiveDate: "",
+      });
+    }
+    setBenefitsFormOpen(true);
   };
 
   const handleApproveFromModal = (request: TimeOffRequestWithUser) => {
@@ -1177,6 +1253,188 @@ export default function TimeClockPage() {
                     </div>
                   ))}
                 </div>
+              </div>
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="font-semibold text-lg flex items-center gap-2">
+                    <Gift className="h-5 w-5" />
+                    Benefits & PTO
+                  </h3>
+                  {!isOwnEmployee(selectedEmployee.userId) && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={handleOpenBenefitsForm}
+                    >
+                      <Edit className="h-4 w-4 mr-1" />
+                      {employeeBenefitsData ? "Edit Benefits" : "Set Up Benefits"}
+                    </Button>
+                  )}
+                </div>
+
+                {employeeBenefitsData ? (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="p-3 bg-blue-50 rounded-lg">
+                        <p className="text-xs text-blue-600 font-medium">PTO Hours/Year</p>
+                        <p className="text-lg font-bold text-blue-800">{employeeBenefitsData.ptoRateHoursPerYear || "0"}h</p>
+                        <p className="text-xs text-blue-600">{employeeBenefitsData.ptoUsedHours || "0"}h used</p>
+                      </div>
+                      <div className="p-3 bg-amber-50 rounded-lg">
+                        <p className="text-xs text-amber-600 font-medium">Sick Days/Year</p>
+                        <p className="text-lg font-bold text-amber-800">{employeeBenefitsData.sickDaysPerYear || "0"}</p>
+                        <p className="text-xs text-amber-600">{employeeBenefitsData.sickDaysUsed || "0"} used</p>
+                      </div>
+                    </div>
+                    {(employeeBenefitsData.healthInsurance || employeeBenefitsData.dentalInsurance || employeeBenefitsData.visionInsurance || employeeBenefitsData.retirementPlan) && (
+                      <div className="grid grid-cols-2 gap-2">
+                        {employeeBenefitsData.healthInsurance && (
+                          <div className="p-2 bg-slate-50 rounded text-sm">
+                            <span className="text-muted-foreground">Health: </span>
+                            <span className="font-medium">{employeeBenefitsData.healthInsurance}</span>
+                          </div>
+                        )}
+                        {employeeBenefitsData.dentalInsurance && (
+                          <div className="p-2 bg-slate-50 rounded text-sm">
+                            <span className="text-muted-foreground">Dental: </span>
+                            <span className="font-medium">{employeeBenefitsData.dentalInsurance}</span>
+                          </div>
+                        )}
+                        {employeeBenefitsData.visionInsurance && (
+                          <div className="p-2 bg-slate-50 rounded text-sm">
+                            <span className="text-muted-foreground">Vision: </span>
+                            <span className="font-medium">{employeeBenefitsData.visionInsurance}</span>
+                          </div>
+                        )}
+                        {employeeBenefitsData.retirementPlan && (
+                          <div className="p-2 bg-slate-50 rounded text-sm">
+                            <span className="text-muted-foreground">Retirement: </span>
+                            <span className="font-medium">{employeeBenefitsData.retirementPlan}</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground text-center py-4">No benefits configured for this employee.</p>
+                )}
+
+                {benefitsFormOpen && (
+                  <div className="mt-4 p-4 border rounded-lg bg-slate-50 space-y-4">
+                    <h4 className="font-semibold text-sm">Edit Benefits & PTO</h4>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs">PTO Hours/Year</Label>
+                        <Input
+                          type="number"
+                          step="0.5"
+                          value={benefitsFormData.ptoRateHoursPerYear}
+                          onChange={(e) => setBenefitsFormData({ ...benefitsFormData, ptoRateHoursPerYear: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">PTO Hours Used</Label>
+                        <Input
+                          type="number"
+                          step="0.5"
+                          value={benefitsFormData.ptoUsedHours}
+                          onChange={(e) => setBenefitsFormData({ ...benefitsFormData, ptoUsedHours: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Sick Days/Year</Label>
+                        <Input
+                          type="number"
+                          step="0.5"
+                          value={benefitsFormData.sickDaysPerYear}
+                          onChange={(e) => setBenefitsFormData({ ...benefitsFormData, sickDaysPerYear: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Sick Days Used</Label>
+                        <Input
+                          type="number"
+                          step="0.5"
+                          value={benefitsFormData.sickDaysUsed}
+                          onChange={(e) => setBenefitsFormData({ ...benefitsFormData, sickDaysUsed: e.target.value })}
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs">Health Insurance</Label>
+                        <Input
+                          placeholder="e.g., Blue Cross PPO"
+                          value={benefitsFormData.healthInsurance}
+                          onChange={(e) => setBenefitsFormData({ ...benefitsFormData, healthInsurance: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Dental Insurance</Label>
+                        <Input
+                          placeholder="e.g., Delta Dental"
+                          value={benefitsFormData.dentalInsurance}
+                          onChange={(e) => setBenefitsFormData({ ...benefitsFormData, dentalInsurance: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Vision Insurance</Label>
+                        <Input
+                          placeholder="e.g., VSP"
+                          value={benefitsFormData.visionInsurance}
+                          onChange={(e) => setBenefitsFormData({ ...benefitsFormData, visionInsurance: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Retirement Plan</Label>
+                        <Input
+                          placeholder="e.g., 401k with 4% match"
+                          value={benefitsFormData.retirementPlan}
+                          onChange={(e) => setBenefitsFormData({ ...benefitsFormData, retirementPlan: e.target.value })}
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Other Benefits</Label>
+                      <Textarea
+                        placeholder="Any additional benefits..."
+                        value={benefitsFormData.otherBenefits}
+                        onChange={(e) => setBenefitsFormData({ ...benefitsFormData, otherBenefits: e.target.value })}
+                        rows={2}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs">Effective Date</Label>
+                        <Input
+                          type="date"
+                          value={benefitsFormData.effectiveDate}
+                          onChange={(e) => setBenefitsFormData({ ...benefitsFormData, effectiveDate: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Notes</Label>
+                        <Input
+                          placeholder="Internal notes..."
+                          value={benefitsFormData.notes}
+                          onChange={(e) => setBenefitsFormData({ ...benefitsFormData, notes: e.target.value })}
+                        />
+                      </div>
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <Button variant="outline" size="sm" onClick={() => setBenefitsFormOpen(false)}>
+                        Cancel
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={() => saveBenefitsMutation.mutate({ userId: selectedEmployee.userId, data: benefitsFormData })}
+                        disabled={saveBenefitsMutation.isPending}
+                      >
+                        {saveBenefitsMutation.isPending ? "Saving..." : "Save Benefits"}
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
