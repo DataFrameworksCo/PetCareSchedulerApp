@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import {
   Truck,
   MapPin,
@@ -15,18 +17,25 @@ import {
   DollarSign,
   Navigation,
   PawPrint,
-  Package
+  Package,
+  Check,
+  ChevronsUpDown,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { MileageEntry, MileageRate } from "@shared/schema";
+import { MileageEntry, MileageRate, Client, Pet } from "@shared/schema";
 import { format } from "date-fns";
 
 export default function PetCratePage() {
   const { toast } = useToast();
   const { user: currentUser } = useAuth();
   const [showForm, setShowForm] = useState(false);
+  const [clientOpen, setClientOpen] = useState(false);
+  const [petOpen, setPetOpen] = useState(false);
+  const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
+  const [selectedPetId, setSelectedPetId] = useState<number | null>(null);
   const [formData, setFormData] = useState({
     tripType: "delivery",
     petName: "",
@@ -46,6 +55,56 @@ export default function PetCratePage() {
     queryKey: ["/api/mileage-rate/me"],
   });
 
+  const { data: clients = [] } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
+    enabled: showForm,
+  });
+
+  const { data: allPets = [] } = useQuery<Pet[]>({
+    queryKey: ["/api/pets"],
+    enabled: showForm,
+  });
+
+  const filteredPets = useMemo(() => {
+    if (selectedClientId) {
+      return allPets.filter((pet) => pet.clientId === selectedClientId && !pet.deceased);
+    }
+    return allPets.filter((pet) => !pet.deceased);
+  }, [allPets, selectedClientId]);
+
+  const sortedClients = useMemo(() => {
+    return [...clients].sort((a, b) => a.name.localeCompare(b.name));
+  }, [clients]);
+
+  const sortedPets = useMemo(() => {
+    return [...filteredPets].sort((a, b) => a.name.localeCompare(b.name));
+  }, [filteredPets]);
+
+  const handleClientSelect = (clientId: number) => {
+    const client = clients.find((c) => c.id === clientId);
+    setSelectedClientId(clientId);
+    setFormData({ ...formData, clientName: client?.name || "" });
+    setSelectedPetId(null);
+    setFormData((prev) => ({ ...prev, clientName: client?.name || "", petName: "" }));
+    setClientOpen(false);
+  };
+
+  const handlePetSelect = (petId: number) => {
+    const pet = allPets.find((p) => p.id === petId);
+    setSelectedPetId(petId);
+    if (pet) {
+      setFormData((prev) => ({ ...prev, petName: pet.name }));
+      if (!selectedClientId && pet.clientId) {
+        const client = clients.find((c) => c.id === pet.clientId);
+        if (client) {
+          setSelectedClientId(client.id);
+          setFormData((prev) => ({ ...prev, petName: pet.name, clientName: client.name }));
+        }
+      }
+    }
+    setPetOpen(false);
+  };
+
   const createMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
       const response = await apiRequest("POST", "/api/mileage", data);
@@ -54,6 +113,8 @@ export default function PetCratePage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/mileage/me"] });
       setShowForm(false);
+      setSelectedClientId(null);
+      setSelectedPetId(null);
       setFormData({
         tripType: "delivery",
         petName: "",
@@ -180,23 +241,101 @@ export default function PetCratePage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label>Pet Name</Label>
-                    <Input
-                      placeholder="Pet name"
-                      value={formData.petName}
-                      onChange={(e) => setFormData({ ...formData, petName: e.target.value })}
-                    />
-                  </div>
-                  <div>
-                    <Label>Client Name</Label>
-                    <Input
-                      placeholder="Client name"
-                      value={formData.clientName}
-                      onChange={(e) => setFormData({ ...formData, clientName: e.target.value })}
-                    />
-                  </div>
+                <div>
+                  <Label>Client</Label>
+                  <Popover open={clientOpen} onOpenChange={setClientOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={clientOpen}
+                        className="w-full justify-between font-normal"
+                      >
+                        {selectedClientId
+                          ? clients.find((c) => c.id === selectedClientId)?.name || "Select client..."
+                          : "Select client..."}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0" align="start">
+                      <Command>
+                        <CommandInput placeholder="Search clients..." />
+                        <CommandList>
+                          <CommandEmpty>No client found.</CommandEmpty>
+                          <CommandGroup>
+                            {sortedClients.map((client) => (
+                              <CommandItem
+                                key={client.id}
+                                value={client.name}
+                                onSelect={() => handleClientSelect(client.id)}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    selectedClientId === client.id ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                {client.name}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
+                <div>
+                  <Label>Pet</Label>
+                  <Popover open={petOpen} onOpenChange={setPetOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={petOpen}
+                        className="w-full justify-between font-normal"
+                      >
+                        {selectedPetId
+                          ? allPets.find((p) => p.id === selectedPetId)?.name || "Select pet..."
+                          : "Select pet..."}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0" align="start">
+                      <Command>
+                        <CommandInput placeholder="Search pets..." />
+                        <CommandList>
+                          <CommandEmpty>No pet found.</CommandEmpty>
+                          <CommandGroup>
+                            {sortedPets.map((pet) => {
+                              const owner = clients.find((c) => c.id === pet.clientId);
+                              return (
+                                <CommandItem
+                                  key={pet.id}
+                                  value={`${pet.name} ${owner?.name || ""}`}
+                                  onSelect={() => handlePetSelect(pet.id)}
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      selectedPetId === pet.id ? "opacity-100" : "opacity-0"
+                                    )}
+                                  />
+                                  <span>{pet.name}</span>
+                                  {owner && !selectedClientId && (
+                                    <span className="ml-1 text-xs text-gray-400">({owner.name})</span>
+                                  )}
+                                </CommandItem>
+                              );
+                            })}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                  {selectedClientId && filteredPets.length === 0 && (
+                    <p className="text-xs text-gray-400 mt-1">No pets found for this client</p>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
