@@ -3666,8 +3666,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const requestUser = updatedRequest.userId;
         
         // Get the user who made the request to get their name
-        const requestingUser = await storage.getUser(requestUser!);
-        const approverUser = await storage.getUser(userId);
+        const requestingUser = await storage.getUserById(requestUser!);
+        const approverUser = await storage.getUserById(userId);
         const userName = requestingUser ? `${requestingUser.firstName || ''} ${requestingUser.lastName || ''}`.trim() || requestingUser.username : 'Team member';
         const approverName = approverUser ? `${approverUser.firstName || ''} ${approverUser.lastName || ''}`.trim() || approverUser.username : 'Admin';
         
