@@ -128,13 +128,11 @@ function Router() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-blue-50">
         <div className="text-center">
-          <div className="relative">
-            <div className="w-16 h-16 bg-gradient-to-br from-blue-600 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-4 animate-bounce">
-              <PawPrint className="text-white h-8 w-8" />
-            </div>
-            <div className="absolute inset-0 w-16 h-16 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mx-auto"></div>
+          <div className="w-14 h-14 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-blue-200">
+            <PawPrint className="text-white h-7 w-7" />
           </div>
-          <p className="text-slate-600 mt-4">Loading Pet Scheduler Pro...</p>
+          <div className="w-8 h-8 border-2 border-blue-200 border-t-blue-500 rounded-full animate-spin mx-auto mb-3"></div>
+          <p className="text-sm text-slate-500">Loading...</p>
         </div>
       </div>
     );
@@ -155,14 +153,14 @@ function Router() {
     <div className="flex min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
       {/* Left Sidebar - Desktop */}
       <div className={cn(
-        "fixed left-0 top-0 z-50 h-full bg-white/95 backdrop-blur-md border-r border-slate-200/50 shadow-lg transition-all duration-300 hidden lg:flex flex-col",
+        "fixed left-0 top-0 z-50 h-full bg-white border-r border-slate-200/60 shadow-sm transition-all duration-300 hidden lg:flex flex-col",
         isSidebarCollapsed ? "w-16" : "w-64"
       )}>
         {/* Sidebar Header */}
-        <div className="flex items-center gap-3 p-4 border-b border-slate-200">
+        <div className="flex items-center gap-3 p-4 border-b border-slate-100">
           {!isSidebarCollapsed ? (
             <>
-              <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center shrink-0 shadow-sm shadow-blue-200">
                 <PawPrint className="text-white" size={16} />
               </div>
               <div className="flex-1 min-w-0">
@@ -174,21 +172,21 @@ function Router() {
                 variant="ghost"
                 size="icon"
                 onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-                className="shrink-0 h-8 w-8"
+                className="shrink-0 h-7 w-7 text-slate-400 hover:text-slate-600"
               >
                 <ChevronLeft size={14} />
               </Button>
             </>
           ) : (
             <div className="flex flex-col items-center w-full">
-              <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center mb-2">
+              <div className="w-9 h-9 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center mb-2 shadow-sm shadow-blue-200">
                 <PawPrint className="text-white" size={16} />
               </div>
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-                className="h-8 w-8"
+                className="h-7 w-7 text-slate-400 hover:text-slate-600"
               >
                 <ChevronRight size={14} />
               </Button>
@@ -197,65 +195,62 @@ function Router() {
         </div>
 
         {/* Sidebar Navigation */}
-        <div className="flex-1 overflow-y-auto py-4">
-          <div className="space-y-2 px-3">
-            {/* Main Navigation Items */}
+        <div className="flex-1 overflow-y-auto py-3">
+          <div className="space-y-0.5 px-3">
             {mainNavigationItems.map((item) => {
               const Icon = item.icon;
               const isItemActive = isActive(item.path);
               return (
                 <Link key={item.path} href={item.path}>
                   <div className={cn(
-                    "flex items-center space-x-3 px-3 py-2 rounded-lg transition-all duration-200 cursor-pointer group",
+                    "flex items-center space-x-3 px-3 py-2.5 rounded-lg transition-all duration-150 cursor-pointer",
                     isItemActive 
-                      ? "bg-blue-50 text-blue-600 shadow-sm" 
-                      : "text-slate-600 hover:text-blue-600 hover:bg-slate-50"
+                      ? "bg-blue-50 text-blue-600 font-semibold" 
+                      : "text-slate-500 hover:text-slate-800 hover:bg-slate-50/80"
                   )}>
-                    <Icon size={20} className="shrink-0" />
-                    {!isSidebarCollapsed && <span className="font-medium">{item.label}</span>}
+                    <Icon size={18} className="shrink-0" />
+                    {!isSidebarCollapsed && <span className="text-[13px]">{item.label}</span>}
                   </div>
                 </Link>
               );
             })}
 
-            {/* Separator */}
-            <div className="my-4 border-t border-slate-200"></div>
+            <div className="my-3 border-t border-slate-100"></div>
 
-            {/* More Section - Collapsible */}
             <div>
               <button
                 onClick={() => setMoreExpanded(!moreExpanded)}
                 className={cn(
-                  "w-full flex items-center justify-between px-3 py-2 rounded-lg transition-all duration-200 cursor-pointer",
+                  "w-full flex items-center justify-between px-3 py-2.5 rounded-lg transition-all duration-150 cursor-pointer",
                   otherNavigationItems.some(item => isActive(item.path))
                     ? "bg-blue-50 text-blue-600"
-                    : "text-slate-600 hover:text-blue-600 hover:bg-slate-50"
+                    : "text-slate-500 hover:text-slate-800 hover:bg-slate-50/80"
                 )}
               >
                 <div className="flex items-center space-x-3">
-                  <MoreHorizontal size={20} className="shrink-0" />
-                  {!isSidebarCollapsed && <span className="font-medium">More</span>}
+                  <MoreHorizontal size={18} className="shrink-0" />
+                  {!isSidebarCollapsed && <span className="text-[13px] font-medium">More</span>}
                 </div>
                 {!isSidebarCollapsed && (
-                  moreExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />
+                  <ChevronDown size={14} className={cn("transition-transform duration-200", moreExpanded ? "rotate-0" : "-rotate-90")} />
                 )}
               </button>
               
               {moreExpanded && !isSidebarCollapsed && (
-                <div className="ml-4 mt-1 space-y-1">
+                <div className="ml-3 mt-0.5 space-y-0.5 border-l-2 border-slate-100 pl-3">
                   {otherNavigationItems.map((item) => {
                     const Icon = item.icon;
                     const isItemActive = isActive(item.path);
                     return (
                       <Link key={item.path} href={item.path}>
                         <div className={cn(
-                          "flex items-center space-x-3 px-3 py-2 rounded-lg transition-all duration-200 cursor-pointer group text-sm",
+                          "flex items-center space-x-3 px-3 py-2 rounded-lg transition-all duration-150 cursor-pointer",
                           isItemActive 
-                            ? "bg-blue-50 text-blue-600 shadow-sm" 
-                            : "text-slate-600 hover:text-blue-600 hover:bg-slate-50"
+                            ? "bg-blue-50 text-blue-600 font-semibold" 
+                            : "text-slate-400 hover:text-slate-700 hover:bg-slate-50/80"
                         )}>
-                          <Icon size={18} className="shrink-0" />
-                          <span className="font-medium">{item.label}</span>
+                          <Icon size={16} className="shrink-0" />
+                          <span className="text-[13px]">{item.label}</span>
                         </div>
                       </Link>
                     );
@@ -268,50 +263,48 @@ function Router() {
       </div>
 
       {/* Top Bar - Mobile */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/50 shadow-sm">
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-white border-b border-slate-100 shadow-sm">
         <div className="flex items-center justify-between px-4 py-3">
-          {/* Logo */}
-          <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
-              <PawPrint className="text-white" size={16} />
+          <div className="flex items-center space-x-2.5">
+            <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-sm shadow-blue-200">
+              <PawPrint className="text-white" size={14} />
             </div>
-            <h1 className="text-lg font-bold text-slate-800">
+            <h1 className="text-base font-bold text-slate-800">
               {organization?.name || "Pet Scheduler Pro"}
             </h1>
           </div>
 
-          {/* Right Side */}
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2">
             <LocationSwitcher variant="minimal" />
             <Button 
               variant="ghost" 
               size="icon"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className="h-9 w-9 text-slate-500"
             >
-              {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+              {isMobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
             </Button>
             <NotificationsDropdown />
             <UserProfileDropdown />
           </div>
         </div>
 
-        {/* Mobile Menu */}
         {isMobileMenuOpen && (
-          <div className="bg-white border-t border-slate-200 shadow-lg">
-            <div className="px-4 py-2 space-y-1">
+          <div className="bg-white border-t border-slate-100 shadow-lg max-h-[70vh] overflow-y-auto">
+            <div className="px-3 py-2 space-y-0.5">
               {[...mainNavigationItems, ...otherNavigationItems].map((item) => {
                 const Icon = item.icon;
                 const isItemActive = isActive(item.path);
                 return (
                   <Link key={item.path} href={item.path} onClick={() => setIsMobileMenuOpen(false)}>
                     <div className={cn(
-                      "flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200 cursor-pointer",
+                      "flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-150 cursor-pointer",
                       isItemActive 
-                        ? "bg-blue-50 text-blue-600" 
-                        : "text-slate-600 hover:bg-slate-50"
+                        ? "bg-blue-50 text-blue-600 font-semibold" 
+                        : "text-slate-500 hover:bg-slate-50 active:bg-slate-100"
                     )}>
-                      <Icon size={20} />
-                      <span className="font-medium">{item.label}</span>
+                      <Icon size={18} />
+                      <span className="text-sm">{item.label}</span>
                     </div>
                   </Link>
                 );
@@ -328,9 +321,9 @@ function Router() {
         isSidebarCollapsed ? "lg:ml-16" : "lg:ml-64"
       )}>
         {/* Top Header - Desktop */}
-        <div className="hidden lg:flex items-center justify-between px-6 py-4 bg-white/50 backdrop-blur-sm border-b border-slate-200/50">
+        <div className="hidden lg:flex items-center justify-between px-6 py-3.5 bg-white/80 backdrop-blur-sm border-b border-slate-100">
           <div className="flex items-center space-x-4">
-            <h2 className="text-xl font-semibold text-slate-800">
+            <h2 className="text-lg font-semibold text-slate-800">
               {mainNavigationItems.find(item => isActive(item.path))?.label ||
                otherNavigationItems.find(item => isActive(item.path))?.label ||
                'Dashboard'}
@@ -339,12 +332,11 @@ function Router() {
           
           <div className="flex items-center space-x-3">
             <LocationSwitcher showLabel={false} variant="minimal" />
-            {/* Desktop search */}
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={16} />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={14} />
               <input 
                 placeholder="Search..." 
-                className="pl-9 pr-4 py-2 bg-slate-100 border-0 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 w-64"
+                className="pl-9 pr-4 py-2 bg-slate-50 border border-slate-200/60 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 w-56 transition-all placeholder:text-slate-400"
               />
             </div>
             <NotificationsDropdown />
@@ -388,21 +380,22 @@ function Router() {
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg">
-        <div className="flex items-center justify-around px-1 py-1">
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-slate-100 shadow-sm">
+        <div className="flex items-center justify-around px-2 py-1.5">
           {mainNavigationItems.slice(0, 4).map((item) => {
             const Icon = item.icon;
             const isItemActive = isActive(item.path);
             return (
               <Link key={item.path} href={item.path}>
                 <div className={cn(
-                  "flex flex-col items-center justify-center px-2 py-2 rounded-xl transition-all duration-200 cursor-pointer min-w-0 touch-manipulation min-h-[60px] flex-1",
+                  "flex flex-col items-center justify-center px-3 py-2 rounded-xl transition-all duration-150 cursor-pointer min-w-0 touch-manipulation min-h-[52px] flex-1",
                   isItemActive 
-                    ? "text-blue-600 bg-blue-50" 
-                    : "text-slate-500 hover:text-slate-700 active:bg-slate-50"
+                    ? "text-blue-600" 
+                    : "text-slate-400 active:text-slate-600"
                 )}>
-                  <Icon size={22} className="mb-1" />
-                  <span className="text-[10px] font-medium truncate leading-tight">{item.label}</span>
+                  <Icon size={20} className="mb-0.5" />
+                  <span className={cn("text-[10px] truncate leading-tight", isItemActive ? "font-semibold" : "font-medium")}>{item.label}</span>
+                  {isItemActive && <div className="w-1 h-1 bg-blue-500 rounded-full mt-0.5" />}
                 </div>
               </Link>
             );
