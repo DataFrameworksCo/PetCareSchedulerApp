@@ -1524,3 +1524,33 @@ export type InsertMileageEntry = z.infer<typeof insertMileageEntrySchema>;
 export type MileageEntry = typeof mileageEntries.$inferSelect;
 export type InsertMileageRate = z.infer<typeof insertMileageRateSchema>;
 export type MileageRate = typeof mileageRates.$inferSelect;
+
+export const payrollPeriods = pgTable("payroll_periods", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  weekStart: text("week_start").notNull(),
+  weekEnd: text("week_end").notNull(),
+  totalHours: numeric("total_hours").notNull().default("0"),
+  regularHours: numeric("regular_hours").notNull().default("0"),
+  overtimeHours: numeric("overtime_hours").notNull().default("0"),
+  payRate: numeric("pay_rate").notNull().default("0"),
+  payType: text("pay_type").notNull().default("hourly"),
+  grossPay: numeric("gross_pay").notNull().default("0"),
+  status: text("status").notNull().default("draft"),
+  notes: text("notes"),
+  processedBy: integer("processed_by").references(() => users.id),
+  processedAt: timestamp("processed_at"),
+  paidAt: timestamp("paid_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertPayrollPeriodSchema = createInsertSchema(payrollPeriods).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertPayrollPeriod = z.infer<typeof insertPayrollPeriodSchema>;
+export type PayrollPeriod = typeof payrollPeriods.$inferSelect;
