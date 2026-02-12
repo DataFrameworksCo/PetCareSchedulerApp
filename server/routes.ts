@@ -4289,8 +4289,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = (req.session as any).userId;
       const { tripType, petName, clientName, appointmentId, startLocation, endLocation, miles, notes, tripDate } = req.body;
 
-      if (!miles || !tripDate) {
-        return res.status(400).json({ message: "Miles and trip date are required" });
+      if (!tripDate) {
+        return res.status(400).json({ message: "Trip date is required" });
       }
 
       const entry = await storage.createMileageEntry({
@@ -4302,7 +4302,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         appointmentId: appointmentId || null,
         startLocation: startLocation || null,
         endLocation: endLocation || null,
-        miles: miles.toString(),
+        miles: miles ? miles.toString() : "0",
         notes: notes || null,
         tripDate,
       });
@@ -4345,7 +4345,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const organizationId = (req.session as any).organizationId;
       const userId = (req.session as any).userId;
       const rate = await storage.getMileageRate(organizationId, userId);
-      res.json(rate || { ratePerMile: "0.67" });
+      const tripSettings = await storage.getTripCostSettings(organizationId);
+      const costPerTrip = tripSettings?.mode === "employee"
+        ? parseFloat(rate?.costPerTrip || "0")
+        : parseFloat(tripSettings?.companyCostPerTrip || "0");
+      res.json({
+        ...(rate || { ratePerMile: "0.67", costPerTrip: "0" }),
+        tripCostMode: tripSettings?.mode || "company",
+        effectiveCostPerTrip: costPerTrip.toString(),
+      });
     } catch (error) {
       console.error("Error fetching mileage rate:", error);
       res.status(500).json({ message: "Failed to fetch mileage rate" });
@@ -4367,16 +4375,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const organizationId = (req.session as any).organizationId;
       const userId = parseInt(req.params.userId);
-      const { ratePerMile, effectiveDate, notes } = req.body;
-
-      if (!ratePerMile || parseFloat(ratePerMile) < 0) {
-        return res.status(400).json({ message: "A valid rate per mile is required" });
-      }
+      const { ratePerMile, costPerTrip, effectiveDate, notes } = req.body;
 
       const rate = await storage.upsertMileageRate({
         organizationId,
         userId,
-        ratePerMile: ratePerMile.toString(),
+        ratePerMile: ratePerMile?.toString() || "0.67",
+        costPerTrip: costPerTrip?.toString() || "0",
         effectiveDate: effectiveDate || null,
         notes: notes || null,
       });
@@ -4385,6 +4390,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating mileage rate:", error);
       res.status(500).json({ message: "Failed to update mileage rate" });
+    }
+  });
+
+  app.get("/api/trip-cost-settings", requireAuth, async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const settings = await storage.getTripCostSettings(organizationId);
+      res.json(settings || { mode: "company", companyCostPerTrip: "0", organizationId });
+    } catch (error) {
+      console.error("Error fetching trip cost settings:", error);
+      res.status(500).json({ message: "Failed to fetch trip cost settings" });
+    }
+  });
+
+  app.put("/api/trip-cost-settings", requireAuth, checkPermission("users", "edit"), async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const { mode, companyCostPerTrip } = req.body;
+
+      if (!mode || !["company", "employee"].includes(mode)) {
+        return res.status(400).json({ message: "Mode must be 'company' or 'employee'" });
+      }
+
+      const settings = await storage.upsertTripCostSettings({
+        organizationId,
+        mode,
+        companyCostPerTrip: companyCostPerTrip?.toString() || "0",
+      });
+
+      res.json(settings);
+    } catch (error) {
+      console.error("Error updating trip cost settings:", error);
+      res.status(500).json({ message: "Failed to update trip cost settings" });
+    }
+  });
+
+  app.patch("/api/mileage/:id/admin", requireAuth, checkPermission("users", "edit"), async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const id = parseInt(req.params.id);
+      const { miles } = req.body;
+
+      const entry = await storage.updateMileageEntry(id, { miles: miles?.toString() || "0" }, organizationId);
+      if (!entry) return res.status(404).json({ message: "Mileage entry not found" });
+      res.json(entry);
+    } catch (error) {
+      console.error("Error updating mileage entry miles:", error);
+      res.status(500).json({ message: "Failed to update mileage entry" });
     }
   });
 

@@ -15,7 +15,6 @@ import {
   Plus,
   History,
   DollarSign,
-  Navigation,
   PawPrint,
   Package,
   Check,
@@ -26,7 +25,7 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { MileageEntry, MileageRate, Client, Pet } from "@shared/schema";
+import { MileageEntry, Client, Pet } from "@shared/schema";
 import { format } from "date-fns";
 
 export default function PetCratePage() {
@@ -43,7 +42,6 @@ export default function PetCratePage() {
     clientName: "",
     startLocation: "",
     endLocation: "",
-    miles: "",
     notes: "",
     tripDate: format(new Date(), "yyyy-MM-dd"),
   });
@@ -52,7 +50,7 @@ export default function PetCratePage() {
     queryKey: ["/api/mileage/me"],
   });
 
-  const { data: myRate } = useQuery<MileageRate | { ratePerMile: string }>({
+  const { data: myRate } = useQuery<any>({
     queryKey: ["/api/mileage-rate/me"],
   });
 
@@ -121,11 +119,10 @@ export default function PetCratePage() {
         clientName: "",
         startLocation: "",
         endLocation: "",
-        miles: "",
         notes: "",
         tripDate: format(new Date(), "yyyy-MM-dd"),
       });
-      toast({ title: "Trip Logged", description: "Your mileage has been recorded successfully." });
+      toast({ title: "Trip Logged", description: "Your trip has been recorded successfully." });
     },
     onError: (error: any) => {
       toast({ title: "Error", description: error.message || "Failed to log trip", variant: "destructive" });
@@ -139,7 +136,7 @@ export default function PetCratePage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/mileage/me"] });
-      toast({ title: "Entry Deleted", description: "Mileage entry removed." });
+      toast({ title: "Entry Deleted", description: "Trip entry removed." });
     },
     onError: (error: any) => {
       toast({ title: "Error", description: error.message || "Failed to delete entry", variant: "destructive" });
@@ -148,16 +145,12 @@ export default function PetCratePage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.miles || parseFloat(formData.miles) <= 0) {
-      toast({ title: "Error", description: "Please enter valid miles", variant: "destructive" });
-      return;
-    }
     createMutation.mutate(formData);
   };
 
-  const ratePerMile = parseFloat(myRate?.ratePerMile || "0.67");
-  const totalMiles = myEntries?.reduce((sum, e) => sum + parseFloat(e.miles), 0) || 0;
-  const totalReimbursement = totalMiles * ratePerMile;
+  const costPerTrip = parseFloat(myRate?.effectiveCostPerTrip || "0");
+  const totalTrips = myEntries?.length || 0;
+  const totalCost = totalTrips * costPerTrip;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-amber-50/80 to-orange-50/60">
@@ -167,7 +160,7 @@ export default function PetCratePage() {
             <Package className="h-7 w-7 text-white" />
           </div>
           <h1 className="text-2xl font-bold text-slate-800">Pet Crate</h1>
-          <p className="text-sm text-amber-600/80 mt-1">Delivery & Pickup Mileage Tracker</p>
+          <p className="text-sm text-amber-600/80 mt-1">Delivery & Pickup Trip Tracker</p>
           {currentUser && (
             <p className="text-xs text-slate-400 mt-1">
               Logged in as {currentUser.firstName || currentUser.username}
@@ -176,13 +169,22 @@ export default function PetCratePage() {
         </div>
 
         <div className="grid grid-cols-3 gap-3">
+          <Card className="bg-white/90 backdrop-blur-sm border-blue-100 shadow-sm">
+            <CardContent className="p-4 text-center">
+              <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mx-auto mb-2">
+                <Truck className="h-4 w-4 text-blue-600" />
+              </div>
+              <p className="text-xl font-bold text-slate-800">{totalTrips}</p>
+              <p className="text-[11px] text-slate-400 font-medium">Total Trips</p>
+            </CardContent>
+          </Card>
           <Card className="bg-white/90 backdrop-blur-sm border-amber-100 shadow-sm">
             <CardContent className="p-4 text-center">
               <div className="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center mx-auto mb-2">
-                <Navigation className="h-4 w-4 text-amber-600" />
+                <DollarSign className="h-4 w-4 text-amber-600" />
               </div>
-              <p className="text-xl font-bold text-slate-800">{totalMiles.toFixed(1)}</p>
-              <p className="text-[11px] text-slate-400 font-medium">Total Miles</p>
+              <p className="text-xl font-bold text-amber-700">${costPerTrip.toFixed(2)}</p>
+              <p className="text-[11px] text-slate-400 font-medium">Per Trip</p>
             </CardContent>
           </Card>
           <Card className="bg-white/90 backdrop-blur-sm border-emerald-100 shadow-sm">
@@ -190,17 +192,8 @@ export default function PetCratePage() {
               <div className="w-8 h-8 bg-emerald-100 rounded-lg flex items-center justify-center mx-auto mb-2">
                 <DollarSign className="h-4 w-4 text-emerald-600" />
               </div>
-              <p className="text-xl font-bold text-emerald-700">${totalReimbursement.toFixed(2)}</p>
-              <p className="text-[11px] text-slate-400 font-medium">Reimbursement</p>
-            </CardContent>
-          </Card>
-          <Card className="bg-white/90 backdrop-blur-sm border-blue-100 shadow-sm">
-            <CardContent className="p-4 text-center">
-              <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mx-auto mb-2">
-                <Truck className="h-4 w-4 text-blue-600" />
-              </div>
-              <p className="text-xl font-bold text-slate-800">{myEntries?.length || 0}</p>
-              <p className="text-[11px] text-slate-400 font-medium">Total Trips</p>
+              <p className="text-xl font-bold text-emerald-700">${totalCost.toFixed(2)}</p>
+              <p className="text-[11px] text-slate-400 font-medium">Total Cost</p>
             </CardContent>
           </Card>
         </div>
@@ -371,25 +364,6 @@ export default function PetCratePage() {
                 </div>
 
                 <div>
-                  <Label className="text-xs font-medium text-slate-600">Miles Driven *</Label>
-                  <Input
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    placeholder="Enter miles"
-                    value={formData.miles}
-                    onChange={(e) => setFormData({ ...formData, miles: e.target.value })}
-                    className="mt-1.5 text-lg h-12 font-semibold"
-                    required
-                  />
-                  {formData.miles && parseFloat(formData.miles) > 0 && (
-                    <p className="text-xs text-emerald-600 mt-1.5 font-medium">
-                      Estimated reimbursement: ${(parseFloat(formData.miles) * ratePerMile).toFixed(2)} (${ratePerMile}/mi)
-                    </p>
-                  )}
-                </div>
-
-                <div>
                   <Label className="text-xs font-medium text-slate-600">Notes</Label>
                   <Textarea
                     placeholder="Any additional notes..."
@@ -478,8 +452,10 @@ export default function PetCratePage() {
                       {entry.notes && <p className="text-[11px] text-slate-400 mt-1 truncate">{entry.notes}</p>}
                     </div>
                     <div className="text-right ml-3 flex-shrink-0">
-                      <p className="font-bold text-slate-800 text-sm">{parseFloat(entry.miles).toFixed(1)} mi</p>
-                      <p className="text-[11px] text-emerald-600 font-medium">${(parseFloat(entry.miles) * ratePerMile).toFixed(2)}</p>
+                      {parseFloat(entry.miles) > 0 && (
+                        <p className="text-xs text-slate-500">{parseFloat(entry.miles).toFixed(1)} mi</p>
+                      )}
+                      <p className="font-bold text-emerald-600 text-sm">${costPerTrip.toFixed(2)}</p>
                       <button
                         onClick={() => {
                           if (confirm("Delete this trip entry?")) {
@@ -506,9 +482,11 @@ export default function PetCratePage() {
           </CardContent>
         </Card>
 
-        <div className="text-center text-xs text-slate-400 pb-6 pt-1">
-          Your rate: ${ratePerMile}/mile
-        </div>
+        {costPerTrip > 0 && (
+          <div className="text-center text-xs text-slate-400 pb-6 pt-1">
+            Cost per trip: ${costPerTrip.toFixed(2)}
+          </div>
+        )}
       </div>
     </div>
   );

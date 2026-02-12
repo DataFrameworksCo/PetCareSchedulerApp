@@ -1488,7 +1488,7 @@ export const mileageEntries = pgTable("mileage_entries", {
   appointmentId: integer("appointment_id"),
   startLocation: text("start_location"),
   endLocation: text("end_location"),
-  miles: numeric("miles").notNull(),
+  miles: numeric("miles").notNull().default("0"),
   notes: text("notes"),
   tripDate: text("trip_date").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
@@ -1500,6 +1500,7 @@ export const mileageRates = pgTable("mileage_rates", {
   organizationId: integer("organization_id").notNull().references(() => organizations.id),
   userId: integer("user_id").notNull().references(() => users.id),
   ratePerMile: numeric("rate_per_mile").notNull().default("0.67"),
+  costPerTrip: numeric("cost_per_trip").default("0"),
   effectiveDate: text("effective_date"),
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow(),
@@ -1507,6 +1508,15 @@ export const mileageRates = pgTable("mileage_rates", {
 }, (table) => [
   unique("mileage_rates_org_user_unique").on(table.organizationId, table.userId),
 ]);
+
+export const tripCostSettings = pgTable("trip_cost_settings", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  mode: text("mode").notNull().default("company"),
+  companyCostPerTrip: numeric("company_cost_per_trip").notNull().default("0"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
 
 export const insertMileageEntrySchema = createInsertSchema(mileageEntries).omit({
   id: true,
@@ -1524,6 +1534,15 @@ export type InsertMileageEntry = z.infer<typeof insertMileageEntrySchema>;
 export type MileageEntry = typeof mileageEntries.$inferSelect;
 export type InsertMileageRate = z.infer<typeof insertMileageRateSchema>;
 export type MileageRate = typeof mileageRates.$inferSelect;
+
+export const insertTripCostSettingsSchema = createInsertSchema(tripCostSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertTripCostSettings = z.infer<typeof insertTripCostSettingsSchema>;
+export type TripCostSettings = typeof tripCostSettings.$inferSelect;
 
 export const payrollPeriods = pgTable("payroll_periods", {
   id: serial("id").primaryKey(),

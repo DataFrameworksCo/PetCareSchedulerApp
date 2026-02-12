@@ -1,4 +1,4 @@
-import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, recurringAppointmentOverrides, appointmentReminders, kennels, kennelAssignments, staff, staffTimeOffRequests, timeClockEntries, sparkyConversations, sparkyMessages, payments, invoices, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type RecurringAppointmentOverride, type InsertRecurringAppointmentOverride, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment, type Staff, type InsertStaff, type StaffTimeOffRequest, type InsertStaffTimeOffRequest, type TimeClockEntry, type InsertTimeClockEntry, type SparkyConversation, type InsertSparkyConversation, type SparkyMessage, type InsertSparkyMessage, type Payment, type Invoice, employeeBenefits, type EmployeeBenefits, type InsertEmployeeBenefits, mileageEntries, mileageRates, type MileageEntry, type InsertMileageEntry, type MileageRate, type InsertMileageRate, payrollPeriods, type PayrollPeriod, type InsertPayrollPeriod } from "@shared/schema";
+import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, recurringAppointmentOverrides, appointmentReminders, kennels, kennelAssignments, staff, staffTimeOffRequests, timeClockEntries, sparkyConversations, sparkyMessages, payments, invoices, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type RecurringAppointmentOverride, type InsertRecurringAppointmentOverride, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment, type Staff, type InsertStaff, type StaffTimeOffRequest, type InsertStaffTimeOffRequest, type TimeClockEntry, type InsertTimeClockEntry, type SparkyConversation, type InsertSparkyConversation, type SparkyMessage, type InsertSparkyMessage, type Payment, type Invoice, employeeBenefits, type EmployeeBenefits, type InsertEmployeeBenefits, mileageEntries, mileageRates, type MileageEntry, type InsertMileageEntry, type MileageRate, type InsertMileageRate, payrollPeriods, type PayrollPeriod, type InsertPayrollPeriod, tripCostSettings, type TripCostSettings, type InsertTripCostSettings } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, gte, lte, sql, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -265,6 +265,9 @@ export interface IStorage {
   getMileageRate(organizationId: number, userId: number): Promise<MileageRate | undefined>;
   upsertMileageRate(data: InsertMileageRate): Promise<MileageRate>;
   getAllMileageRates(organizationId: number): Promise<MileageRate[]>;
+
+  getTripCostSettings(organizationId: number): Promise<TripCostSettings | undefined>;
+  upsertTripCostSettings(data: InsertTripCostSettings): Promise<TripCostSettings>;
 
   // Sparky AI Assistant
   getSparkyConversations(organizationId: number, userId: number): Promise<SparkyConversation[]>;
@@ -3601,6 +3604,21 @@ export class DatabaseStorage implements IStorage {
 
   async getAllMileageRates(organizationId: number): Promise<MileageRate[]> {
     return await db.select().from(mileageRates).where(eq(mileageRates.organizationId, organizationId));
+  }
+
+  async getTripCostSettings(organizationId: number): Promise<TripCostSettings | undefined> {
+    const [result] = await db.select().from(tripCostSettings).where(eq(tripCostSettings.organizationId, organizationId)).limit(1);
+    return result;
+  }
+
+  async upsertTripCostSettings(data: InsertTripCostSettings): Promise<TripCostSettings> {
+    const existing = await this.getTripCostSettings(data.organizationId);
+    if (existing) {
+      const [updated] = await db.update(tripCostSettings).set({ ...data, updatedAt: new Date() }).where(eq(tripCostSettings.id, existing.id)).returning();
+      return updated;
+    }
+    const [created] = await db.insert(tripCostSettings).values(data).returning();
+    return created;
   }
 
   // Payroll Periods
