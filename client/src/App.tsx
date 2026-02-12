@@ -29,6 +29,7 @@ import StaffManagement from "@/pages/staff-management";
 import BoardingCalendar from "@/pages/boarding-calendar";
 import CheckInSheetsPage from "@/pages/check-in-sheets";
 import TimeClock from "@/pages/time-clock";
+import HRPayrollPage from "@/pages/hr-payroll";
 import ArchivesPage from "@/pages/archives";
 import MyProfilePage from "@/pages/my-profile";
 import PetCratePage from "@/pages/pet-crate";
@@ -70,7 +71,8 @@ import {
   ChevronRight,
   Archive,
   User,
-  Truck
+  Truck,
+  Briefcase
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { 
@@ -89,7 +91,9 @@ const mainNavigationItems = [
   { path: "/clients", label: "Clients", icon: Users },
   { path: "/check-in-sheets", label: "Check-In Sheets", icon: FileText },
   { path: "/time-clock", label: "Time Clock", icon: Clock },
+  { path: "/hr-payroll", label: "HR & Payroll", icon: Briefcase },
   { path: "/recurring-schedules", label: "Recurring", icon: Repeat },
+
   { path: "/archives", label: "Archives", icon: Archive },
   { path: "/my-profile", label: "My Profile", icon: User },
   { path: "/pet-crate", label: "Pet Crate", icon: Truck },
@@ -369,6 +373,7 @@ function Router() {
             <Route path="/marketing" component={MarketingTools} />
             <Route path="/staff" component={StaffManagement} />
             <Route path="/time-clock" component={TimeClock} />
+            <Route path="/hr-payroll" component={HRPayrollPage} />
             <Route path="/archives" component={ArchivesPage} />
             <Route path="/support" component={SupportPage} />
             <Route path="/help" component={HelpPage} />

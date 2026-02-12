@@ -4099,6 +4099,163 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ============ HR & PAYROLL ============
+
+  app.patch("/api/employees/:userId/pay-info", requireAuth, checkPermission("users", "edit"), async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const userId = parseInt(req.params.userId);
+      const { wageType, wageAmount, commissionRate, positionTitle, employmentType, hireDate } = req.body;
+
+      const updated = await storage.updateEmployeePayInfo(userId, organizationId, {
+        wageType: wageType || null,
+        wageAmount: wageAmount?.toString() || null,
+        commissionRate: commissionRate?.toString() || null,
+        positionTitle: positionTitle || null,
+        employmentType: employmentType || null,
+        hireDate: hireDate || null,
+      });
+
+      if (!updated) {
+        return res.status(404).json({ message: "Employee not found" });
+      }
+
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating employee pay info:", error);
+      res.status(500).json({ message: "Failed to update pay info" });
+    }
+  });
+
+  app.get("/api/payroll", requireAuth, checkPermission("users", "edit"), async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const { userId, weekStart, weekEnd } = req.query;
+      const periods = await storage.getPayrollPeriods(
+        organizationId,
+        userId ? parseInt(userId as string) : undefined,
+        weekStart as string,
+        weekEnd as string
+      );
+
+      const allUsers = await storage.getUsers(organizationId);
+      const userMap = new Map(allUsers.map(u => [u.id, u]));
+      const enriched = periods.map(p => ({
+        ...p,
+        user: userMap.get(p.userId),
+      }));
+
+      res.json(enriched);
+    } catch (error) {
+      console.error("Error fetching payroll periods:", error);
+      res.status(500).json({ message: "Failed to fetch payroll" });
+    }
+  });
+
+  app.post("/api/payroll/compile", requireAuth, checkPermission("users", "edit"), async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const adminUserId = (req.session as any).userId;
+      const { userId, weekStart, weekEnd } = req.body;
+
+      if (!userId || !weekStart || !weekEnd) {
+        return res.status(400).json({ message: "userId, weekStart, and weekEnd are required" });
+      }
+
+      const allUsers = await storage.getUsers(organizationId);
+      const employee = allUsers.find(u => u.id === userId);
+      if (!employee) {
+        return res.status(404).json({ message: "Employee not found in your organization" });
+      }
+
+      const existing = await storage.getPayrollPeriodByWeek(organizationId, userId, weekStart);
+      if (existing) {
+        return res.status(400).json({ message: "Payroll period already exists for this week" });
+      }
+
+      const start = new Date(weekStart);
+      const end = new Date(weekEnd);
+      end.setHours(23, 59, 59, 999);
+
+      const entries = await storage.getTimeClockEntries(organizationId, userId, start, end);
+      const completedEntries = entries.filter(e => e.clockOutTime);
+
+      let totalMinutes = 0;
+      for (const entry of completedEntries) {
+        const clockIn = new Date(entry.clockInTime);
+        const clockOut = new Date(entry.clockOutTime!);
+        const minutes = (clockOut.getTime() - clockIn.getTime()) / 60000;
+        totalMinutes += Math.max(0, minutes - (entry.breakMinutes || 0));
+      }
+
+      const totalHours = totalMinutes / 60;
+      const regularHours = Math.min(totalHours, 40);
+      const overtimeHours = Math.max(0, totalHours - 40);
+
+      const payRate = parseFloat(employee?.wageAmount || "0");
+      const payType = employee?.wageType || "hourly";
+
+      let grossPay = 0;
+      if (payType === "hourly") {
+        grossPay = (regularHours * payRate) + (overtimeHours * payRate * 1.5);
+      } else if (payType === "salary") {
+        grossPay = payRate / 52;
+      } else {
+        grossPay = regularHours * payRate;
+      }
+
+      const period = await storage.createPayrollPeriod({
+        organizationId,
+        userId,
+        weekStart,
+        weekEnd,
+        totalHours: totalHours.toFixed(2),
+        regularHours: regularHours.toFixed(2),
+        overtimeHours: overtimeHours.toFixed(2),
+        payRate: payRate.toFixed(2),
+        payType,
+        grossPay: grossPay.toFixed(2),
+        status: "draft",
+        processedBy: adminUserId,
+        processedAt: new Date(),
+      });
+
+      res.json(period);
+    } catch (error) {
+      console.error("Error compiling payroll:", error);
+      res.status(500).json({ message: "Failed to compile payroll" });
+    }
+  });
+
+  app.patch("/api/payroll/:id/status", requireAuth, checkPermission("users", "edit"), async (req, res) => {
+    try {
+      const organizationId = (req.session as any).organizationId;
+      const id = parseInt(req.params.id);
+      const { status, notes } = req.body;
+
+      if (!["draft", "processed", "paid"].includes(status)) {
+        return res.status(400).json({ message: "Invalid status" });
+      }
+
+      const updateData: any = { status };
+      if (notes !== undefined) updateData.notes = notes;
+      if (status === "paid") updateData.paidAt = new Date();
+      if (status === "processed") {
+        updateData.processedBy = (req.session as any).userId;
+        updateData.processedAt = new Date();
+      }
+
+      const updated = await storage.updatePayrollPeriod(id, organizationId, updateData);
+      if (!updated) {
+        return res.status(404).json({ message: "Payroll period not found" });
+      }
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating payroll status:", error);
+      res.status(500).json({ message: "Failed to update payroll" });
+    }
+  });
+
   // ============ MILEAGE TRACKING (Pet Crate) ============
 
   app.get("/api/mileage/me", requireAuth, async (req, res) => {

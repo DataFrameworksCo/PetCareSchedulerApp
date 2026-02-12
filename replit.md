@@ -10,7 +10,12 @@ Preferred communication style: Simple, everyday language.
 
 **CRITICAL REQUIREMENT**: This is a live application being used by clients. No changes can be made to functionality, UI, or behavior without explicit user consent. All modifications must be approved before implementation.
 
-**Recent Changes (Feb 10, 2026)**:
+**Recent Changes (Feb 12, 2026)**:
+- **HR & PAYROLL SYSTEM**: New comprehensive HR & Payroll page at `/hr-payroll` with searchable employee list and per-employee profile view. Admins can set pay rates (hourly/salary/commission), manage benefits & PTO, view/edit weekly timesheets, and compile weekly payroll with status tracking (Draft → Processed → Paid).
+- **PAYROLL COMPILATION**: Weekly payroll compilation from time clock entries with automatic regular/overtime hour calculations (>40h = overtime at 1.5x). Payroll periods can be marked as paid for payroll processing.
+- **DATABASE TABLES**: Added `payroll_periods` table for weekly payroll tracking with hours, pay rate, gross pay, and status.
+
+**Previous Changes (Feb 10, 2026)**:
 - **PET CRATE DELIVERY APP**: New companion app at `/pet-crate` for mobile delivery/pickup mileage tracking. Employees log trips (pickup/delivery/round-trip), enter miles, pet/client info, and locations. Mobile-first design with amber/orange theme.
 - **MILEAGE TRACKING SYSTEM**: New "Mileage" tab under Time Clock showing employee mileage entries, total miles, reimbursement calculations. Admin section for setting per-mile rates per employee and viewing all employee mileage.
 - **DATABASE TABLES**: Added `mileage_entries` (trip tracking) and `mileage_rates` (per-employee reimbursement rates with unique org+user constraint).

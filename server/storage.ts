@@ -1,4 +1,4 @@
-import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, recurringAppointmentOverrides, appointmentReminders, kennels, kennelAssignments, staff, staffTimeOffRequests, timeClockEntries, sparkyConversations, sparkyMessages, payments, invoices, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type RecurringAppointmentOverride, type InsertRecurringAppointmentOverride, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment, type Staff, type InsertStaff, type StaffTimeOffRequest, type InsertStaffTimeOffRequest, type TimeClockEntry, type InsertTimeClockEntry, type SparkyConversation, type InsertSparkyConversation, type SparkyMessage, type InsertSparkyMessage, type Payment, type Invoice, employeeBenefits, type EmployeeBenefits, type InsertEmployeeBenefits, mileageEntries, mileageRates, type MileageEntry, type InsertMileageEntry, type MileageRate, type InsertMileageRate } from "@shared/schema";
+import { organizations, clients, pets, appointments, users, roles, userRoles, reports, periodicReports, tags, clientTags, petTags, appointmentTags, businessHours, closureDates, locations, userQuickActions, superAdmins, helpdeskTickets, helpdeskMessages, newsletterCampaigns, tickets, ticketResponses, notifications, customBreeds, serviceTemplates, waitlist, recurringAppointments, recurringAppointmentOverrides, appointmentReminders, kennels, kennelAssignments, staff, staffTimeOffRequests, timeClockEntries, sparkyConversations, sparkyMessages, payments, invoices, type Organization, type Client, type Pet, type Appointment, type InsertClient, type InsertPet, type InsertAppointment, type ClientWithPets, type AppointmentWithDetails, type User, type InsertUser, type Role, type InsertRole, type UserRole, type UserWithRoles, type Report, type InsertReport, type ReportWithCreator, type Permissions, type Tag, type InsertTag, type ClientTag, type PetTag, type AppointmentTag, type BusinessHours, type InsertBusinessHours, type ClosureDate, type InsertClosureDate, type Location, type InsertLocation, type UserQuickAction, type InsertUserQuickAction, type PeriodicReport, type InsertPeriodicReport, type CustomBreed, type InsertCustomBreed, type ServiceTemplate, type InsertServiceTemplate, type Waitlist, type InsertWaitlist, type RecurringAppointment, type InsertRecurringAppointment, type RecurringAppointmentOverride, type InsertRecurringAppointmentOverride, type AppointmentReminder, type InsertAppointmentReminder, type Kennel, type InsertKennel, type KennelAssignment, type InsertKennelAssignment, type Staff, type InsertStaff, type StaffTimeOffRequest, type InsertStaffTimeOffRequest, type TimeClockEntry, type InsertTimeClockEntry, type SparkyConversation, type InsertSparkyConversation, type SparkyMessage, type InsertSparkyMessage, type Payment, type Invoice, employeeBenefits, type EmployeeBenefits, type InsertEmployeeBenefits, mileageEntries, mileageRates, type MileageEntry, type InsertMileageEntry, type MileageRate, type InsertMileageRate, payrollPeriods, type PayrollPeriod, type InsertPayrollPeriod } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, gte, lte, sql, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -3601,6 +3601,40 @@ export class DatabaseStorage implements IStorage {
 
   async getAllMileageRates(organizationId: number): Promise<MileageRate[]> {
     return await db.select().from(mileageRates).where(eq(mileageRates.organizationId, organizationId));
+  }
+
+  // Payroll Periods
+  async getPayrollPeriods(organizationId: number, userId?: number, weekStart?: string, weekEnd?: string): Promise<PayrollPeriod[]> {
+    const conditions = [eq(payrollPeriods.organizationId, organizationId)];
+    if (userId) conditions.push(eq(payrollPeriods.userId, userId));
+    if (weekStart) conditions.push(gte(payrollPeriods.weekStart, weekStart));
+    if (weekEnd) conditions.push(lte(payrollPeriods.weekEnd, weekEnd));
+    return await db.select().from(payrollPeriods).where(and(...conditions)).orderBy(desc(payrollPeriods.weekStart));
+  }
+
+  async getPayrollPeriod(id: number, organizationId: number): Promise<PayrollPeriod | undefined> {
+    const [result] = await db.select().from(payrollPeriods).where(and(eq(payrollPeriods.id, id), eq(payrollPeriods.organizationId, organizationId))).limit(1);
+    return result;
+  }
+
+  async getPayrollPeriodByWeek(organizationId: number, userId: number, weekStart: string): Promise<PayrollPeriod | undefined> {
+    const [result] = await db.select().from(payrollPeriods).where(and(eq(payrollPeriods.organizationId, organizationId), eq(payrollPeriods.userId, userId), eq(payrollPeriods.weekStart, weekStart))).limit(1);
+    return result;
+  }
+
+  async createPayrollPeriod(data: InsertPayrollPeriod): Promise<PayrollPeriod> {
+    const [result] = await db.insert(payrollPeriods).values(data).returning();
+    return result;
+  }
+
+  async updatePayrollPeriod(id: number, organizationId: number, data: Partial<InsertPayrollPeriod>): Promise<PayrollPeriod | undefined> {
+    const [result] = await db.update(payrollPeriods).set({ ...data, updatedAt: new Date() }).where(and(eq(payrollPeriods.id, id), eq(payrollPeriods.organizationId, organizationId))).returning();
+    return result;
+  }
+
+  async updateEmployeePayInfo(userId: number, organizationId: number, data: { wageType?: string; wageAmount?: string; commissionRate?: string; positionTitle?: string; employmentType?: string; hireDate?: string }): Promise<User | undefined> {
+    const [result] = await db.update(users).set({ ...data, updatedAt: new Date() }).where(and(eq(users.id, userId), eq(users.organizationId, organizationId))).returning();
+    return result;
   }
 
   // Invoices Implementation
